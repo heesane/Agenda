@@ -1,0 +1,11 @@
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create schema auth; create table auth.users (id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create schema vault; create table vault.secrets (id uuid primary key default gen_random_uuid(), name text, secret text, description text);
+create view vault.decrypted_secrets as select id, name, secret as decrypted_secret from vault.secrets;
+create function vault.create_secret(s text, n text, d text) returns uuid language sql as $$ insert into vault.secrets(name, secret, description) values (n, s, d) returning id $$;
+create function vault.update_secret(i uuid, s text) returns void language sql as $$ update vault.secrets set secret = s where id = i $$;
+create extension pgcrypto;
+create table public.schema_history (filename text primary key, applied_at timestamptz not null default now());
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;

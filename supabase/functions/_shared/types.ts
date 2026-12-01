@@ -1,0 +1,136 @@
+// 웹 앱과 Edge Functions 가 함께 쓰는 도메인 타입.
+// 이 폴더의 파일은 Deno 와 Next 양쪽에서 import 되므로 확장자를 붙이고,
+// 외부 의존성은 zod 하나만 쓴다.
+
+export const ITEM_KINDS = ["event", "task", "habit"] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+export const ITEM_SOURCES = ["chat", "manual", "gcal"] as const;
+export type ItemSource = (typeof ITEM_SOURCES)[number];
+
+export interface Item {
+  id: string;
+  user_id: string;
+  kind: ItemKind;
+  title: string;
+  notes: string | null;
+  /** event: 시작 시각 (ISO, timestamptz) */
+  starts_at: string | null;
+  /** event: 끝 시각 */
+  ends_at: string | null;
+  /** task: 마감 (ISO). 없을 수도 있다 */
+  due_at: string | null;
+  all_day: boolean;
+  timezone: string;
+  source: ItemSource;
+  external_id: string | null;
+  /** task 완료 시각. habit 은 checkins 로 체크한다 */
+  done_at: string | null;
+  created_at: string;
+}
+
+export interface HabitRule {
+  item_id: string;
+  /** RFC 5545 RRULE 본문. 예: "FREQ=DAILY", "FREQ=WEEKLY;BYDAY=MO,WE,FR" */
+  rrule: string;
+  /** 하루 중 체크 시각들 "HH:mm" (Asia/Seoul) */
+  times: string[];
+  /** YYYY-MM-DD */
+  start_date: string;
+  end_date: string | null;
+}
+
+export interface Checkin {
+  item_id: string;
+  user_id: string;
+  /** YYYY-MM-DD (Asia/Seoul) */
+  date: string;
+  done_at: string;
+}
+
+export const REMINDER_KINDS = ["fixed", "prep"] as const;
+export type ReminderKind = (typeof REMINDER_KINDS)[number];
+
+export const REMINDER_STATUSES = ["pending", "sent", "failed", "dismissed"] as const;
+export type ReminderStatus = (typeof REMINDER_STATUSES)[number];
+
+export interface Reminder {
+  id: string;
+  item_id: string | null;
+  user_id: string;
+  kind: ReminderKind;
+  body: string;
+  created_by: "user" | "ai";
+  fire_at: string;
+  status: ReminderStatus;
+  sent_at: string | null;
+}
+
+export type DevicePlatform = "web" | "windows" | "mac";
+
+export interface Device {
+  id: string;
+  user_id: string;
+  platform: DevicePlatform;
+  push_endpoint: string | null;
+  p256dh: string | null;
+  auth: string | null;
+  last_seen_at: string;
+}
+
+/** 채팅 기록에 남기는 도구 호출. 쓰기 도구는 status 로 확정 여부를 기록한다 */
+export interface StoredToolCall {
+  id: string;
+  name: ToolName;
+  input: unknown;
+  status: "proposed" | "applied" | "dismissed" | "executed";
+}
+
+export interface Message {
+  id: string;
+  user_id: string;
+  role: "user" | "assistant";
+  content: string;
+  tool_calls: StoredToolCall[] | null;
+  created_at: string;
+}
+
+export interface UserSettings {
+  user_id: string;
+  anthropic_secret_id: string | null;
+  key_last4: string | null;
+  chat_model: string;
+  planner_model: string;
+  ai_enabled: boolean;
+  /** "HH:mm" */
+  quiet_from: string;
+  quiet_to: string;
+}
+
+export const TOOL_NAMES = [
+  "create_item",
+  "update_item",
+  "complete_item",
+  "list_items",
+  "schedule_prep",
+] as const;
+export type ToolName = (typeof TOOL_NAMES)[number];
+
+/** 오늘 화면에 그리는 한 줄 */
+export interface TodayEntry {
+  item: Item;
+  /** habit: 오늘 체크할 시각들 */
+  times: string[];
+  done: boolean;
+  /** habit: 오늘 포함 연속 기록 */
+  streak: number;
+}
+
+export const DEFAULT_TIMEZONE = "Asia/Seoul";
+export const DEFAULT_CHAT_MODEL = "claude-sonnet-5-5";
+export const DEFAULT_PLANNER_MODEL = "claude-haiku-5-5";
+export const CHAT_MODELS = [
+  { id: "claude-sonnet-5-5", label: "Sonnet 5.5 (기본)" },
+  { id: "claude-haiku-5-5", label: "Haiku 5.5 (저렴)" },
+  { id: "claude-opus-5-5", label: "Opus 5.5 (정확)" },
+] as const;

@@ -1,36 +1,105 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Agenda
 
-## Getting Started
+말로 던지면 일정·할 일·습관과 알림까지 정리되는 개인용 앱. Windows·Mac(Tauri 2)과 PWA 가 같은 Next.js 화면을 띄우고,
+로그인·DB·실시간 동기화·서버 함수는 Supabase 하나로 해결한다. AI 는 사용자가 설정에 넣은 개인 Claude 키로만 돈다.
 
-First, run the development server:
+진행 상황은 [PROGRESS.md](PROGRESS.md), 화면 기준은 [DESIGN.md](DESIGN.md), DB 스크립트는 [db/README.md](db/README.md).
+
+## 바로 실행 (설정 없이)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`http://localhost:3000` 을 열면 **로컬 데모 모드**로 돈다. Supabase 환경 변수가 없으면 데이터는 이 브라우저(localStorage)에만
+저장되고, 채팅 AI 는 규칙 기반 응답(`supabase/functions/_shared/chat-core.ts` 의 `mockChat`)이 대신한다.
+예시 데이터가 들어 있고, 설정 → 데모 데이터 → 초기화로 처음 상태로 돌릴 수 있다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm test        # vitest: 시간대·반복·파서·알림 규칙·mock 채팅·선택자
+pnpm lint
+pnpm typecheck
+pnpm build
+./scripts/db-check.sh   # 로컬 Postgres 17 로 db/ 스크립트 문법·멱등성·RLS 검사
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 구조
 
-## Learn More
+```
+src/
+  app/                 라우트 (App Router). (app)/today·calendar·chat·settings, login, offline, auth/callback
+  components/
+    shell/             앱 셸: 데스크톱 사이드바, 모바일 하단 탭, ⌘K
+    today/ calendar/ chat/ settings/   화면별 컴포넌트
+    items/             항목 편집 다이얼로그, 빠른 추가
+    common/            세그먼트, 날짜·시각 입력, 종류 배지
+    ui/                shadcn/ui (Base UI)
+  lib/
+    data/              Repository 인터페이스 + 로컬 데모 / Supabase 구현, TanStack Query 훅, 선택자
+    chat/              제안 카드 적용
+    push/ tauri/       웹 푸시 구독, 데스크톱 알림
+    gcal/              Google Calendar 읽기 (인터페이스, 가짜 데이터, 실제 API)
+    supabase/          브라우저·서버·proxy 클라이언트
+  proxy.ts             세션 갱신, 로그인 안 했으면 /login
+supabase/functions/
+  _shared/             웹과 Edge Functions 가 같이 쓰는 도메인 코드 (zod 만 의존)
+  _server/             Deno 전용 도우미 (Claude SDK, service_role 클라이언트, CORS)
+  chat/ planner/ send-push/ save-key/
+db/                    번호 순서 SQL 스크립트 (supabase migration 대신)
+src-tauri/             Tauri 2 셸 (트레이, 자동 실행, 로컬 알림, 연결 없음 화면)
+public/sw.js           서비스 워커 (웹 푸시, 알림 클릭, 오프라인 안내)
+```
 
-To learn more about Next.js, take a look at the following resources:
+## 배포 전 넣을 값
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| 이름 | 어디서 얻나 | 넣을 곳 |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase 대시보드 → Project Settings → API | Vercel 환경 변수, `.env.local` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 같은 곳 (anon / publishable key) | Vercel 환경 변수, `.env.local` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | `npx web-push generate-vapid-keys` 의 Public Key | Vercel 환경 변수, `.env.local` |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | 위 명령의 Public / Private Key | Supabase secrets (`supabase secrets set`) |
+| `VAPID_SUBJECT` | `mailto:` + 연락용 주소 | Supabase secrets |
+| `CRON_SECRET` | 임의의 긴 문자열 (`openssl rand -hex 32`) | Supabase secrets + Vault `cron_secret` (db/README.md) |
+| `project_url` | `https://<ref>.supabase.co` | Vault (db/README.md) |
+| `ALLOWED_ORIGINS` | 배포 주소, 쉼표로 구분 (예: `https://agenda.vercel.app,tauri://localhost,http://tauri.localhost`) | Supabase secrets |
+| `NEXT_PUBLIC_GOOGLE_CALENDAR` | Google 읽기를 켤 때 `1` (Supabase Auth → Google 제공자, scope `calendar.readonly`) | Vercel 환경 변수 |
+| Google OAuth 클라이언트 ID·비밀 | Google Cloud Console → OAuth 클라이언트 (게시 상태로) | Supabase 대시보드 → Auth → Providers → Google |
+| Tauri 배포 주소 | Vercel 배포 URL | `src-tauri/shell/config.js`, `src-tauri/capabilities/remote.json` |
+| Ted 계정 | Supabase 대시보드 → Auth → Users → Add user (가입은 막혀 있다) | — |
+| Claude 키 | Anthropic Console | **어디에도 넣지 않는다.** 앱 설정 화면에서 입력 → Vault |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 는 Edge Functions 에 자동으로 들어가므로 따로 넣지 않는다.
+service_role 키·VAPID 비밀키·Claude 키는 `NEXT_PUBLIC_` 에도, 커밋에도, 로그에도 두지 않는다.
 
-## Deploy on Vercel
+## 처음 배포 순서
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Supabase 프로젝트를 만들고 SQL Editor 에서 `db/00` → `db/05` 순서로 실행한다 (05 전에 Vault 값 두 개).
+2. `supabase link --project-ref <ref>` 뒤 시크릿을 넣고 함수를 올린다.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:... CRON_SECRET=... ALLOWED_ORIGINS=...
+   supabase functions deploy chat planner send-push save-key
+   ```
+
+3. Vercel 에 GitHub repo 를 연결하고 환경 변수 세 개(`NEXT_PUBLIC_*`)를 넣는다. 웹 푸시는 HTTPS 에서만 된다.
+4. Auth → Providers 에서 Email 은 켜 두고 "Allow new users to sign up" 만 끈다. Auth → Users 에서 Ted 계정을 만든다. 앱에 로그인해 설정에서 Claude 키를 넣는다.
+5. iPhone: Safari 로 열고 공유 → 홈 화면에 추가 → 그 앱에서 설정 → 이 기기 알림 켜기.
+6. 데스크톱: `src-tauri/shell/config.js` 의 주소를 바꾸고 `pnpm tauri build`. 태그를 밀면 Actions 가 `.dmg`·`.msi` 를 만든다.
+
+## 데스크톱 (Tauri 2)
+
+```bash
+pnpm tauri dev     # Next 개발 서버(3000)를 띄우고 데스크톱 창을 연다
+pnpm tauri build   # 배포 주소를 띄우는 앱을 만든다
+```
+
+창을 닫으면 트레이로 숨고, 로그인 시 자동으로 켜진다. 데스크톱은 웹 푸시 대신 알림 큐(Realtime)를 보고 OS 알림을 띄운다.
+코드 서명은 하지 않는다 — 첫 실행 때 Mac 은 우클릭 → 열기, Windows 는 SmartScreen 에서 "실행".
+
+## 알려진 한계
+
+- Supabase 세션은 `@supabase/ssr` 기본 쿠키에 있다. 브라우저 쪽 Realtime·쿼리가 토큰을 읽어야 해서 HttpOnly 가 아니다
+  (PROGRESS.md 「결정」 참고).
+- 오프라인에서는 열리지 않는다 (연결 없음 화면만).
+- 로컬 Supabase 로 함수·DB·cron 왕복은 확인했지만(PROGRESS.md 11), 실제 Claude 키 호출과 기기 푸시 수신은 아직 확인하지 않았다.

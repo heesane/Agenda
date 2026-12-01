@@ -1,0 +1,188 @@
+"use client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
+import type { Message, StoredToolCall } from "@shared/types.ts";
+import { applyToolCall } from "../chat/apply";
+import { useRepo } from "./provider";
+import type { ChatResponse, Snapshot } from "./repository";
+import { selectToday } from "./selectors";
+
+export const qk = {
+  snapshot: ["snapshot"] as const,
+  messages: ["messages"] as const,
+  settings: ["settings"] as const,
+};
+
+const EMPTY: Snapshot = { items: [], habitRules: [], checkins: [], reminders: [] };
+
+/** 화면 시계. 기본 30초마다 바뀐다 (현재 시각 선, 다음 일정 계산용) */
+export function useNow(intervalMs = 30_000): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+export function useSnapshot() {
+  const repo = useRepo();
+  const query = useQuery({ queryKey: qk.snapshot, queryFn: () => repo.loadSnapshot() });
+  return { ...query, snapshot: query.data ?? EMPTY };
+}
+
+export function useTodayView(now: Date) {
+  const { snapshot, isLoading, error } = useSnapshot();
+  // 분 단위로만 다시 계산한다
+  const minute = Math.floor(now.getTime() / 60000);
+  const view = useMemo(() => selectToday(snapshot, new Date(minute * 60000)), [snapshot, minute]);
+  return { view, isLoading, error, snapshot };
+}
+
+/** 스냅샷을 먼저 고쳐 바로 보이게 하고, 실패하면 되돌린다 */
+function useOptimistic<TVars>(mutate: (vars: TVars) => Promise<unknown>, patch: (s: Snapshot, vars: TVars) => Snapshot) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: mutate,
+    onMutate: async (vars: TVars) => {
+      await qc.cancelQueries({ queryKey: qk.snapshot });
+      const prev = qc.getQueryData<Snapshot>(qk.snapshot);
+      if (prev) qc.setQueryData(qk.snapshot, patch(prev, vars));
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(qk.snapshot, ctx.prev);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.snapshot }),
+  });
+}
+
+export function useToggleHabit() {
+  const repo = useRepo();
+  return useOptimistic(
+    ({ itemId, date, done }: { itemId: string; date: string; done: boolean }) => repo.setCheckin(itemId, date, done),
+    (s, { itemId, date, done }) => ({
+      ...s,
+      checkins: done
+        ? [...s.checkins, { item_id: itemId, user_id: "", date, done_at: new Date().toISOString() }]
+        : s.checkins.filter((c) => !(c.item_id === itemId && c.date === date)),
+    }),
+  );
+}
+
+export function useToggleTask() {
+  const repo = useRepo();
+  return useOptimistic(
+    ({ id, done }: { id: string; done: boolean }) => repo.setTaskDone(id, done),
+    (s, { id, done }) => ({ ...s, items: s.items.map((i) => (i.id === id ? { ...i, done_at: done ? new Date().toISOString() : null } : i)) }),
+  );
+}
+
+export function useDismissReminder() {
+  const repo = useRepo();
+  return useOptimistic(
+    (id: string) => repo.dismissReminder(id),
+    (s, id) => ({ ...s, reminders: s.reminders.map((r) => (r.id === id ? { ...r, status: "dismissed" as const } : r)) }),
+  );
+}
+
+export function useDeleteItem() {
+  const repo = useRepo();
+  return useOptimistic(
+    (id: string) => repo.deleteItem(id),
+    (s, id) => ({ ...s, items: s.items.filter((i) => i.id !== id), reminders: s.reminders.filter((r) => r.item_id !== id) }),
+  );
+}
+
+export function useCreateItem() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ input, source = "manual" }: { input: CreateItemInput; source?: "manual" | "chat" }) => repo.createItem(input, source),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.snapshot }),
+  });
+}
+
+export function useUpdateItem() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdateItemInput) => repo.updateItem(input),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.snapshot }),
+  });
+}
+
+export function useMessages() {
+  const repo = useRepo();
+  return useQuery({ queryKey: qk.messages, queryFn: () => repo.listMessages(60) });
+}
+
+export function useSendChat() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (message: string): Promise<ChatResponse> => {
+      const snapshot = qc.getQueryData<Snapshot>(qk.snapshot) ?? (await repo.loadSnapshot());
+      return repo.sendChat(message, snapshot);
+    },
+    onMutate: async (message: string) => {
+      await qc.cancelQueries({ queryKey: qk.messages });
+      const prev = qc.getQueryData<Message[]>(qk.messages) ?? [];
+      const pending: Message = { id: `pending-${Date.now()}`, user_id: "", role: "user", content: message, tool_calls: null, created_at: new Date().toISOString() };
+      qc.setQueryData<Message[]>(qk.messages, [...prev, pending]);
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(qk.messages, ctx.prev);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.messages }),
+  });
+}
+
+/** 제안 카드 확정/취소 */
+export function useResolveProposal() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      messageId,
+      call,
+      accept,
+      input,
+      markApplied,
+    }: {
+      messageId: string;
+      call: StoredToolCall;
+      accept: boolean;
+      input?: unknown;
+      /** 폼에서 이미 저장한 경우: 다시 적용하지 않고 상태만 "확정됨"으로 */
+      markApplied?: boolean;
+    }) => {
+      if (markApplied) return repo.setToolCallStatus(messageId, call.id, "applied");
+      if (accept) {
+        const snapshot = qc.getQueryData<Snapshot>(qk.snapshot) ?? (await repo.loadSnapshot());
+        await applyToolCall(repo, { name: call.name, input: input ?? call.input }, snapshot);
+      }
+      await repo.setToolCallStatus(messageId, call.id, accept ? "applied" : "dismissed");
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: qk.messages });
+      void qc.invalidateQueries({ queryKey: qk.snapshot });
+    },
+  });
+}
+
+export function useSettings() {
+  const repo = useRepo();
+  return useQuery({ queryKey: qk.settings, queryFn: () => repo.getSettings() });
+}
+
+export function useSaveSettings() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SettingsInput) => repo.saveSettings(input),
+    onSuccess: (data) => qc.setQueryData(qk.settings, data),
+  });
+}

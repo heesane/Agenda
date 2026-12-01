@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agenda</title>
+    <link rel="stylesheet" href="shell.css" />
+    <script src="config.js"></script>
+    <script src="shell.js" defer></script>
+  </head>
+  <body>
+    <main id="checking">
+      <p class="muted">연결 확인 중…</p>
+    </main>
+    <main id="offline" hidden>
+      <h1>연결이 끊겼어요</h1>
+      <p class="muted">Agenda 는 인터넷이 있어야 열려요. 연결되면 다시 시도해 주세요.</p>
+      <button id="retry" type="button">다시 시도</button>
+    </main>
+  </body>
+</html>

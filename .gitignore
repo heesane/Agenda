@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files — 비밀값은 절대 커밋하지 않는다 (public repo). 예시 파일만 올린다
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +40,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# tauri
+/src-tauri/target
+/src-tauri/gen
+
+# supabase
+/supabase/.temp
+/supabase/.branches

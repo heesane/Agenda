@@ -1,0 +1,314 @@
+"use client";
+import { useQueryClient } from "@tanstack/react-query";
+import { Bell, CalendarSync, KeyRound, LogOut, RotateCcw } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+import { addDaysToKey, dayRangeUtc, toDateKey } from "@shared/time.ts";
+import { CHAT_MODELS, type UserSettings } from "@shared/types.ts";
+import { PageHeader } from "@/components/common/page-header";
+import { TimeField } from "@/components/common/time-field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { useSaveSettings, useSettings } from "@/lib/data/hooks";
+import { LocalRepository } from "@/lib/data/local-repo";
+import { useRepo } from "@/lib/data/provider";
+import { connectGoogle, isGoogleCalendarEnabled, resolveCalendarSource } from "@/lib/gcal/connect";
+import { pushSupport, showLocalTestNotification, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
+import { getBrowserSupabase } from "@/lib/supabase/client";
+import { isTauri } from "@/lib/tauri/env";
+
+export function SettingsScreen() {
+  const { data: settings, isLoading } = useSettings();
+  return (
+    <div className="mx-auto w-full max-w-2xl">
+      <PageHeader title="설정" />
+      <div className="flex flex-col gap-10 px-5 pb-16 md:px-8">
+        {isLoading || !settings ? <p className="text-sm text-muted-foreground">불러오는 중…</p> : <SettingsForm settings={settings} />}
+      </div>
+    </div>
+  );
+}
+
+function Group({ icon: Icon, title, description, children }: { icon: React.ComponentType<{ className?: string }>; title: string; description?: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+        <Icon className="size-4 text-muted-foreground" /> {title}
+      </h2>
+      {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+      <div className="mt-4 divide-y rounded-xl border">{children}</div>
+    </section>
+  );
+}
+
+function Row({ label, hint, children, htmlFor }: { label: string; hint?: string; children: React.ReactNode; htmlFor?: string }) {
+  return (
+    <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <label htmlFor={htmlFor} className="text-sm font-medium">
+          {label}
+        </label>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      </div>
+      <div className="flex shrink-0 items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+function SettingsForm({ settings }: { settings: UserSettings }) {
+  const repo = useRepo();
+  const save = useSaveSettings();
+  const qc = useQueryClient();
+  const router = useRouter();
+
+  const patch = (p: Partial<UserSettings>) => {
+    const next = { ...settings, ...p };
+    save.mutate(
+      { chat_model: next.chat_model, planner_model: next.planner_model, ai_enabled: next.ai_enabled, quiet_from: next.quiet_from, quiet_to: next.quiet_to },
+      { onError: () => toast.error("설정을 저장하지 못했어요") },
+    );
+  };
+
+  return (
+    <>
+      <Group icon={KeyRound} title="AI" description="앱에는 공용 키가 없어요. 내 Claude 키를 넣으면 요금도 그 키로 나가요.">
+        <ApiKeyRow last4={settings.key_last4} />
+        <Row label="채팅 모델" htmlFor="chat-model">
+          <ModelSelect id="chat-model" value={settings.chat_model} onChange={(v) => patch({ chat_model: v })} />
+        </Row>
+        <Row label="준비 알림 모델" hint="30분마다 앞으로 48시간을 보고 준비 알림을 잡아요" htmlFor="planner-model">
+          <ModelSelect id="planner-model" value={settings.planner_model} onChange={(v) => patch({ planner_model: v })} />
+        </Row>
+        <Row label="AI 사용" hint="끄면 채팅 AI 와 준비 알림만 멈춰요. 직접 추가·체크·정해진 알림은 그대로">
+          <Switch checked={settings.ai_enabled} onCheckedChange={(v) => patch({ ai_enabled: v })} aria-label="AI 사용" />
+        </Row>
+      </Group>
+
+      <Group icon={Bell} title="알림">
+        <Row label="알림 금지 시간대" hint="AI 준비 알림은 이 시간에 잡지 않아요">
+          <TimeField aria-label="금지 시작" className="w-28" value={settings.quiet_from} onChange={(v) => patch({ quiet_from: v })} />
+          <span className="text-muted-foreground">~</span>
+          <TimeField aria-label="금지 끝" className="w-28" value={settings.quiet_to} onChange={(v) => patch({ quiet_to: v })} />
+        </Row>
+        <PushRow />
+      </Group>
+
+      <Group icon={CalendarSync} title="Google Calendar" description="기존 일정을 읽어 와서 캘린더에 같이 보여 줘요. 이 앱에서 Google 쪽은 고치지 않아요.">
+        <GoogleRow />
+      </Group>
+
+      <Group icon={repo.mode === "local" ? RotateCcw : LogOut} title={repo.mode === "local" ? "데모 데이터" : "계정"}>
+        {repo.mode === "local" ? (
+          <Row label="처음 상태로" hint="이 브라우저에 저장된 데모 데이터를 지우고 예시를 다시 넣어요">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                if (repo instanceof LocalRepository) await repo.reset();
+                await qc.invalidateQueries();
+                toast("데모 데이터를 다시 넣었어요");
+              }}
+            >
+              초기화
+            </Button>
+          </Row>
+        ) : (
+          <Row label="로그아웃">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                await getBrowserSupabase().auth.signOut();
+                qc.clear();
+                router.replace("/login");
+              }}
+            >
+              로그아웃
+            </Button>
+          </Row>
+        )}
+      </Group>
+    </>
+  );
+}
+
+function ModelSelect({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const known = CHAT_MODELS.some((m) => m.id === value);
+  return (
+    <Select value={value} onValueChange={(v) => v && onChange(v)}>
+      <SelectTrigger id={id} className="w-48">
+        <SelectValue>{(v: string) => CHAT_MODELS.find((m) => m.id === v)?.label ?? v}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {!known && <SelectItem value={value}>{value}</SelectItem>}
+        {CHAT_MODELS.map((m) => (
+          <SelectItem key={m.id} value={m.id}>
+            {m.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function ApiKeyRow({ last4 }: { last4: string | null }) {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const saveKey = async () => {
+    setBusy(true);
+    try {
+      const { last4: saved } = await repo.saveApiKey(key.trim());
+      setKey("");
+      toast.success(`키를 저장했어요 (…${saved})`);
+      await qc.invalidateQueries({ queryKey: ["settings"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "키를 저장하지 못했어요");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (last4) {
+    return (
+      <Row label="Claude 키" hint="Vault 에 암호화돼 있어요. 키는 다시 화면으로 내려오지 않아요">
+        <code className="rounded bg-muted px-2 py-1 font-mono text-xs">sk-ant-…{last4}</code>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-destructive"
+          onClick={async () => {
+            await repo.deleteApiKey();
+            await qc.invalidateQueries({ queryKey: ["settings"] });
+            toast("키를 지웠어요");
+          }}
+        >
+          지우기
+        </Button>
+      </Row>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 px-4 py-3.5">
+      <label htmlFor="api-key" className="text-sm font-medium">
+        Claude 키
+      </label>
+      <div className="flex gap-2">
+        <Input id="api-key" type="password" autoComplete="off" spellCheck={false} placeholder="sk-ant-..." value={key} onChange={(e) => setKey(e.target.value)} />
+        <Button onClick={() => void saveKey()} disabled={busy || !key.trim().startsWith("sk-ant-")}>
+          {busy ? "확인 중" : "저장"}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {repo.mode === "local" ? "데모 모드에서는 키를 저장하지 않고 규칙 기반으로 답해요." : "저장 전에 작은 호출로 키가 맞는지 확인해요. Console 에서 월 사용 한도를 걸어 두세요."}
+      </p>
+    </div>
+  );
+}
+
+const PUSH_REASON: Record<Exclude<PushSupport, { ok: true }>["reason"], string> = {
+  "no-sw": "이 브라우저는 서비스 워커를 지원하지 않아요",
+  "no-push": "이 브라우저는 웹 푸시를 지원하지 않아요",
+  "ios-not-installed": "iPhone 은 Safari 공유 버튼 → '홈 화면에 추가' 한 뒤 그 앱에서 켜야 해요 (iOS 16.4+)",
+  "no-vapid": "서버 푸시 키(VAPID)가 아직 없어요. 이 기기 테스트 알림만 돼요",
+  insecure: "HTTPS 에서만 알림을 켤 수 있어요",
+};
+
+function PushRow() {
+  const repo = useRepo();
+  const [busy, setBusy] = useState(false);
+  const desktop = isTauri();
+  const support = typeof window === "undefined" ? ({ ok: false, reason: "no-sw" } as const) : pushSupport();
+
+  const enable = async () => {
+    setBusy(true);
+    try {
+      if (desktop) {
+        const mod = await import("@tauri-apps/plugin-notification");
+        const ok = (await mod.isPermissionGranted()) || (await mod.requestPermission()) === "granted";
+        if (!ok) throw new Error("OS 알림 권한을 켜 주세요");
+        mod.sendNotification({ title: "Agenda", body: "데스크톱 알림이 켜졌어요" });
+      } else {
+        const sub = await subscribeToPush();
+        await repo.registerPushDevice(sub, "web");
+        toast.success("이 기기 알림을 켰어요");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "알림을 켜지 못했어요");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Row label="이 기기 알림" hint={desktop ? "앱이 트레이에 살아 있으면 정해진 시각에 OS 알림을 띄워요" : support.ok ? "이 기기로 웹 푸시를 받아요" : PUSH_REASON[support.reason]}>
+        <Button size="sm" onClick={() => void enable()} disabled={busy || (!desktop && !support.ok)}>
+          켜기
+        </Button>
+      </Row>
+      <Row label="테스트 알림" hint="잠금 화면·집중 모드에서 뜨는지 확인할 때 (M0 점검)">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={async () => {
+            try {
+              await showLocalTestNotification("알림이 잘 와요. 잠금 화면에서도 보이는지 확인해 봐.");
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : "알림을 띄우지 못했어요");
+            }
+          }}
+        >
+          보내기
+        </Button>
+      </Row>
+    </>
+  );
+}
+
+function GoogleRow() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<string | null>(null);
+
+  const sync = async () => {
+    setBusy(true);
+    try {
+      const source = await resolveCalendarSource();
+      if (!source) {
+        await connectGoogle();
+        return;
+      }
+      const today = toDateKey(new Date());
+      const from = dayRangeUtc(addDaysToKey(today, -7)).start;
+      const to = dayRangeUtc(addDaysToKey(today, 60)).end;
+      const events = await source.listEvents(from, to);
+      const res = await repo.importExternalEvents(events, from, to);
+      await qc.invalidateQueries({ queryKey: ["snapshot"] });
+      const msg = `${source.label}: ${res.added}개 추가, ${res.updated}개 갱신, ${res.removed}개 정리`;
+      setLast(msg);
+      toast.success(msg);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "가져오지 못했어요");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Row
+      label={isGoogleCalendarEnabled ? "일정 가져오기" : "일정 가져오기 (가짜 데이터)"}
+      hint={last ?? (isGoogleCalendarEnabled ? "지난 1주 ~ 앞으로 60일" : "실제 연결은 NEXT_PUBLIC_GOOGLE_CALENDAR=1 과 Supabase Google 로그인 설정 뒤에 켜져요")}
+    >
+      <Button size="sm" variant="outline" onClick={() => void sync()} disabled={busy}>
+        {busy ? "가져오는 중" : "가져오기"}
+      </Button>
+    </Row>
+  );
+}

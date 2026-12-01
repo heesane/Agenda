@@ -1,0 +1,33 @@
+# Supabase CLI 설정 (supabase init 대신 필요한 부분만 둔다)
+project_id = "agenda"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+# 지금은 Ted 계정 하나만. 가입은 막는다.
+enable_signup = false
+
+[auth.email]
+# 이메일 로그인 제공자. 예전 이름 enable_signup 을 false 로 두면 가입뿐 아니라 이메일 로그인까지 꺼진다.
+# 가입 차단은 위 [auth] enable_signup = false 가 맡는다.
+enabled = true
+
+[functions.chat]
+verify_jwt = true
+
+[functions.save-key]
+verify_jwt = true
+
+# pg_cron 이 x-cron-secret 으로 부르는 함수
+[functions.planner]
+verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false

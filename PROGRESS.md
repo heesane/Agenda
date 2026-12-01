@@ -1,0 +1,163 @@
+# Agenda 진행 체크리스트
+
+킥오프 문서(「개인 AI 할 일·캘린더 앱 킥오프」, 2026-12-01) 기준으로 어디까지 했는지 기록한다.
+작업할 때마다 이 파일을 갱신한다. `[x]` 완료 · `[~]` 일부 완료 · `[ ]` 아직.
+
+마지막 갱신: 2026-12-01 (저녁)
+
+## 0. 초기 설정
+
+- [x] Next.js 16.4.6 (App Router, TypeScript, Tailwind v4, ESLint, `src/`) 생성
+- [x] shadcn/ui 초기화 (base-nova, Base UI) + 기본 컴포넌트 추가
+- [x] 의존성: supabase-js, @supabase/ssr, TanStack Query, zod, date-fns(-tz), rrule, react-markdown, rehype-sanitize
+- [x] Pretendard 폰트 앱 내장 (next/font/local)
+- [x] Supabase CLI — 시스템 설치 없이 `npx -y supabase@3.4.0` 으로 씀 (2026-12-01)
+- [x] Docker Desktop 실행 후 `supabase start` (2026-12-01, studio·storage 등은 `-x` 로 뺌)
+- [x] 2026-12-01 Ted 승인 후 MVP 전체를 커밋 하나로 `heesane/Agenda` main 에 푸시
+
+## 결정 · 문서와 다르게 간 것
+
+- 화면 내용은 브라우저에 붙은 뒤에 그린다(`ClientOnly`). 데이터·현재 시각이 전부 브라우저에서 정해지는 앱이라
+  서버 프리렌더에는 내비게이션 셸과 뼈대만 넣는다. Next 16 cacheComponents 가 프리렌더 중 `new Date()` 를 막기 때문.
+- Supabase 세션 쿠키는 HttpOnly 가 아니다. 문서는 HttpOnly 를 원하지만, 브라우저에서 Realtime·쿼리를 직접 하려면
+  토큰을 JS 가 읽어야 한다. 바꾸려면 데이터 접근을 Route Handler 로 옮기고 Realtime 용 짧은 토큰만 내려 주는 구조로 가야 한다 (다음에 할 것).
+- 문서의 "Vercel 에 Edge Functions" 대신 AI·푸시는 문서대로 Supabase Edge Functions 에 두었다. Next 쪽 서버 코드는 auth/callback 하나뿐.
+- PWA 서비스 워커: Serwist 대신 `public/sw.js` 를 직접 작성 (푸시·알림 클릭·오프라인 안내만).
+  `@serwist/turbopack` 은 Next 16 기본값인 `cacheComponents` 와 같이 쓰는 경로가 아직 따로 있어 MVP 에선 뺐다.
+- 로컬 Supabase 왕복에서 찾아 고친 것 (2026-12-01):
+  - `supabase/config.toml` 의 `[auth.email] enable_signup = false` 는 가입이 아니라 **이메일 로그인 자체**를 끈다.
+    `enabled = true` 로 바꾸고, 가입 차단은 `[auth] enable_signup = false` 에만 맡긴다. 클라우드 대시보드에서도 Email 제공자는 켜 두고 "Allow new users to sign up" 만 끈다.
+  - `web-push@4` 는 ESM 이라 default export 가 없다. `deno check` 는 통과했지만 Supabase edge-runtime 에서 send-push 가 부팅하지 못했다 → `import * as webpush`.
+  - 로컬 CLI 의 Kong 은 `/functions/v1` 에 `cors` 플러그인을 붙여 `Access-Control-Allow-Origin: *` 를 덧붙인다. 함수 자체 CORS 는
+    edge-runtime 을 직접 불러 확인했다(허용 출처만 돌려줌, 남의 출처엔 헤더 없음). 클라우드 배포 뒤 실제 응답 헤더를 한 번 더 본다.
+- 설정이 없을 때(Supabase 환경 변수 없음) 앱은 **로컬 데모 모드**로 돈다. 브라우저 localStorage 에
+  같은 Repository 인터페이스로 저장하고, AI 는 규칙 기반 mock(`AI_MOCK`)이 답한다. `pnpm dev` 만으로 전체 화면을 볼 수 있다.
+
+## 검증 명령 (전부 통과, 2026-12-01)
+
+`pnpm lint` · `pnpm typecheck` · `pnpm test`(48) · `pnpm build` · `pnpm check:db` · `pnpm check:functions` · `cargo check`(src-tauri) · `pnpm audit`
+
+로컬 Supabase 왕복 절차 (테스트용 값은 커밋하지 않는 임시 폴더에 둔다):
+
+1. `npx -y supabase@3.4.0 start -x studio,imgproxy,vector,logflare,supavisor,storage-api,postgres-meta`
+2. `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f db/00…04` 를 차례로, Vault 에 `project_url = http://supabase_kong_agenda:8000`·`cron_secret` 을 넣고 `db/05`
+3. 함수 env 파일(`AI_MOCK=1`, `CRON_SECRET`, 테스트용 VAPID 키, `ALLOWED_ORIGINS=http://localhost:3000`)로 `npx -y supabase@3.4.0 functions serve --env-file <파일>`
+4. 테스트 계정은 service_role 로 `auth.admin.createUser` (가입이 막혀 있으므로)
+5. 앱은 `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`, `NEXT_PUBLIC_SUPABASE_ANON_KEY=<status 의 anon key>` 를 넣고 `pnpm dev`
+6. 끝나면 `npx -y supabase@3.4.0 stop`
+
+## 1. 구조 · 문서
+
+- [x] PROGRESS.md (이 파일)
+- [x] DESIGN.md (레퍼런스 표, 색·글꼴·간격 토큰)
+- [x] README.md 「배포 전 넣을 값」 표
+- [x] `.env.example` (빈 값 + 설명), `.env*.local` gitignore
+
+## 2. 공용 도메인 (`supabase/functions/_shared`, 웹·Edge 함께 사용)
+
+- [x] 타입 (items, habit_rules, checkins, reminders, devices, messages, user_settings)
+- [x] zod 스키마 (도구 입력, 사용자 입력)
+- [x] 시간대 도우미 (Asia/Seoul)
+- [x] 습관 반복(RRULE) 전개
+- [x] 알림 큐 생성 규칙 (event N분 전, task 마감일 아침, habit 정한 시각)
+- [x] 준비 알림 안전장치 (하루 5개, 23~07시 금지, 항목당 2개)
+- [x] 한국어 빠른 입력 파서 (mock AI + 빠른 추가 하이라이트)
+- [x] Claude 도구 정의 + 시스템 프롬프트
+- [x] mock 응답기 (`AI_MOCK=1`)
+
+## 3. DB (`db/`)
+
+- [x] 00-enable-extensions.sql (+ schema_history)
+- [x] 01-create-core-tables.sql
+- [x] 02-create-reminder-tables.sql
+- [x] 03-enable-row-security.sql
+- [x] 04-create-vault-functions.sql
+- [x] 05-schedule-cron-jobs.sql (로컬 Supabase 에서 두 번 적용, pg_cron 이 매 분 send-push 를 실제로 부르는 것까지 확인)
+- [x] db/README.md
+- [x] `scripts/db-check.sh` — 로컬 Postgres 17 임시 클러스터에 01~04 를 두 번 적용 + `db/check/rls-assert.sql`(기대와 다르면 예외) 통과
+
+## 4. Edge Functions (`supabase/functions`)
+
+- [x] chat (도구 호출 → 제안 카드, list_items 는 바로 실행)
+- [x] planner (48시간 앞 준비 알림, 입력 해시가 같으면 건너뜀)
+- [x] send-push (VAPID 웹 푸시, 실패 기록)
+- [x] save-key (키 검증 → Vault 저장 / 삭제)
+- [x] `supabase/config.toml` (가입 막음, cron 함수는 verify_jwt=false + x-cron-secret)
+- [x] Deno 타입 검사 — `pnpm check:functions` (npm 공식 deno 2.9.6) 로 네 함수 모두 통과. Deno 의 "24시간 안 버전 금지" 정책에 맞춰 SDK 1.14.0 · supabase-js 2.119.2 로 고정
+
+## 5. 웹 앱 화면
+
+- [x] 앱 셸 (데스크톱 사이드바 / 모바일 하단 탭, 다크 모드)
+- [x] 오늘 (할 일·습관 체크리스트, 연속 기록 링, 다음 일정, AI 가 잡은 알림) + 오른쪽 하루 타임라인(≥1024px), 한 줄 할 일 추가, 되돌리기 토스트
+- [x] 캘린더 (주·월, 현재 시각 선, 일정만) — 데스크톱 7일·모바일 3일, 드래그로 15분 단위 이동, 겹치는 일정 나란히, 빈 칸 눌러 새 일정
+- [x] 채팅 (하단 입력창, 제안 카드, 한 번 탭으로 확정) — 카드에서 종류 바꾸기·고치기(폼)·취소
+- [x] 설정 (Claude 키, 모델, 알림 금지 시간대, 푸시 켜기, Google Calendar)
+- [x] ⌘K 빠른 추가 (자연어, 날짜·시간 하이라이트)
+- [x] 자체 날짜 선택기 (native date input 안 씀)
+- [x] 로그인 (Supabase, 가입 막음)
+
+## 6. 데이터 계층
+
+- [x] Repository 인터페이스
+- [x] 로컬 데모 저장소 (localStorage)
+- [x] Supabase 저장소 + Realtime 구독
+- [x] TanStack Query 훅
+
+## 7. 알림
+
+- [x] `public/sw.js` (push, notificationclick, 중복 tag 교체)
+- [x] 웹 푸시 구독 → devices 저장
+- [x] Tauri 로컬 알림 (Realtime 으로 큐 감시)
+- [x] 다른 기기에서 체크하면 알림 지우기
+
+## 8. Google Calendar
+
+- [x] 어댑터 인터페이스 + 가짜 데이터 어댑터
+- [x] 실제 API 어댑터 (환경 변수 있을 때만)
+
+## 9. 데스크톱 (Tauri 2)
+
+- [x] `src-tauri/` 생성, notification·autostart 플러그인
+- [x] 원격 URL capabilities, 연결 없음 화면
+- [x] `cargo check` 통과 (트레이 메뉴, 닫으면 숨기기, 로그인 시 자동 실행, 단일 인스턴스)
+- [x] 앱 아이콘 (public/icon.svg → PNG, `tauri icon` 으로 전체 세트)
+- [x] `pnpm tauri dev` 로 실제 창 띄워 봄 — 창이 떠서 /today 를 불러옴. 첫 실행 때 디버그 바이너리가 로그인 항목(`~/Library/LaunchAgents/Agenda.plist`)에 등록돼서 지웠고, 자동 실행 등록은 릴리스 빌드에서만 하도록 고침
+- [x] GitHub Actions: `ci.yml`(lint·typecheck·test·build·deno check·DB 검사·Win/Mac cargo check), `release.yml`(태그 → tauri-action 으로 .dmg·.msi 초안 릴리스). 2026-12-01 푸시로 `ci.yml` 첫 실행
+
+## 10. 보안
+
+- [x] CSP·보안 헤더 (next.config)
+- [x] proxy.ts 세션 갱신
+- [x] AI 답변은 sanitize 된 마크다운으로만 렌더
+- [x] Edge Functions: JWT 에서 user id, CORS 제한
+- [x] cron 함수는 x-cron-secret 상수 시간 비교
+- [x] Dependabot 설정(npm·cargo·actions), `pnpm audit` 취약점 없음
+
+## 11. 테스트 · 검증
+
+- [x] vitest 설정
+- [x] 단위 테스트 48개 통과: 도메인(시간대·반복·파서·스키마·알림·mock 채팅) + 앱(데모 저장소·선택자·제안 적용·Google 매핑·가져오기 중복 방지·입력 도우미)
+- [x] `pnpm lint`, `pnpm test`, `pnpm build` 통과
+- [x] 로컬 Supabase 왕복 (2026-12-01, 아래 절차). 결과 20개 항목 전부 통과:
+  가입 막힘 · 로그인 · RLS(남의 행 안 보임, 남의 항목에 체크 못 붙임, `key_last4` 트리거가 되돌림, 키 함수 호출 거부) ·
+  chat(401, AI_MOCK 응답·제안, 대화 저장) · planner(401, 습관 알림 채움, 다시 돌려도 중복 없음) ·
+  send-push(401, 기기 없으면 sent, 웹 푸시 실패는 attempts+1·pending) · save-key(틀린 키 거절, 응답에 키 조각 없음) ·
+  pg_cron → Vault → pg_net → send-push 자동 호출
+- [x] 앱을 로컬 Supabase 에 붙여 브라우저 확인: 로그인 안 하면 /login 으로, 로그인 후 오늘 화면, 습관 체크 → checkins 저장·그날 알림 정리,
+  DB 에 직접 넣은 할 일이 새로고침 없이 뜸(Realtime), 채팅 → 제안 카드 만들기 → items·reminders 저장, 카드 상태 applied, 콘솔 에러 없음
+- [x] 브라우저로 화면 확인 (데스크톱 1568px: 오늘·캘린더·채팅·설정 / 모바일 500px: 오늘·캘린더). 체크, 연속 기록, ⌘K 하이라이트, 드래그 이동, 제안 카드 저장, 가짜 Google 가져오기까지 직접 눌러 봄
+
+## 12. 다음에 할 것 (코드)
+
+- [ ] 세션 쿠키 HttpOnly 로 바꾸기: 쿼리를 Route Handler 로 옮기고 Realtime 에는 짧은 토큰만
+- [ ] `/welcome` 랜딩 페이지 (hallmark 테마 골라서)
+- [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
+
+## 13. Ted 손이 필요한 것 (M0 실기기 확인 등)
+
+- [x] GitHub public repo `Agenda` 만들기 — 2026-12-01 Ted 가 `heesane/Agenda`(public) 생성, 같은 날 MVP 전체를 `main` 에 커밋 하나로 푸시
+  (올린 파일 점검: `.env*.local` 없음, 비밀값 없음. `db/check/rls-assert.sql` 의 `sk-ant-test-0000…` 은 가짜 키)
+- [ ] Supabase 클라우드 프로젝트 + VAPID 시크릿
+- [ ] iPhone 홈 화면 PWA 테스트 푸시 (잠금 화면, 1시간·8시간 뒤, 집중 모드)
+- [ ] Windows 에서 `pnpm tauri dev`
+- [ ] anti-slop / hallmark 스킬 설치 (`npx antislop-ai`, `npx skills add nutlope/hallmark`)

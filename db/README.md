@@ -1,0 +1,50 @@
+# db/ — 스키마 스크립트
+
+Supabase SQL Editor(또는 `psql -f`)에서 **번호 순서대로** 실행한다. 모든 스크립트는 다시 실행해도 안전하고,
+마지막 줄에서 `schema_history` 에 자기 파일명을 남긴다. 어디까지 실행했는지는 이렇게 본다.
+
+```sql
+select * from schema_history order by filename;
+```
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `00-enable-extensions.sql` | pgcrypto·pg_cron·pg_net·vault 확장을 켜고 `schema_history` 를 만든다 |
+| `01-create-core-tables.sql` | `items`·`habit_rules`·`checkins`·`messages`·`user_settings` 와 updated_at 트리거 |
+| `02-create-reminder-tables.sql` | `reminders`(알림 큐)·`devices`(웹 푸시 구독), Realtime 게시에 추가 |
+| `03-enable-row-security.sql` | 일곱 테이블 RLS(`user_id = auth.uid()`), 키 열 보호 트리거, 남의 항목에 붙이기 금지 |
+| `04-create-vault-functions.sql` | 사용자 Claude 키 저장·조회·삭제(Vault), 보낼 알림 집기 `claim_due_reminders` — 전부 service_role 전용 |
+| `05-schedule-cron-jobs.sql` | pg_cron: 매 분 `send-push`, 30분마다 `planner`, 매일 오래된 알림 정리 |
+
+## 규칙
+
+- 이미 실행한 파일은 고치지 않는다. 바꿀 게 있으면 다음 번호로 새 파일을 만든다 (예: `06-add-reminder-attempts.sql`).
+- 파일명은 `NN-동사-대상.sql`.
+- 비밀값(service_role 키, Claude 키)은 스크립트에 넣지 않는다.
+
+## 05 를 실행하기 전에 Vault 에 넣을 값
+
+SQL Editor 에서 자리표시를 실제 값으로 바꿔 한 번만 실행한다. 이 명령은 파일로 저장하지 않는다.
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+select vault.create_secret('<임의의 긴 문자열>', 'cron_secret');
+```
+
+`cron_secret` 은 Edge Functions 시크릿 `CRON_SECRET` 과 같은 값이어야 한다.
+
+```bash
+supabase secrets set CRON_SECRET=<같은 문자열>
+```
+
+## 로컬에서 문법·권한만 확인하기
+
+Supabase 없이 Homebrew Postgres 로 01~04 를 임시 클러스터에 두 번 적용하고 RLS 검사를 돌린다.
+`auth`·`vault` 는 `check/supabase-stubs.sql` 의 가짜 스키마로 대신한다.
+
+```bash
+./scripts/db-check.sh
+```
+
+검사 내용(`check/rls-assert.sql`, 기대와 다르면 예외로 실패): 다른 사용자 행이 안 보이는지, 남의 항목에 체크를 못 붙이는지,
+클라이언트가 `key_last4` 를 못 바꾸는지, authenticated 가 키 함수를 못 부르는지, 키 삭제 시 Vault 행도 지워지는지.
