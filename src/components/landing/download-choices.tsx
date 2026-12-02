@@ -110,8 +110,8 @@ function MacCard({ asset, hasRelease, current }: { asset?: ReleaseAsset; hasRele
       </div>
       <Steps>
         <li>받은 .dmg 파일을 열고 Agenda를 응용 프로그램 폴더로 끌어다 놓아요.</li>
-        <li>코드 서명을 하지 않은 앱이라 처음엔 macOS가 막아요. Finder에서 Agenda를 우클릭(또는 Control+클릭)하고 열기를 누른 뒤, 한 번 더 열기를 눌러요.</li>
-        <li>그래도 막히면 시스템 설정 → 개인정보 보호 및 보안으로 가서 &ldquo;그래도 열기&rdquo;를 눌러요.</li>
+        <li>Apple 인증을 받지 않은 앱이라 처음 열면 &ldquo;열지 않음&rdquo; 창이 떠요. 완료를 눌러 닫아요.</li>
+        <li>시스템 설정 → 개인정보 보호 및 보안을 열고 아래로 내려서 Agenda 옆의 &ldquo;그래도 열기&rdquo;를 눌러요. 다음부터는 바로 열려요.</li>
       </Steps>
     </section>
   );
