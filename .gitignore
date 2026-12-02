@@ -52,3 +52,6 @@ next-env.d.ts
 # storybook
 /storybook-static
 *storybook.log
+
+# Claude Code 개인 설정 (기기마다 다르다)
+.claude/settings.local.json
