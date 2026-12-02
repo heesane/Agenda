@@ -31,7 +31,7 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       # 그 태그의 코드로 빌드한다 (main 이 앞서 있어도 버전·앱 코드는 태그 그대로)
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag }}
       - uses: pnpm/action-setup@v4
