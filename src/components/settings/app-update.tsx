@@ -4,6 +4,7 @@
 // 받기 → 설치 → 다시 시작. 파일은 tauri.conf.json 의 공개 키로 서명을 확인한 것만 설치된다.
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CircleCheck, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import type { Update } from "@tauri-apps/plugin-updater";
 import { Button } from "@/components/ui/button";
@@ -82,9 +83,9 @@ export function AppUpdateRow() {
 
   return (
     <div className="-mt-7 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
-      <p className="tabular">
+      <p className="flex flex-wrap items-center gap-1 tabular">
+        {state.kind === "latest" && current && <CircleCheck className="size-3.5 text-habit" aria-label="최신 버전" />}
         앱 버전 {current ? `v${current}` : "…"} · 최신 {latest}
-        {state.kind === "latest" && " (최신이에요)"}
         {state.kind === "error" && (
           <>
             {" · "}
@@ -96,9 +97,9 @@ export function AppUpdateRow() {
         )}
       </p>
       <div className="flex items-center gap-1.5">
-        {(state.kind === "latest" || state.kind === "error") && (
-          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => void check()}>
-            다시 확인
+        {(state.kind === "latest" || state.kind === "error" || state.kind === "checking") && (
+          <Button size="icon-sm" variant="ghost" aria-label="업데이트 다시 확인" title="다시 확인" disabled={state.kind === "checking"} onClick={() => void check()}>
+            <RefreshCw className={state.kind === "checking" ? "animate-spin motion-reduce:animate-none" : undefined} />
           </Button>
         )}
         <Button
