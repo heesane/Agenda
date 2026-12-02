@@ -2,6 +2,7 @@
 // - 창은 Vercel 에 올린 같은 Next 앱을 띄운다 (개발 중에는 localhost:3000).
 // - 창을 닫으면 숨기고 트레이에 남는다. 알림 큐를 보고 있어야 OS 알림을 띄울 수 있기 때문이다.
 // - 로그인할 때 자동 실행, 두 번 실행하면 기존 창을 앞으로.
+// - 업데이트: 설정 화면이 GitHub 최신 릴리스의 latest.json 을 보고 받아서 설치한 뒤 다시 시작한다 (updater + process).
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -27,7 +28,9 @@ pub fn run() {
             .plugin(tauri_plugin_autostart::init(
                 tauri_plugin_autostart::MacosLauncher::LaunchAgent,
                 Some(vec!["--hidden"]),
-            ));
+            ))
+            .plugin(tauri_plugin_updater::Builder::new().build())
+            .plugin(tauri_plugin_process::init());
     }
 
     builder

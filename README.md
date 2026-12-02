@@ -98,6 +98,21 @@ pnpm tauri build   # 배포 주소를 띄우는 앱을 만든다
 창을 닫으면 트레이로 숨고, 로그인 시 자동으로 켜진다. 데스크톱은 웹 푸시 대신 알림 큐(Realtime)를 보고 OS 알림을 띄운다.
 코드 서명은 하지 않는다 — 첫 실행 때 Mac 은 "열지 않음" 창을 닫고 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기"(macOS 15 부터 우클릭 → 열기는 안 먹는다), Windows 는 SmartScreen 에서 "실행".
 
+### 앱 업데이트
+
+설정 화면 맨 아래(로그아웃 밑)에 앱 버전과 최신 버전이 보이고, 새 버전이 있을 때만 "업데이트" 버튼이 켜진다.
+`tauri-plugin-updater` 가 `releases/latest/download/latest.json` 을 읽고, `tauri.conf.json` 의 공개 키로 서명을 확인한 파일만 설치한 뒤 다시 시작한다.
+v0.0.1 에는 이 기능이 없어서 v0.0.2 는 한 번 직접 받아야 한다.
+
+릴리스 만들기 (Mac, 개인 키는 `~/.tauri/agenda-updater.key`. 저장소에 올리지 않는다. 잃어버리면 이미 설치된 앱은 더 이상 업데이트를 받지 못하니 따로 보관한다):
+
+```bash
+TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/agenda-updater.key)" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" \
+  pnpm tauri build --target universal-apple-darwin --bundles app,dmg
+```
+
+나온 `.dmg`, `Agenda.app.tar.gz`, `.sig` 내용으로 만든 `latest.json`(darwin-aarch64·darwin-x86_64 둘 다 같은 universal 파일)을 GitHub 릴리스에 올린다.
+
 ## 알려진 한계
 
 - Supabase 세션은 `@supabase/ssr` 기본 쿠키에 있다. 브라우저 쪽 Realtime·쿼리가 토큰을 읽어야 해서 HttpOnly 가 아니다

@@ -1,6 +1,6 @@
 "use client";
 // 소개·내려받기 페이지 헤더 버튼. 둘 다 /today 로 가고(로그인 안 했으면 proxy 가 /login 으로), 문구만 바꾼다.
-// 서버 렌더와 첫 화면은 "로그인", 브라우저에 세션이 있으면 "들어가기".
+// 서버 렌더와 첫 화면은 "로그인", 브라우저에 세션이 있으면 "들어가기"와 그 왼쪽에 "로그아웃".
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -21,9 +21,24 @@ export function AccountLink({ className }: { className: string }) {
       alive = false;
     };
   }, []);
+  const signOut = async () => {
+    await getBrowserSupabase().auth.signOut();
+    setSignedIn(false);
+  };
   return (
-    <Link href="/today" className={className}>
-      {signedIn ? "들어가기" : "로그인"}
-    </Link>
+    <div className="flex items-center gap-1.5">
+      {signedIn && (
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="inline-flex min-h-10 items-center rounded-[10px] px-3 text-[14px] font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-ink)]"
+        >
+          로그아웃
+        </button>
+      )}
+      <Link href="/today" className={className}>
+        {signedIn ? "들어가기" : "로그인"}
+      </Link>
+    </div>
   );
 }

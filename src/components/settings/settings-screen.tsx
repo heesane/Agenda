@@ -18,6 +18,7 @@ import { useRepo } from "@/lib/data/provider";
 import { connectGoogle, isGoogleCalendarEnabled } from "@/lib/gcal/connect";
 import { RepoError } from "@/lib/data/repository";
 import { GoogleMark } from "@/components/common/google-mark";
+import { AppUpdateRow } from "@/components/settings/app-update";
 import { currentPushSubscription, pushSupport, showLocalTestNotification, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { isTauri } from "@/lib/tauri/env";
@@ -135,6 +136,7 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
           </Row>
         )}
       </Group>
+      <AppUpdateRow />
     </>
   );
 }

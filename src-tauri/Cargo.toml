@@ -1,6 +1,6 @@
 [package]
 name = "agenda"
-version = "0.0.1"
+version = "0.0.2"
 description = "Agenda 데스크톱 앱 (Vercel 에 올린 웹 앱을 띄우는 Tauri 셸)"
 authors = ["Ted"]
 license = ""
@@ -26,3 +26,5 @@ tauri-plugin-notification = "2"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
