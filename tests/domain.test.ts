@@ -107,6 +107,20 @@ describe("parseKoreanInput", () => {
     expect(r.title).toBe("보고서 쓰기");
     expect(r.dateKey).toBe("2026-12-04");
   });
+  it("12/25일 처럼 '일'을 붙여도 제목에 남지 않는다", () => {
+    for (const t of ["12/25일 여자친구와 데이트", "12/25 여자친구와 데이트"]) {
+      const r = parseKoreanInput(t, NOW);
+      expect(r.title).toBe("여자친구와 데이트");
+      expect(r.dateKey).toBe("2026-12-25");
+      expect(r.spans[0]).toMatchObject({ start: 0, type: "date" });
+    }
+  });
+  it("날짜만 있고 종류 단서가 없으면 애매함으로 표시한다", () => {
+    expect(parseKoreanInput("12/25 여자친구와 데이트", NOW).ambiguous).toBe(true);
+    expect(parseKoreanInput("금요일까지 보고서 쓰기", NOW).ambiguous).toBeUndefined();
+    expect(parseKoreanInput("오늘 오후 3시 치과", NOW).ambiguous).toBeUndefined();
+    expect(parseKoreanInput("장보기", NOW).ambiguous).toBeUndefined();
+  });
   it("다음 주 화요일 오전 10시 반 회의", () => {
     const r = parseKoreanInput("다음 주 화요일 오전 10시 반 회의", NOW);
     expect(r.kind).toBe("event");

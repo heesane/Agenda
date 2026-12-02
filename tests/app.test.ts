@@ -8,6 +8,7 @@ import { mapGoogleEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "@/lib/gcal/fake";
 import { normalizeTime } from "@/components/common/time-field";
 import { convertKind } from "@/components/chat/proposal-card";
+import { detectOs, formatReleaseDate, formatSize, pickAssets, type Release } from "@/lib/downloads";
 
 // 2026-12-01 (화) 10:00 KST
 const NOW = new Date("2026-12-01T01:00:00Z");
@@ -203,5 +204,54 @@ describe("Google 일정 보호", () => {
     const g = { ...event("g", at("2026-12-03", "10:00"), at("2026-12-03", "11:00")), source: "gcal" as const, external_id: "g1" };
     expect(() => applyUpdate(g, null, { id: "g", title: "바꿈" }, NOW)).toThrow(/Google/);
     expect(applyUpdate(event("m", at("2026-12-03", "10:00"), at("2026-12-03", "11:00")), null, { id: "m", title: "바꿈" }, NOW).item.title).toBe("바꿈");
+  });
+});
+
+describe("데스크톱 앱 내려받기 (/downloads)", () => {
+  const asset = (name: string, size = 12_345_678) => ({ name, size, browser_download_url: `https://github.com/heesane/Agenda/releases/download/v0.0.1/${name}` });
+  const release = (...names: string[]): Release => ({ tag_name: "v0.0.1", published_at: "2026-12-02T03:00:00Z", assets: names.map((n) => asset(n)) });
+
+  it("dmg 하나만 있는 릴리스: macOS 만 고르고 Windows 는 비운다", () => {
+    const picked = pickAssets(release("Agenda_0.0.1_universal.dmg", "Agenda_0.0.1_universal.app.tar.gz", "Agenda_0.0.1_universal.app.tar.gz.sig"));
+    expect(picked.mac?.name).toBe("Agenda_0.0.1_universal.dmg");
+    expect(picked.windowsExe).toBeUndefined();
+    expect(picked.windowsMsi).toBeUndefined();
+  });
+
+  it("exe 와 msi 가 둘 다 있으면 exe(NSIS) 를 먼저, .sig 는 건너뛴다", () => {
+    const picked = pickAssets(release("Agenda_0.0.2_x64-setup.exe.sig", "Agenda_0.0.2_x64_en-US.msi", "Agenda_0.0.2_x64-setup.exe", "Agenda_0.0.2_universal.dmg"));
+    expect(picked.windowsExe?.name).toBe("Agenda_0.0.2_x64-setup.exe");
+    expect(picked.windowsMsi?.name).toBe("Agenda_0.0.2_x64_en-US.msi");
+    expect(picked.mac?.name).toBe("Agenda_0.0.2_universal.dmg");
+  });
+
+  it("릴리스가 없으면 아무것도 고르지 않는다", () => {
+    expect(pickAssets(null)).toEqual({ mac: undefined, windowsExe: undefined, windowsMsi: undefined });
+    expect(pickAssets(release())).toEqual({ mac: undefined, windowsExe: undefined, windowsMsi: undefined });
+  });
+
+  it("크기와 날짜를 보여 줄 모양으로 바꾼다", () => {
+    expect(formatSize(12_345_678)).toBe("12.3MB");
+    expect(formatSize(1_000)).toBe("0.1MB");
+    expect(formatReleaseDate("2026-12-01T16:30:00Z")).toBe("2026년 12월 2일"); // 한국 시간으로 하루 넘어감
+    expect(formatReleaseDate(null)).toBeNull();
+  });
+
+  it("방문자 OS를 가늠한다", () => {
+    const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+    const WIN = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+    const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+    expect(detectOs(undefined, MAC)).toBe("mac");
+    expect(detectOs(undefined, WIN)).toBe("windows");
+    expect(detectOs(undefined, IPHONE)).toBe("other");
+    expect(detectOs(undefined, ANDROID)).toBe("other");
+    expect(detectOs(undefined, MAC, 5)).toBe("other"); // iPadOS 는 UA 가 Mac 과 같다
+    expect(detectOs(undefined, "Mozilla/5.0 (X11; Linux x86_64)")).toBe("other");
+    // userAgentData.platform 이 있으면 그걸 먼저
+    expect(detectOs("macOS", WIN)).toBe("mac");
+    expect(detectOs("Windows", MAC)).toBe("windows");
+    expect(detectOs("Android", MAC)).toBe("other");
+    expect(detectOs("", WIN)).toBe("windows");
   });
 });

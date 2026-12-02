@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   로그인 없이 보이는 소개 페이지 (Google OAuth 홈페이지 URL). 로그인한 사람도 본다. 로그인 버튼은 /today 로 가서, 로그인돼 있으면 바로 앱, 아니면 proxy 가 /login 으로 보낸다.
   hallmark: theme ink (deal: manual) · macrostructure 14 narrative-workflow · genre modern-minimal.
   히어로 문구는 Codex(gpt-6.2-sol, high)가 쓴 것. 히어로 오른쪽은 ⌘K 빠른 추가 장면 애니메이션(components/landing/hero-demo).
-  ink 는 "상태 변화 말고는 움직이지 않기"지만, 이 장면은 앱이 하는 일 자체라 예외로 둔다 (DESIGN.md).
+  ink 는 "상태 변화 말고는 움직이지 않기"지만, 이 장면은 앱이 하는 일 자체라 예외로 둔다 (DESIGN.md). 자동 반복.
   미리보기들은 실제 화면 캡처 대신 예시 데이터로 그린 견본이다
   (실제 계정 캡처는 개인 일정이 드러나서). data-slot 으로 표시해 둔다.
   토큰은 globals.css 의 .landing 블록. 문구 기준은 DESIGN.md 와 anti-slop copywriting.
@@ -50,7 +50,7 @@ export default function LandingPage() {
               <span className="text-[14px] text-[var(--ink-muted)]">초대받은 계정으로 이용할 수 있어요.</span>
             </div>
           </div>
-          <HeroDemo replayLabel="다시 보기" />
+          <HeroDemo />
         </section>
 
         {/* 쓰는 순서 */}
@@ -123,6 +123,9 @@ export default function LandingPage() {
         <div className={`${C} flex flex-wrap items-center justify-between gap-3 py-6 text-[14px] text-[var(--ink-muted)]`}>
           <span>Agenda</span>
           <nav aria-label="바닥글" className="flex gap-5">
+            <Link href="/downloads" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
+              데스크톱 앱
+            </Link>
             <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
               개인정보처리방침
             </Link>

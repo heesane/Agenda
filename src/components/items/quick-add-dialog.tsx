@@ -1,6 +1,7 @@
 "use client";
 // ⌘K 빠른 추가. 입력하는 동안 날짜·시간·반복을 바로 하이라이트하고, Enter 로 AI 없이 바로 만든다.
-// AI 에게 맡기고 싶으면 ⌘Enter 로 채팅에 넘긴다.
+// 규칙으로 종류를 못 정한 문장(parsed.ambiguous, 예: "12/25 여자친구와 데이트")은 AI 를 쓸 수 있으면 Enter 도 채팅(AI)으로 넘긴다.
+// AI 에게 맡기고 싶으면 언제든 ⌘Enter.
 import { ArrowUp, CalendarDays, CircleCheckBig, MessageCircle, Settings, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -12,7 +13,8 @@ import { createItemInput } from "@shared/schemas.ts";
 import { formatTime, relativeDayLabel, toDateKey } from "@shared/time.ts";
 import { KindBadge } from "@/components/common/kind";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { useCreateItem } from "@/lib/data/hooks";
+import { useCreateItem, useSettings } from "@/lib/data/hooks";
+import { useRepo } from "@/lib/data/provider";
 import { cn } from "@/lib/utils";
 
 const SPAN_CLASS: Record<SpanType, string> = {
@@ -61,6 +63,11 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
   const now = useMemo(() => new Date(), []);
   const today = toDateKey(now);
   const parsed = useMemo(() => (text.trim() ? parseKoreanInput(text, now) : null), [text, now]);
+  const repo = useRepo();
+  const { data: settings } = useSettings();
+  // 데모 모드는 규칙 기반 AI(mockChat)가 있어서 늘 쓸 수 있다
+  const aiReady = repo.mode === "local" || Boolean(settings?.ai_enabled && settings.key_last4);
+  const askAi = Boolean(parsed?.ambiguous && aiReady);
 
   const segments = useMemo(() => {
     if (!parsed) return [{ text, type: null as SpanType | null }];
@@ -130,6 +137,7 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
             else if (e.key === "Enter") {
               e.preventDefault();
               if (filteredJumps[0]) { router.push(filteredJumps[0].href); onDone(); }
+              else if (askAi) sendToChat();
               else void submit();
             }
           }}
@@ -149,6 +157,16 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
             </li>
           ))}
         </ul>
+      ) : parsed && askAi ? (
+        <div className="flex items-center gap-3 px-4 py-3">
+          <span className="inline-flex h-5 items-center gap-1 rounded-md bg-muted px-1.5 text-[11px] font-medium">
+            <Sparkles className="size-3" /> AI
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">일정인지 할 일인지 AI 가 골라서 카드로 보여 줘요</span>
+          <button type="button" onClick={sendToChat} className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground" aria-label="AI 에게 맡기기">
+            <ArrowUp className="size-4" />
+          </button>
+        </div>
       ) : parsed ? (
         <div className="flex items-center gap-3 px-4 py-3">
           <KindBadge kind={parsed.kind} />
@@ -172,7 +190,7 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
 
       <div className="flex items-center justify-between border-t bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
         <span>
-          <kbd className="font-mono">Enter</kbd> 바로 추가
+          <kbd className="font-mono">Enter</kbd> {askAi ? "AI 에게 맡기기" : "바로 추가"}
         </span>
         <button type="button" onClick={sendToChat} disabled={!text.trim()} className="flex items-center gap-1 hover:text-foreground disabled:opacity-50">
           <Sparkles className="size-3.5" /> AI 에게 묻기 <kbd className="font-mono">⌘Enter</kbd>

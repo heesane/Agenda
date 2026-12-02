@@ -29,6 +29,11 @@ export interface ParsedInput {
   spans: ParsedSpan[];
   /** 일정처럼 보이는데 시각이 없을 때 */
   missingTime: boolean;
+  /**
+   * 규칙만으로 종류를 못 정했을 때 (날짜는 있는데 시각·"까지"·일정 낱말이 없음. 예: "12/25 여자친구와 데이트").
+   * kind 는 일단 task 지만, 빠른 추가는 AI 를 쓸 수 있으면 AI 에게 넘긴다.
+   */
+  ambiguous?: boolean;
 }
 
 const WEEKDAY_CHARS = "일월화수목금토";
@@ -134,7 +139,8 @@ export function parseKoreanInput(input: string, now: Date, tz = DEFAULT_TIMEZONE
   const datePatterns: [RegExp, (m: RegExpExecArray) => string | undefined][] = [
     [/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/g, (m) => key(Number(m[1]), Number(m[2]), Number(m[3]))],
     [/(\d{1,2})월\s?(\d{1,2})일/g, (m) => futureMonthDay(todayKey, Number(m[1]), Number(m[2]))],
-    [/(?<!\d)(\d{1,2})\/(\d{1,2})(?!\d)/g, (m) => futureMonthDay(todayKey, Number(m[1]), Number(m[2]))],
+    // "12/25일" 처럼 뒤에 "일"을 붙여 써도 날짜에 넣는다 (안 그러면 "일"이 제목에 남는다)
+    [/(?<!\d)(\d{1,2})\/(\d{1,2})(?!\d)(일(?![가-힣]))?/g, (m) => futureMonthDay(todayKey, Number(m[1]), Number(m[2]))],
     [/(다음\s?주|담주|이번\s?주)\s?([월화수목금토일])요일?/g, (m) => nextWeekday(todayKey, WEEKDAY_CHARS.indexOf(m[2]), m[1].startsWith("이번") ? 0 : 1)],
     [/(?<![가-힣])([월화수목금토일])요일/g, (m) => nextWeekday(todayKey, WEEKDAY_CHARS.indexOf(m[1]), null)],
     [/오늘/g, () => todayKey],
@@ -196,6 +202,7 @@ export function parseKoreanInput(input: string, now: Date, tz = DEFAULT_TIMEZONE
   else if (!dateKey && times.length > 0) kind = EVENT_WORDS.test(text) ? "event" : habitLike ? "habit" : "event";
   else if (dateKey && EVENT_WORDS.test(text)) kind = "event";
   else kind = "task";
+  const ambiguous = kind === "task" && !deadline && Boolean(dateKey) && times.length === 0;
 
   if (kind === "habit" && !rrule) rrule = "FREQ=DAILY";
   // 습관의 "저녁"은 식후 기준 20시가 자연스럽다 (일정의 "저녁"은 19시)
@@ -208,6 +215,7 @@ export function parseKoreanInput(input: string, now: Date, tz = DEFAULT_TIMEZONE
   const result: ParsedInput = { kind, title: title || text, times, spans: ctx.spans.sort((a, b) => a.start - b.start), missingTime: false };
   if (rrule) result.rrule = rrule;
   if (remindBefore !== undefined) result.remind_before_min = remindBefore;
+  if (ambiguous) result.ambiguous = true;
 
   if (kind === "event") {
     let day = dateKey;

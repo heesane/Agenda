@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Agenda",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "identifier": "app.agenda.desktop",
   "build": {
     "frontendDist": "./shell",

@@ -13,6 +13,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   create_item:
     "일정(event)·할 일(task)·습관(habit)을 새로 만들자고 제안한다. 실제 저장은 Ted 가 카드를 눌러야 된다. " +
     "event 는 starts_at 필수, task 는 due_at 선택, habit 은 rrule 과 times(HH:mm, Asia/Seoul) 필수. " +
+    "종일 일정은 all_day=true 에 starts_at 을 그날 00:00(+09:00)으로 둔다. " +
     "시각은 반드시 +09:00 오프셋이 붙은 ISO 8601 로 쓴다.",
   update_item: "기존 항목의 시간·제목·종류 등을 바꾸자고 제안한다. id 는 list_items 나 맥락에서 본 값만 쓴다.",
   complete_item: "할 일을 완료하거나 습관을 그 날짜에 체크하자고 제안한다. 예: '영양제 먹었어'.",
@@ -53,7 +54,8 @@ export const CHAT_SYSTEM_PROMPT = `너는 Ted 의 개인 일정 비서다. Ted �
 - 시간을 차지하면 event (회의, 약속, 병원). 시작 시각이 필요하다.
 - 반복해서 매번 체크하면 habit (영양제, 운동). rrule(FREQ=DAILY 등)과 times 가 필요하다.
 - 나머지는 task. 마감은 있어도 없어도 된다.
-- 일정인데 시각을 모르면 도구를 부르지 말고 몇 시인지 물어본다.
+- 날짜만 중요한 일정(데이트, 기념일, 생일, 여행, 휴가)은 시각이 없으면 그날 종일 일정(all_day=true)으로 제안한다.
+- 시각이 꼭 있어야 하는 일정(회의, 병원 예약)인데 시각을 모르면 도구를 부르지 말고 몇 시인지 물어본다.
 
 시간
 - 모든 시각은 Asia/Seoul 기준이고 ISO 8601 에 +09:00 오프셋을 붙인다.

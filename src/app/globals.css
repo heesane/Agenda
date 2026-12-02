@@ -254,12 +254,31 @@ body {
 .hero-caret {
   animation: hero-caret 1s steps(1) infinite;
 }
+/* 일 보기 ↔ 월 보기 바꿀 때, AI 가 정리하는 동안 */
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hero-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.hero-fade {
+  animation: hero-fade 280ms ease-out;
+}
+.hero-pulse {
+  animation: hero-pulse 0.9s ease-in-out infinite;
+}
 .hero-settle {
   animation: hero-settle 180ms cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-caret,
-  .hero-settle {
+  .hero-settle,
+  .hero-fade,
+  .hero-pulse {
     animation: none;
   }
 }
