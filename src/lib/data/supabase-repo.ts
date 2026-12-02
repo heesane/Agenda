@@ -4,8 +4,7 @@ import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/sc
 import { addDaysToKey, toDateKey } from "@shared/time.ts";
 import type { Checkin, HabitRule, Item, ItemSource, Message, Reminder, StoredToolCall, UserSettings } from "@shared/types.ts";
 import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
-import { itemFieldsFromEvent, planImport } from "../gcal/sync";
-import type { ExternalEvent, ImportResult } from "../gcal/types";
+import type { ImportResult } from "../gcal/types";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
 import { RepoError, keyError, type ChatResponse, type Repository, type Snapshot } from "./repository";
 
@@ -182,19 +181,19 @@ export class SupabaseRepository implements Repository {
     );
   }
 
-  async importExternalEvents(events: ExternalEvent[], from: Date, to: Date): Promise<ImportResult> {
-    const existing = must(await this.db.from("items").select("*").eq("source", "gcal"), "외부 일정 불러오기") as Item[];
-    const plan = planImport(existing, events, from, to);
-    if (plan.toAdd.length) {
-      const rows = must(await this.db.from("items").insert(plan.toAdd.map(itemFieldsFromEvent)).select("*"), "외부 일정 추가") as Item[];
-      for (const item of rows) await this.replaceFixedReminders(item, null);
+  async syncGoogle(): Promise<ImportResult> {
+    const { data, error } = await this.db.functions.invoke<ImportResult & { status: string }>("gcal-sync", { body: { action: "sync" } });
+    if (error || !data) {
+      const res = (error as { context?: Response } | null)?.context;
+      const body = res ? ((await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null) : null;
+      throw new RepoError(body?.error?.message ?? "Google 일정을 가져오지 못했어요", body?.error?.code ?? "google_failed");
     }
-    for (const { item, event } of plan.toUpdate) {
-      const saved = must(await this.db.from("items").update(itemFieldsFromEvent(event)).eq("id", item.id).select("*").single(), "외부 일정 고치기") as Item;
-      await this.replaceFixedReminders(saved, null);
-    }
-    if (plan.toRemove.length) must(await this.db.from("items").delete().in("id", plan.toRemove.map((i) => i.id)), "외부 일정 정리");
-    return { added: plan.toAdd.length, updated: plan.toUpdate.length, removed: plan.toRemove.length };
+    return { added: data.added, updated: data.updated, removed: data.removed };
+  }
+
+  async disconnectGoogle(): Promise<void> {
+    const { error } = await this.db.functions.invoke("gcal-sync", { body: { action: "disconnect" } });
+    if (error) throw new RepoError("Google 연결을 끊지 못했어요", "disconnect_failed");
   }
 
   subscribe(onChange: (table: string) => void): () => void {

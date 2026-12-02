@@ -1,24 +1,10 @@
-// Google Calendar 단방향 읽기. 앱은 이 인터페이스만 알고, 실제 API 호출은 환경 변수가 있을 때만 켠다.
+// Google Calendar 단방향 읽기. 형식과 비교 규칙은 Edge Function 과 같이 쓰는 @shared/gcal.ts 에 있다.
+export type { ExternalEvent, ImportResult } from "@shared/gcal.ts";
+import type { ExternalEvent } from "@shared/gcal.ts";
 
-export interface ExternalEvent {
-  /** Google 이벤트 id (items.external_id) */
-  id: string;
-  title: string;
-  /** ISO. 종일이면 그날 00:00 (Asia/Seoul) */
-  startsAt: string;
-  endsAt: string | null;
-  allDay: boolean;
-  notes: string | null;
-}
-
+/** 데모 모드에서 브라우저가 직접 읽는 소스 (가짜 데이터). 실제 Google 은 서버(gcal-sync)가 읽는다 */
 export interface CalendarSource {
   readonly kind: "google" | "fake";
   readonly label: string;
   listEvents(from: Date, to: Date): Promise<ExternalEvent[]>;
-}
-
-export interface ImportResult {
-  added: number;
-  updated: number;
-  removed: number;
 }

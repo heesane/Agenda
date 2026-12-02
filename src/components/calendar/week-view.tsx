@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { isoWithOffset } from "@shared/chat-core.ts";
 import { addDaysToKey, dayRangeUtc, formatTime, koWeekday, minutesOfTime, parseDateKey, toDateKey, toTimeKey } from "@shared/time.ts";
 import type { Item } from "@shared/types.ts";
+import { GoogleMark } from "@/components/common/google-mark";
 import { useUpdateItem } from "@/lib/data/hooks";
 import type { Snapshot } from "@/lib/data/repository";
 import { layoutDay, selectEvents } from "@/lib/data/selectors";
@@ -130,8 +131,9 @@ export function WeekView({
           {keys.map((k) => (
             <div key={k} className="flex min-w-0 flex-col gap-0.5 border-l px-0.5 py-1">
               {(allDayByKey.get(k) ?? []).map((e) => (
-                <button key={e.id} type="button" onClick={() => onOpen(e)} className="truncate rounded bg-event-soft px-1.5 py-0.5 text-left text-[11px] font-medium text-event">
-                  {e.title}
+                <button key={e.id} type="button" onClick={() => onOpen(e)} className="flex min-w-0 items-center gap-1 rounded bg-event-soft px-1.5 py-0.5 text-left text-[11px] font-medium text-event">
+                  {e.source === "gcal" && <GoogleMark className="size-3" />}
+                  <span className="truncate">{e.title}</span>
                 </button>
               ))}
             </div>
@@ -190,6 +192,8 @@ export function WeekView({
                       onPointerMove={(e) => {
                         const d = dragRef.current;
                         if (!d || d.pointerId !== e.pointerId) return;
+                        // Google 에서 가져온 일정은 여기서 못 옮긴다 (다음 동기화 때 Google 값으로 돌아가므로). 누르면 열기만
+                        if (d.item.source === "gcal") return;
                         const next = { ...d, ...deltas(d, e.clientX, e.clientY, dayIndex) };
                         if (next.moved !== d.moved || next.minuteDelta !== d.minuteDelta || next.dayDelta !== d.dayDelta) {
                           dragRef.current = next;
@@ -214,7 +218,7 @@ export function WeekView({
                       }}
                       className={cn(
                         "absolute touch-none overflow-hidden rounded-md border-l-[3px] border-event bg-event-soft px-1.5 text-left text-event transition-shadow select-none",
-                        dragging && drag.moved ? "z-20 cursor-grabbing opacity-90 shadow-lg ring-1 ring-event/40" : "cursor-grab hover:shadow-sm",
+                        dragging && drag.moved ? "z-20 cursor-grabbing opacity-90 shadow-lg ring-1 ring-event/40" : p.item.source === "gcal" ? "cursor-pointer hover:shadow-sm" : "cursor-grab hover:shadow-sm",
                       )}
                       style={{
                         top: (p.startMin / 60) * HOUR_PX + 1,
@@ -225,6 +229,7 @@ export function WeekView({
                       }}
                     >
                       <span className={cn("block truncate text-xs font-medium text-foreground", compact ? "leading-[18px]" : "pt-1")}>
+                        {p.item.source === "gcal" && <GoogleMark className="mr-1 size-3 align-[-2px]" />}
                         {compact && <span className="mr-1 text-event tabular">{formatTime(p.item.starts_at!)}</span>}
                         {p.item.title}
                       </span>

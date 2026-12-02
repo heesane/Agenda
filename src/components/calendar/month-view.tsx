@@ -6,6 +6,7 @@ import type { Item } from "@shared/types.ts";
 import type { Snapshot } from "@/lib/data/repository";
 import { selectEvents } from "@/lib/data/selectors";
 import { cn } from "@/lib/utils";
+import { GoogleMark } from "@/components/common/google-mark";
 
 const WEEK_HEAD = ["월", "화", "수", "목", "금", "토", "일"];
 const MAX_PER_CELL = 3;
@@ -70,7 +71,7 @@ export function MonthView({
               </button>
               {list.slice(0, MAX_PER_CELL).map((e) => (
                 <button key={e.id} type="button" onClick={() => onOpen(e)} className="flex min-w-0 items-center gap-1 rounded px-1 text-left text-[11px] hover:bg-muted">
-                  <span className="size-1.5 shrink-0 rounded-full bg-event" aria-hidden />
+                  {e.source === "gcal" ? <GoogleMark className="size-3" /> : <span className="size-1.5 shrink-0 rounded-full bg-event" aria-hidden />}
                   {!e.all_day && <span className="hidden shrink-0 text-muted-foreground tabular sm:inline">{formatTime(e.starts_at!)}</span>}
                   <span className="truncate">{e.title}</span>
                 </button>

@@ -105,6 +105,12 @@ export interface UserSettings {
   /** "HH:mm" */
   quiet_from: string;
   quiet_to: string;
+  /** Google refresh token 이 든 Vault 행 id. 있으면 연결된 상태 (값은 클라이언트로 오지 않는다) */
+  google_secret_id?: string | null;
+  /** 마지막으로 Google 일정을 맞춘 시각 */
+  google_synced_at?: string | null;
+  /** 연결이 끊긴 이유 (권한 취소 등) */
+  google_error?: string | null;
 }
 
 export const TOOL_NAMES = [

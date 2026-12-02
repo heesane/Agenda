@@ -13,6 +13,8 @@ site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000/auth/callback"]
 # 지금은 Ted 계정 하나만. 가입은 막는다.
 enable_signup = false
+# 기존 계정에 Google 을 붙이는 linkIdentity 에 필요 (Google Calendar 연결)
+enable_manual_linking = true
 
 [auth.email]
 # 이메일 로그인 제공자. 예전 이름 enable_signup 을 false 로 두면 가입뿐 아니라 이메일 로그인까지 꺼진다.
@@ -30,4 +32,8 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.send-push]
+verify_jwt = false
+
+# cron(x-cron-secret)과 사용자(JWT, 함수 안에서 직접 확인) 둘 다 받는다
+[functions.gcal-sync]
 verify_jwt = false

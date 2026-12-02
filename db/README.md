@@ -15,6 +15,7 @@ select * from schema_history order by filename;
 | `03-enable-row-security.sql` | 일곱 테이블 RLS(`user_id = auth.uid()`), 키 열 보호 트리거, 남의 항목에 붙이기 금지 |
 | `04-create-vault-functions.sql` | 사용자 Claude 키 저장·조회·삭제(Vault), 보낼 알림 집기 `claim_due_reminders` — 전부 service_role 전용 |
 | `05-schedule-cron-jobs.sql` | pg_cron: 매 분 `send-push`, 30분마다 `planner`, 매일 오래된 알림 정리 |
+| `06-add-google-calendar-sync.sql` | Google refresh token 을 Vault 에 두는 함수, `user_settings` 의 Google 상태 열(클라이언트는 못 바꿈), 5분마다 `gcal-sync` |
 
 ## 규칙
 

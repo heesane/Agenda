@@ -6,9 +6,10 @@ import { toast } from "sonner";
 import { isoWithOffset } from "@shared/chat-core.ts";
 import { parseRRule } from "@shared/recurrence.ts";
 import { createItemInput, type CreateItemInput } from "@shared/schemas.ts";
-import { addDaysToKey, toDateKey, toTimeKey, zonedToUtc } from "@shared/time.ts";
+import { addDaysToKey, koWeekday, toDateKey, toTimeKey, zonedToUtc } from "@shared/time.ts";
 import type { HabitRule, Item, ItemKind } from "@shared/types.ts";
 import { DateField } from "@/components/common/date-field";
+import { GoogleMark } from "@/components/common/google-mark";
 import { KIND_OPTIONS } from "@/components/common/kind";
 import { Segmented } from "@/components/common/segmented";
 import { TimeField } from "@/components/common/time-field";
@@ -187,9 +188,49 @@ export function ItemEditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         {/* 열 때마다 새 상태로 시작하도록 key 를 준다 */}
-        {open && <EditorForm key={item?.id ?? "new"} item={item} rule={rule} seed={seed} onSaved={onSaved} onDone={() => onOpenChange(false)} />}
+        {open &&
+          (item?.source === "gcal" ? (
+            <GoogleEventView item={item} onDone={() => onOpenChange(false)} />
+          ) : (
+            <EditorForm key={item?.id ?? "new"} item={item} rule={rule} seed={seed} onSaved={onSaved} onDone={() => onOpenChange(false)} />
+          ))}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Google 에서 가져온 일정은 보기만. 고쳐도 다음 동기화(5분) 때 Google 값으로 돌아가므로 폼을 열지 않는다 */
+function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
+  const start = new Date(item.starts_at!);
+  const day = `${toDateKey(start).replaceAll("-", ".")} (${koWeekday(toDateKey(start))})`;
+  const when = item.all_day ? `${day} · 종일` : `${day} ${toTimeKey(start)}${item.ends_at ? ` – ${toTimeKey(new Date(item.ends_at))}` : ""}`;
+  return (
+    <div className="flex flex-col gap-5">
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <GoogleMark className="size-4" />
+          <span className="min-w-0 break-words">{item.title}</span>
+        </DialogTitle>
+      </DialogHeader>
+      <dl className="flex flex-col gap-3 text-sm">
+        <div>
+          <dt className="text-xs text-muted-foreground">언제</dt>
+          <dd className="tabular">{when}</dd>
+        </div>
+        {item.notes && (
+          <div>
+            <dt className="text-xs text-muted-foreground">메모·장소</dt>
+            <dd className="whitespace-pre-wrap break-words">{item.notes}</dd>
+          </div>
+        )}
+      </dl>
+      <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">Google Calendar 에서 가져온 일정이에요. 고치거나 지우려면 Google Calendar 에서 해 주세요. 5분 안에 여기도 바뀌어요.</p>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onDone}>
+          닫기
+        </Button>
+      </DialogFooter>
+    </div>
   );
 }
 

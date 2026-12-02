@@ -1,0 +1,135 @@
+// Google Calendar 단방향 읽기 — 웹(데모 모드 가짜 데이터)과 Edge Function(gcal-sync)이 같이 쓴다. zod 만 의존한다.
+// 응답 형식: https://developers.google.com/calendar/api/v3/reference/events/list
+import { z } from "zod";
+import { zonedToUtc } from "./time.ts";
+import type { Item } from "./types.ts";
+
+export interface ExternalEvent {
+  /** Google 이벤트 id (items.external_id) */
+  id: string;
+  title: string;
+  /** ISO. 종일이면 그날 00:00 (Asia/Seoul) */
+  startsAt: string;
+  endsAt: string | null;
+  allDay: boolean;
+  notes: string | null;
+}
+
+export interface ImportResult {
+  added: number;
+  updated: number;
+  removed: number;
+}
+
+/** 가져오는 기간: 지난 1주 ~ 앞으로 60일 */
+export const GCAL_PAST_DAYS = 7;
+export const GCAL_FUTURE_DAYS = 60;
+
+const eventTime = z.object({ dateTime: z.string().optional(), date: z.string().optional(), timeZone: z.string().optional() });
+const googleEvent = z.object({
+  id: z.string(),
+  status: z.string().optional(),
+  summary: z.string().optional(),
+  description: z.string().optional(),
+  location: z.string().optional(),
+  start: eventTime,
+  end: eventTime.optional(),
+});
+export const googleEventsResponse = z.object({ items: z.array(googleEvent).default([]), nextPageToken: z.string().optional() });
+
+export type GoogleEvent = z.infer<typeof googleEvent>;
+
+/** Google 이벤트 하나를 앱 형식으로. 취소됐거나 시각이 없으면 null */
+export function mapGoogleEvent(e: GoogleEvent): ExternalEvent | null {
+  if (e.status === "cancelled") return null;
+  const allDay = Boolean(e.start.date && !e.start.dateTime);
+  const startsAt = allDay ? zonedToUtc(e.start.date!, "00:00").toISOString() : e.start.dateTime ? new Date(e.start.dateTime).toISOString() : null;
+  if (!startsAt) return null;
+  // Google 종일 이벤트의 end.date 는 다음 날(배타)이므로 1분 빼서 그날 안에 둔다
+  const endsAt = allDay
+    ? e.end?.date
+      ? new Date(zonedToUtc(e.end.date, "00:00").getTime() - 60_000).toISOString()
+      : null
+    : e.end?.dateTime
+      ? new Date(e.end.dateTime).toISOString()
+      : null;
+  const notes = [e.location, e.description].filter(Boolean).join("\n").slice(0, 2000) || null;
+  return { id: e.id, title: (e.summary ?? "(제목 없음)").slice(0, 200), startsAt, endsAt, allDay, notes };
+}
+
+export class GoogleAuthError extends Error {}
+
+/** primary 캘린더의 기간 안 이벤트를 전부 읽는다 (페이지 10장까지) */
+export async function fetchGoogleEvents(accessToken: string, from: Date, to: Date, fetchImpl: typeof fetch = fetch): Promise<ExternalEvent[]> {
+  const out: ExternalEvent[] = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < 10; page++) {
+    const params = new URLSearchParams({
+      timeMin: from.toISOString(),
+      timeMax: to.toISOString(),
+      singleEvents: "true",
+      orderBy: "startTime",
+      maxResults: "250",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+    const res = await fetchImpl(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${params}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    // 401 만 연결이 끊긴 것으로 본다. 403 은 Calendar API 를 안 켰거나 쿼터 문제일 때도 와서 토큰을 지우면 안 된다
+    if (res.status === 401) throw new GoogleAuthError("Google Calendar 권한 없음 (401)");
+    if (!res.ok) {
+      const reason = await res.text().then((t) => t.match(/"reason":\s*"([^"]+)"/)?.[1] ?? "").catch(() => "");
+      throw new Error(`Google Calendar 오류 (${res.status}${reason ? ` ${reason}` : ""})`);
+    }
+    const body = googleEventsResponse.parse(await res.json());
+    for (const e of body.items) {
+      const mapped = mapGoogleEvent(e);
+      if (mapped) out.push(mapped);
+    }
+    pageToken = body.nextPageToken;
+    if (!pageToken) break;
+  }
+  return out;
+}
+
+export interface ImportPlan {
+  toAdd: ExternalEvent[];
+  toUpdate: { item: Item; event: ExternalEvent }[];
+  toRemove: Item[];
+}
+
+/** 시각 비교는 문자열이 아니라 실제 시각으로. DB 는 "…+00:00", Google 변환값은 "….000Z" 로 와서 글자가 다르다 */
+const sameInstant = (a: string | null, b: string | null) => (a === null || b === null ? a === b : new Date(a).getTime() === new Date(b).getTime());
+
+/** 외부 일정과 앱의 gcal 항목을 비교해 무엇을 더하고 고치고 뺄지 정한다 (순수 함수) */
+export function planImport(existing: Item[], events: ExternalEvent[], from: Date, to: Date): ImportPlan {
+  const mine = existing.filter((i) => i.source === "gcal" && i.external_id);
+  const byExternal = new Map(mine.map((i) => [i.external_id!, i]));
+  const seen = new Set<string>();
+  const plan: ImportPlan = { toAdd: [], toUpdate: [], toRemove: [] };
+  for (const e of events) {
+    seen.add(e.id);
+    const item = byExternal.get(e.id);
+    if (!item) plan.toAdd.push(e);
+    else if (
+      item.title !== e.title ||
+      !sameInstant(item.starts_at, e.startsAt) ||
+      !sameInstant(item.ends_at, e.endsAt) ||
+      item.all_day !== e.allDay ||
+      (item.notes ?? null) !== e.notes
+    ) {
+      plan.toUpdate.push({ item, event: e });
+    }
+  }
+  // 가져온 기간 안에 있었는데 이번 목록에 없으면 원본에서 지워진 것
+  for (const item of mine) {
+    if (seen.has(item.external_id!) || !item.starts_at) continue;
+    const s = new Date(item.starts_at);
+    if (s >= from && s < to) plan.toRemove.push(item);
+  }
+  return plan;
+}
+
+export function itemFieldsFromEvent(e: ExternalEvent) {
+  return { kind: "event" as const, title: e.title, starts_at: e.startsAt, ends_at: e.endsAt, all_day: e.allDay, notes: e.notes, source: "gcal" as const, external_id: e.id };
+}

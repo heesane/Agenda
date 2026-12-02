@@ -4,9 +4,8 @@ import type { Item } from "@shared/types.ts";
 import { applyToolCall } from "@/lib/chat/apply";
 import { LocalRepository } from "@/lib/data/local-repo";
 import { layoutDay, selectEvents, selectToday } from "@/lib/data/selectors";
-import { mapGoogleEvent } from "@/lib/gcal/google";
+import { mapGoogleEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "@/lib/gcal/fake";
-import { planImport } from "@/lib/gcal/sync";
 import { normalizeTime } from "@/components/common/time-field";
 import { convertKind } from "@/components/chat/proposal-card";
 
@@ -147,6 +146,20 @@ describe("Google Calendar 매핑", () => {
     expect(plan.toUpdate).toHaveLength(1);
     expect(plan.toAdd).toHaveLength(0);
   });
+  it("DB 시각 형식(+00:00)과 Google 변환값(.000Z)이 같은 시각이면 바뀐 게 아니다", () => {
+    // PostgREST 는 timestamptz 를 "2026-12-02T06:00:00+00:00" 으로 돌려준다
+    const existing = { ...event("x", "2026-12-02T06:00:00+00:00", "2026-12-02T07:00:00+00:00"), source: "gcal" as const, external_id: "g1", title: "회의" };
+    const g = mapGoogleEvent({ id: "g1", summary: "회의", start: { dateTime: "2026-12-02T15:00:00+09:00" }, end: { dateTime: "2026-12-02T16:00:00+09:00" } })!;
+    const plan = planImport([existing], [g], NOW, new Date("2026-12-31T00:00:00Z"));
+    expect(plan).toEqual({ toAdd: [], toUpdate: [], toRemove: [] });
+  });
+  it("원본에서 지워진 일정은 기간 안에서만 정리한다", () => {
+    const inRange = { ...event("a", at("2026-12-03", "10:00"), at("2026-12-03", "11:00")), source: "gcal" as const, external_id: "ga" };
+    const outOfRange = { ...event("b", at("2027-02-20", "10:00"), at("2027-02-20", "11:00")), source: "gcal" as const, external_id: "gb" };
+    const manual = event("c", at("2026-12-03", "10:00"), at("2026-12-03", "11:00"));
+    const plan = planImport([inRange, outOfRange, manual], [], NOW, new Date("2026-12-31T00:00:00Z"));
+    expect(plan.toRemove.map((i) => i.id)).toEqual(["a"]);
+  });
 });
 
 describe("입력 도우미", () => {
@@ -181,5 +194,14 @@ describe("keyError", () => {
     expect(keyError(400, undefined).code).toBe("invalid_key");
     expect(keyError(500, undefined).code).toBe("save_failed");
     expect(keyError(undefined, undefined).code).toBe("save_failed");
+  });
+});
+
+describe("Google 일정 보호", () => {
+  it("gcal 항목은 앱에서 고칠 수 없다", async () => {
+    const { applyUpdate } = await import("@/lib/data/item-ops");
+    const g = { ...event("g", at("2026-12-03", "10:00"), at("2026-12-03", "11:00")), source: "gcal" as const, external_id: "g1" };
+    expect(() => applyUpdate(g, null, { id: "g", title: "바꿈" }, NOW)).toThrow(/Google/);
+    expect(applyUpdate(event("m", at("2026-12-03", "10:00"), at("2026-12-03", "11:00")), null, { id: "m", title: "바꿈" }, NOW).item.title).toBe("바꿈");
   });
 });

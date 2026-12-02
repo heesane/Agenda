@@ -1,6 +1,6 @@
 // 화면은 이 인터페이스만 안다. 구현은 로컬 데모(localStorage)와 Supabase 두 가지.
 import type { ChatTurnResult } from "@shared/chat-core.ts";
-import type { ExternalEvent, ImportResult } from "../gcal/types";
+import type { ImportResult } from "../gcal/types";
 import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
 import type { Checkin, HabitRule, Item, ItemSource, Message, Reminder, StoredToolCall, UserSettings } from "@shared/types.ts";
 
@@ -42,8 +42,13 @@ export interface Repository {
 
   registerPushDevice(sub: PushSubscriptionJSON, platform: "web" | "windows" | "mac"): Promise<void>;
 
-  /** 외부 캘린더 일정을 source='gcal' 항목으로 맞춘다 (단방향 읽기) */
-  importExternalEvents(events: ExternalEvent[], from: Date, to: Date): Promise<ImportResult>;
+  /**
+   * Google Calendar 일정을 지금 맞춘다 (단방향 읽기, source='gcal').
+   * Supabase 는 서버 gcal-sync 가 5분마다도 돌린다. 연결 전이면 RepoError("not_connected"/"revoked")
+   */
+  syncGoogle(): Promise<ImportResult>;
+  /** Google 연결을 끊는다. 가져온 일정은 남는다 */
+  disconnectGoogle(): Promise<void>;
 
   /** 다른 기기·탭의 변경을 받는다. 해제 함수를 돌려준다 */
   subscribe(onChange: (table: string) => void): () => void;

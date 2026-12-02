@@ -153,7 +153,13 @@
 
 - [x] 키 저장 실패 문구를 서버 코드(`bad_request`·`invalid_key`·`verify_failed`)대로 나눔 (2026-12-02, 만료 키를 "유효하지 않아요"로만 보여 줘서 헷갈렸음)
 - [x] CSP `connect-src` 에 `https://www.googleapis.com` 추가 (`NEXT_PUBLIC_GOOGLE_CALENDAR=1` 일 때만). 없으면 배포 환경에서 Google 읽기가 막힘
-- [ ] Google 연결 유지: 지금은 `provider_token`(1시간)만 써서 세션이 갱신되면 다시 연결해야 함 → `provider_refresh_token` 을 Vault 에 두고 Edge Function 이 Google 을 대신 부르게
+- [x] Google Calendar 5분 자동 읽기 (2026-12-02, Ted: "읽어만 오고 표시만, G 아이콘으로"):
+  - 새 함수 `gcal-sync`: cron(5분, `db/06`)과 사용자(연결·지금 가져오기·끊기) 둘 다 받음. Google 호출은 브라우저 → 서버로 옮김 (CSP 에 googleapis 를 열 필요 없음)
+  - refresh token 은 `/auth/callback` 서버 라우트가 받아 바로 `gcal-sync` 에 넘김 → Vault. 401·invalid_grant 면 토큰 지우고 `google_error='revoked'`, 403(API 꺼짐 등)은 지우지 않고 `sync_failed`
+  - 비교 버그 수정: DB 시각 `…+00:00` 과 Google 변환값 `….000Z` 를 문자열로 비교해 매번 전부 "바뀜" 처리하던 것 → 실제 시각 비교
+  - 화면: 캘린더(주·월)·하루 흐름·다음 일정에 G 마크, Google 일정은 눌러도 읽기 전용 보기·드래그 안 됨, AI `update_item` 도 막음
+  - 로컬 Supabase 로 확인: 06 두 번 적용, 클라이언트가 Google 열·토큰 함수 못 건드림, 함수 401/400/409/끊기/cron 경로, 화면. **실제 Google 왕복은 아직** (Ted 의 OAuth 설정 뒤)
+- [ ] Google 일정 수정·삭제 (Ted 가 나중에 원함): scope 를 `calendar.events` 로 바꾸고 다시 연결. Google Cloud 동의 화면엔 이미 등록해 둠
 
 - [ ] 세션 쿠키 HttpOnly 로 바꾸기: 쿼리를 Route Handler 로 옮기고 Realtime 에는 짧은 토큰만
 - [ ] `/welcome` 랜딩 페이지 (hallmark 테마 골라서)
@@ -168,7 +174,8 @@
   CORS: 클라우드는 로컬 Kong 과 달리 `*` 를 덧붙이지 않음 — 남의 출처엔 허용 헤더 없음, `tauri://localhost` 는 그대로 돌려줌
 - [x] Vercel 배포 — 2026-12-02 `https://agenda-one-tau-42.vercel.app`. `ALLOWED_ORIGINS` 에 들어가 CORS 허용 확인, 로그인 안 하면 /login 으로 307.
   Tauri `shell/config.js` 주소와 `capabilities/remote.json` 을 이 도메인으로 맞춤 (`*.vercel.app` 전체 허용 → 이 도메인만)
-- [ ] Ted 계정 만들기 → 배포 앱 로그인 → 설정에서 Claude 키
+- [x] Ted 계정 만들기 → 배포 앱 로그인 → 설정에서 Claude 키 (2026-12-02, 처음엔 키가 만료돼서 실패)
+- [ ] Google Calendar 연결: Cloud OAuth 클라이언트 → Supabase Google 제공자·Manual linking·Redirect URL → secrets `GOOGLE_CLIENT_ID/SECRET` → `db/06` → `gcal-sync` 배포
 - [ ] iPhone 홈 화면 PWA 테스트 푸시 (잠금 화면, 1시간·8시간 뒤, 집중 모드)
 - [ ] Windows 에서 `pnpm tauri dev`
 - [ ] anti-slop / hallmark 스킬 설치 (`npx antislop-ai`, `npx skills add nutlope/hallmark`)

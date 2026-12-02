@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
-    "check:functions": "for f in chat planner send-push save-key; do (cd supabase/functions/$f && npx -y deno@2.9.6 check --config deno.json index.ts) || exit 1; done",
+    "check:functions": "for f in chat planner send-push save-key gcal-sync; do (cd supabase/functions/$f && npx -y deno@2.9.6 check --config deno.json index.ts) || exit 1; done",
     "check:db": "./scripts/db-check.sh"
   },
   "dependencies": {

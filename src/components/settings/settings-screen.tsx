@@ -2,9 +2,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarSync, KeyRound, LogOut, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { addDaysToKey, dayRangeUtc, toDateKey } from "@shared/time.ts";
+import { formatTime } from "@shared/time.ts";
 import { CHAT_MODELS, type UserSettings } from "@shared/types.ts";
 import { PageHeader } from "@/components/common/page-header";
 import { TimeField } from "@/components/common/time-field";
@@ -15,7 +15,9 @@ import { Switch } from "@/components/ui/switch";
 import { useSaveSettings, useSettings } from "@/lib/data/hooks";
 import { LocalRepository } from "@/lib/data/local-repo";
 import { useRepo } from "@/lib/data/provider";
-import { connectGoogle, isGoogleCalendarEnabled, resolveCalendarSource } from "@/lib/gcal/connect";
+import { connectGoogle, isGoogleCalendarEnabled } from "@/lib/gcal/connect";
+import { RepoError } from "@/lib/data/repository";
+import { GoogleMark } from "@/components/common/google-mark";
 import { pushSupport, showLocalTestNotification, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { isTauri } from "@/lib/tauri/env";
@@ -96,8 +98,8 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
         <PushRow />
       </Group>
 
-      <Group icon={CalendarSync} title="Google Calendar" description="기존 일정을 읽어 와서 캘린더에 같이 보여 줘요. 이 앱에서 Google 쪽은 고치지 않아요.">
-        <GoogleRow />
+      <Group icon={CalendarSync} title="Google Calendar" description="Google 일정을 읽어 와서 G 표시와 함께 보여 줘요. 이 앱에서 Google 쪽은 고치지 않아요.">
+        <GoogleRow settings={settings} />
       </Group>
 
       <Group icon={repo.mode === "local" ? RotateCcw : LogOut} title={repo.mode === "local" ? "데모 데이터" : "계정"}>
@@ -271,43 +273,88 @@ function PushRow() {
   );
 }
 
-function GoogleRow() {
+function GoogleRow({ settings }: { settings: UserSettings }) {
   const repo = useRepo();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [last, setLast] = useState<string | null>(null);
+  const connected = !isGoogleCalendarEnabled || Boolean(settings.google_secret_id);
 
-  const sync = async () => {
+  // /auth/callback 이 ?google=connected|failed 를 붙여 돌려보낸다
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const result = params.get("google");
+    if (!result) return;
+    if (result === "connected") toast.success("Google Calendar 를 연결했어요. 일정을 가져왔어요");
+    else toast.error("Google 연결을 저장하지 못했어요. 다시 시도해 주세요");
+    params.delete("google");
+    history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}`);
+    void qc.invalidateQueries();
+  }, [qc]);
+
+  const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     try {
-      const source = await resolveCalendarSource();
-      if (!source) {
-        await connectGoogle();
-        return;
-      }
-      const today = toDateKey(new Date());
-      const from = dayRangeUtc(addDaysToKey(today, -7)).start;
-      const to = dayRangeUtc(addDaysToKey(today, 60)).end;
-      const events = await source.listEvents(from, to);
-      const res = await repo.importExternalEvents(events, from, to);
-      await qc.invalidateQueries({ queryKey: ["snapshot"] });
-      const msg = `${source.label}: ${res.added}개 추가, ${res.updated}개 갱신, ${res.removed}개 정리`;
-      setLast(msg);
-      toast.success(msg);
+      await fn();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "가져오지 못했어요");
     } finally {
       setBusy(false);
+      // 성공·실패 모두 서버가 google_synced_at / google_error 를 바꾸므로 다시 읽는다
+      void qc.invalidateQueries({ queryKey: ["settings"] });
     }
   };
 
+  const sync = () =>
+    run(async () => {
+      try {
+        const res = await repo.syncGoogle();
+        toast.success(`${res.added}개 추가, ${res.updated}개 갱신, ${res.removed}개 정리`);
+        await qc.invalidateQueries();
+      } catch (err) {
+        if (err instanceof RepoError && (err.code === "not_connected" || err.code === "revoked")) return connectGoogle();
+        throw err;
+      }
+    });
+
+  const disconnect = () =>
+    run(async () => {
+      await repo.disconnectGoogle();
+      toast.success("Google 연결을 끊었어요. 가져온 일정은 남아 있어요");
+      await qc.invalidateQueries({ queryKey: ["settings"] });
+    });
+
+  if (!isGoogleCalendarEnabled) {
+    // Supabase 를 쓰는데 Google 이 꺼져 있으면 진짜 DB 에 가짜 일정을 넣지 않는다
+    if (repo.mode !== "local") return <Row label="Google Calendar" hint="NEXT_PUBLIC_GOOGLE_CALENDAR=1 을 넣고 다시 배포하면 켜져요">{null}</Row>;
+    return (
+      <Row label="일정 가져오기 (가짜 데이터)" hint="실제 연결은 NEXT_PUBLIC_GOOGLE_CALENDAR=1 과 Supabase Google 로그인 설정 뒤에 켜져요">
+        <Button size="sm" variant="outline" onClick={() => void sync()} disabled={busy}>
+          {busy ? "가져오는 중" : "가져오기"}
+        </Button>
+      </Row>
+    );
+  }
+
+  if (!connected) {
+    const hint = settings.google_error === "revoked" ? "Google 쪽에서 권한이 끊겼어요. 다시 연결해 주세요" : "읽기 권한만 받아요. 연결하면 5분마다 지난 1주 ~ 앞으로 60일을 맞춰요";
+    return (
+      <Row label="Google Calendar 연결" hint={hint}>
+        <Button size="sm" onClick={() => void run(connectGoogle)} disabled={busy}>
+          <GoogleMark className="mr-1" title="Google" /> 연결하기
+        </Button>
+      </Row>
+    );
+  }
+
+  const synced = settings.google_synced_at ? `마지막으로 맞춘 시각 ${formatTime(settings.google_synced_at)}` : "아직 맞추기 전이에요";
+  const hint = settings.google_error === "sync_failed" ? `지난번 가져오기가 실패했어요 · ${synced}` : `5분마다 자동으로 맞춰요 · ${synced}`;
   return (
-    <Row
-      label={isGoogleCalendarEnabled ? "일정 가져오기" : "일정 가져오기 (가짜 데이터)"}
-      hint={last ?? (isGoogleCalendarEnabled ? "지난 1주 ~ 앞으로 60일" : "실제 연결은 NEXT_PUBLIC_GOOGLE_CALENDAR=1 과 Supabase Google 로그인 설정 뒤에 켜져요")}
-    >
+    <Row label="Google Calendar 연결됨" hint={hint}>
       <Button size="sm" variant="outline" onClick={() => void sync()} disabled={busy}>
-        {busy ? "가져오는 중" : "가져오기"}
+        {busy ? "가져오는 중" : "지금 가져오기"}
+      </Button>
+      <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => void disconnect()} disabled={busy}>
+        끊기
       </Button>
     </Row>
   );

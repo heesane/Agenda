@@ -4,6 +4,7 @@ import { formatTime, minutesOfTime, toTimeKey } from "@shared/time.ts";
 import type { HabitRule, Item } from "@shared/types.ts";
 import type { TodayView } from "@/lib/data/selectors";
 import { cn } from "@/lib/utils";
+import { GoogleMark } from "@/components/common/google-mark";
 
 interface Row {
   key: string;
@@ -35,8 +36,9 @@ export function DayTimeline({ view, now, onOpen, onCreateAt }: { view: TodayView
     <div>
       <h2 className="mb-3 text-[13px] font-semibold text-muted-foreground">하루 흐름</h2>
       {allDay.map((e) => (
-        <button key={e.id} type="button" onClick={() => onOpen(e)} className="mb-2 block w-full truncate rounded-md bg-event-soft px-2 py-1 text-left text-xs font-medium text-event">
-          종일 · {e.title}
+        <button key={e.id} type="button" onClick={() => onOpen(e)} className="mb-2 flex w-full min-w-0 items-center gap-1 rounded-md bg-event-soft px-2 py-1 text-left text-xs font-medium text-event">
+          {e.source === "gcal" && <GoogleMark className="size-3" />}
+          <span className="truncate">종일 · {e.title}</span>
         </button>
       ))}
       {rows.length === 0 ? (
@@ -50,7 +52,10 @@ export function DayTimeline({ view, now, onOpen, onCreateAt }: { view: TodayView
                 <span className="absolute -left-[3.25rem] w-10 pt-px text-right text-xs text-muted-foreground tabular">{r.time}</span>
                 <span className={cn("absolute top-[13px] -left-[5px] size-[9px] rounded-full border-2 border-background", r.kind === "event" ? "bg-event" : r.done ? "bg-habit" : "bg-habit/40")} />
                 <span className="min-w-0">
-                  <span className={cn("block truncate text-sm group-hover:underline", r.done && "text-muted-foreground line-through")}>{r.title}</span>
+                  <span className={cn("flex min-w-0 items-center gap-1.5 text-sm group-hover:underline", r.done && "text-muted-foreground line-through")}>
+                    {r.item.source === "gcal" && <GoogleMark className="size-3" />}
+                    <span className="truncate">{r.title}</span>
+                  </span>
                   {r.end && <span className="text-xs text-muted-foreground tabular">~ {r.end}</span>}
                 </span>
               </button>

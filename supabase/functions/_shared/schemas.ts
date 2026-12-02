@@ -100,6 +100,13 @@ export const settingsInput = z.object({
 });
 export type SettingsInput = z.infer<typeof settingsInput>;
 
+// gcal-sync 를 사용자가 부를 때. refresh token 은 /auth/callback 서버 라우트만 보낸다 (브라우저 JS 를 거치지 않음)
+export const gcalSyncRequest = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("connect"), refresh_token: z.string().min(10).max(2048) }),
+  z.object({ action: z.literal("sync") }),
+  z.object({ action: z.literal("disconnect") }),
+]);
+
 export const saveKeyRequest = z.discriminatedUnion("action", [
   z.object({ action: z.literal("save"), key: z.string().trim().regex(/^sk-ant-[A-Za-z0-9_-]{20,}$/, "sk-ant- 로 시작하는 키") }),
   z.object({ action: z.literal("delete") }),

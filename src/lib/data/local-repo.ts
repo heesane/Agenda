@@ -2,11 +2,12 @@
 // 다른 탭에서 바꾸면 storage 이벤트로 바로 반영돼 "기기 간 동기화"를 흉내 낸다.
 import { mockChat } from "@shared/chat-core.ts";
 import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
-import { addDaysToKey, toDateKey, zonedToUtc } from "@shared/time.ts";
+import { addDaysToKey, dayRangeUtc, toDateKey, zonedToUtc } from "@shared/time.ts";
 import type { Checkin, HabitRule, Item, ItemSource, Message, Reminder, StoredToolCall, UserSettings } from "@shared/types.ts";
 import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import type { ExternalEvent, ImportResult } from "../gcal/types";
-import { itemFieldsFromEvent, planImport } from "../gcal/sync";
+import { GCAL_FUTURE_DAYS, GCAL_PAST_DAYS, itemFieldsFromEvent, planImport } from "@shared/gcal.ts";
+import { FakeCalendarSource } from "../gcal/fake";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
 import { RepoError, type ChatResponse, type Repository, type Snapshot } from "./repository";
 
@@ -218,6 +219,17 @@ export class LocalRepository implements Repository {
   async registerPushDevice(): Promise<void> {
     // 데모 모드에는 보낼 서버가 없다. 브라우저 알림 권한만 확인한다.
   }
+
+  /** 데모 모드: 가짜 Google 데이터를 가져온다 */
+  async syncGoogle(): Promise<ImportResult> {
+    const today = toDateKey(this.now());
+    const from = dayRangeUtc(addDaysToKey(today, -GCAL_PAST_DAYS)).start;
+    const to = dayRangeUtc(addDaysToKey(today, GCAL_FUTURE_DAYS)).end;
+    const events = await new FakeCalendarSource(this.now).listEvents(from, to);
+    return this.importExternalEvents(events, from, to);
+  }
+
+  async disconnectGoogle(): Promise<void> {}
 
   async importExternalEvents(events: ExternalEvent[], from: Date, to: Date): Promise<ImportResult> {
     const now = this.now();

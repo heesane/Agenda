@@ -1,6 +1,7 @@
 "use client";
 import { formatTime, relativeDayLabel, toDateKey } from "@shared/time.ts";
 import type { Item } from "@shared/types.ts";
+import { GoogleMark } from "@/components/common/google-mark";
 
 function untilLabel(start: Date, end: Date | null, now: Date): string {
   const diffMin = Math.round((start.getTime() - now.getTime()) / 60000);
@@ -29,7 +30,10 @@ export function NextEventCard({ event, now, onOpen }: { event: Item | null; now:
         <span className="text-lg font-semibold text-event tabular">{formatTime(event.starts_at)}</span>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-medium">{event.title}</p>
+        <p className="flex min-w-0 items-center gap-1.5 text-[15px] font-medium">
+          {event.source === "gcal" && <GoogleMark />}
+          <span className="truncate">{event.title}</span>
+        </p>
         {event.notes && (
           <p className="truncate text-xs text-muted-foreground">{event.notes}</p>
         )}

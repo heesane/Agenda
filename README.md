@@ -39,7 +39,7 @@ src/
     data/              Repository 인터페이스 + 로컬 데모 / Supabase 구현, TanStack Query 훅, 선택자
     chat/              제안 카드 적용
     push/ tauri/       웹 푸시 구독, 데스크톱 알림
-    gcal/              Google Calendar 읽기 (인터페이스, 가짜 데이터, 실제 API)
+    gcal/              Google Calendar 연결 시작, 데모용 가짜 데이터 (실제 읽기는 gcal-sync 함수)
     supabase/          브라우저·서버·proxy 클라이언트
   proxy.ts             세션 갱신, 로그인 안 했으면 /login
 supabase/functions/
@@ -63,8 +63,9 @@ public/sw.js           서비스 워커 (웹 푸시, 알림 클릭, 오프라인
 | `CRON_SECRET` | 임의의 긴 문자열 (`openssl rand -hex 32`) | Supabase secrets + Vault `cron_secret` (db/README.md) |
 | `project_url` | `https://<ref>.supabase.co` | Vault (db/README.md) |
 | `ALLOWED_ORIGINS` | 배포 주소, 쉼표로 구분 (예: `https://agenda.vercel.app,tauri://localhost,http://tauri.localhost`) | Supabase secrets |
-| `NEXT_PUBLIC_GOOGLE_CALENDAR` | Google 읽기를 켤 때 `1` (Supabase Auth → Google 제공자, scope `calendar.readonly`) | Vercel 환경 변수 |
-| Google OAuth 클라이언트 ID·비밀 | Google Cloud Console → OAuth 클라이언트 (게시 상태로) | Supabase 대시보드 → Auth → Providers → Google |
+| `NEXT_PUBLIC_GOOGLE_CALENDAR` | Google 읽기를 켤 때 `1` | Vercel 환경 변수 |
+| Google OAuth 클라이언트 ID·비밀 | Google Cloud Console → OAuth 클라이언트(웹). 동의 화면은 게시 상태, scope `calendar.readonly`(지금)·`calendar.events`(나중 쓰기용). 리디렉션 URI `https://<ref>.supabase.co/auth/v1/callback` | Supabase 대시보드 → Auth → Providers → Google **그리고** Supabase secrets `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET` (gcal-sync 가 토큰 갱신에 씀) |
+| Supabase Auth 설정 | Site URL = 배포 주소, Redirect URLs 에 `https://<배포 주소>/auth/callback`, Manual linking 켜기 | Supabase 대시보드 → Auth |
 | Tauri 배포 주소 | Vercel 배포 URL | `src-tauri/shell/config.js`, `src-tauri/capabilities/remote.json` |
 | Ted 계정 | Supabase 대시보드 → Auth → Users → Add user (가입은 막혀 있다) | — |
 | Claude 키 | Anthropic Console | **어디에도 넣지 않는다.** 앱 설정 화면에서 입력 → Vault |
@@ -74,12 +75,12 @@ service_role 키·VAPID 비밀키·Claude 키는 `NEXT_PUBLIC_` 에도, 커밋�
 
 ## 처음 배포 순서
 
-1. Supabase 프로젝트를 만들고 SQL Editor 에서 `db/00` → `db/05` 순서로 실행한다 (05 전에 Vault 값 두 개).
+1. Supabase 프로젝트를 만들고 SQL Editor 에서 `db/00` → `db/06` 순서로 실행한다 (05 전에 Vault 값 두 개).
 2. `supabase link --project-ref <ref>` 뒤 시크릿을 넣고 함수를 올린다.
 
    ```bash
-   supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:... CRON_SECRET=... ALLOWED_ORIGINS=...
-   supabase functions deploy chat planner send-push save-key
+   supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:... CRON_SECRET=... ALLOWED_ORIGINS=... GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=...
+   supabase functions deploy chat planner send-push save-key gcal-sync
    ```
 
 3. Vercel 에 GitHub repo 를 연결하고 환경 변수 세 개(`NEXT_PUBLIC_*`)를 넣는다. 웹 푸시는 HTTPS 에서만 된다.
