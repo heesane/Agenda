@@ -1,14 +1,23 @@
 name: Desktop release
 
-# Windows .msi·.exe 와 Mac .dmg 를 만들어 초안 릴리스에 올린다. 코드 서명은 하지 않는다.
-# Actions 무료 사용량을 아끼려고 태그 push 로는 돌지 않는다 (2026-12-02 Ted). 필요할 때만 Actions 탭에서 수동 실행.
-# 지금은 Mac .dmg 를 Ted 맥에서 직접 빌드해 올린다 (README 「데스크톱 릴리스」).
+# 이미 있는 릴리스 태그에 데스크톱 설치 파일을 빌드해 붙인다. 코드 서명(Apple·Windows)은 하지 않는다.
+# 태그 push 로는 돌지 않는다. 필요할 때만 Actions 탭(또는 gh workflow run)에서 수동 실행.
+# Mac .dmg 는 보통 Ted 맥에서 직접 빌드해 올리고(README 「앱 업데이트」), 여기서는 Windows 를 만든다.
+# 저장소가 공개라 Actions 기본 러너는 무료다.
+#
+# 앱 안 업데이트용 서명: 저장소 시크릿 TAURI_SIGNING_PRIVATE_KEY (~/.tauri/agenda-updater.key 내용, 비밀번호 없음).
+# tauri-action 이 릴리스의 latest.json 에 이 플랫폼 항목을 더한다 (이미 있는 Mac 항목은 둔다).
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "릴리스 태그 (예: v0.0.2). 이미 있는 태그여야 한다"
+        description: "릴리스 태그 (예: v0.0.4). 이미 있는 태그·릴리스여야 한다"
         required: true
+      target:
+        description: "빌드할 플랫폼"
+        type: choice
+        options: [windows, macos, all]
+        default: windows
 
 permissions:
   contents: write
@@ -18,14 +27,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: macos-latest
-            args: --target universal-apple-darwin
-          - platform: windows-latest
-            args: ""
+        include: ${{ fromJSON(inputs.target == 'windows' && '[{"platform":"windows-latest","args":""}]' || inputs.target == 'macos' && '[{"platform":"macos-latest","args":"--target universal-apple-darwin"}]' || '[{"platform":"windows-latest","args":""},{"platform":"macos-latest","args":"--target universal-apple-darwin"}]') }}
     runs-on: ${{ matrix.platform }}
     steps:
+      # 그 태그의 코드로 빌드한다 (main 이 앞서 있어도 버전·앱 코드는 태그 그대로)
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -41,8 +49,14 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           tagName: ${{ inputs.tag }}
-          releaseName: Agenda ${{ inputs.tag }}
-          releaseDraft: true
+          releaseName: ${{ inputs.tag }}
+          # 이미 올린 릴리스에 붙인다 (초안을 새로 만들지 않는다)
+          releaseDraft: false
+          includeUpdaterJson: true
+          # Windows 업데이트는 NSIS(.exe) 로 받는다
+          updaterJsonPreferNsis: true
           args: ${{ matrix.args }}
