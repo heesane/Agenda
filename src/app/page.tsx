@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { AccountLink } from "@/components/landing/account-link";
+import { AccountCta, AccountLink } from "@/components/landing/account-link";
+import { Faq } from "@/components/landing/faq";
+import { GoogleDataNote } from "@/components/landing/google-data-note";
 import { GoogleMark } from "@/components/common/google-mark";
-import { FlowRow, HabitLine, MonthChip, TaskLine } from "@/components/landing/app-bits";
 import { HeroDemo } from "@/components/landing/hero-demo";
+import { Platforms } from "@/components/landing/platforms";
+import { SharedTripSample } from "@/components/landing/shared-trip-sample";
 
 export const metadata: Metadata = {
   title: { absolute: "Agenda" },
@@ -13,15 +17,16 @@ export const metadata: Metadata = {
 /*
   로그인 없이 보이는 소개 페이지 (Google OAuth 홈페이지 URL). 로그인한 사람도 본다. 로그인 버튼은 /today 로 가서, 로그인돼 있으면 바로 앱, 아니면 proxy 가 /login 으로 보낸다.
   hallmark: theme ink (deal: manual) · macrostructure 14 narrative-workflow · genre modern-minimal.
-  히어로 문구는 Codex(gpt-6.2-sol, high)가 쓴 것. 히어로 오른쪽은 ⌘K 빠른 추가 장면 애니메이션(components/landing/hero-demo), 그 아래 사용 사례 카드 넷.
-  히어로 장면과 사용 사례 견본은 같은 앱 화면 조각(components/landing/app-bits)으로 그린다.
+  히어로 문구는 Codex(gpt-6.2-sol, high)가 쓴 것. 히어로 오른쪽은 ⌘K 빠른 추가 장면 애니메이션(components/landing/hero-demo). 앱 화면 조각(components/landing/app-bits)으로 그린다.
+  사용 사례 카드 넷은 히어로 장면과 겹쳐서 뺐다 (2026-12-02). 그 자리는 "어디서든 써요"(components/landing/platforms)가 아래쪽에 맡는다.
   ink 는 "상태 변화 말고는 움직이지 않기"지만, 이 장면은 앱이 하는 일 자체라 예외로 둔다 (DESIGN.md). 자동 반복.
   미리보기들은 실제 화면 캡처 대신 예시 데이터로 그린 견본이다
   (실제 계정 캡처는 개인 일정이 드러나서). data-slot 으로 표시해 둔다.
   토큰은 globals.css 의 .landing 블록. 문구 기준은 DESIGN.md 와 anti-slop copywriting.
 */
 
-const C = "mx-auto w-full max-w-[1120px] px-5 md:px-8";
+const C = "mx-auto w-full max-w-[1200px] px-5 md:px-8";
+const CLOSING = "text-[clamp(20px,2.6vw,24px)] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--ink-ink)]";
 const BTN = "inline-flex min-h-11 items-center justify-center rounded-[10px] px-5 text-[15px] font-semibold transition-opacity";
 
 export default function LandingPage() {
@@ -30,8 +35,13 @@ export default function LandingPage() {
       <header className={`${C} flex h-16 items-center justify-between`}>
         <nav aria-label="사이트" className="flex items-center gap-5">
           <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">Agenda</span>
-          <Link href="/downloads" className="hidden min-h-11 items-center text-[14px] sm:inline-flex font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-ink)]">
+          {/* 글만 있으면 링크인지 모르니, 화살표로 "다른 페이지로 간다"는 걸 보여 주고 마우스를 올리면 칩 배경과 화살표가 움직인다 */}
+          <Link
+            href="/downloads"
+            className="group -mx-2 hidden min-h-9 items-center gap-1 rounded-lg px-2 text-[14px] font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--ink-paper-3)] hover:text-[var(--ink-ink)] focus-visible:ring-2 focus-visible:ring-[var(--ink-focus)] focus-visible:outline-none sm:inline-flex"
+          >
             데스크톱 앱
+            <ArrowUpRight aria-hidden className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
           </Link>
         </nav>
         <AccountLink className={`${BTN} min-h-10 border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] px-4 text-[14px] text-[var(--ink-ink)] hover:bg-[var(--ink-paper-3)]`} />
@@ -39,9 +49,9 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* 히어로 */}
-        <section className={`${C} grid items-center gap-10 pt-8 pb-16 lg:min-h-[min(720px,calc(100svh-64px))] lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-14 lg:pb-20`}>
+        <section className={`${C} grid items-center gap-10 pt-8 pb-16 lg:grid-cols-[1fr_minmax(0,480px)] lg:gap-16 lg:pt-16 lg:pb-24`}>
           <div className="min-w-0">
-            <h1 className="text-[clamp(34px,6.2vw,60px)] leading-[1.05] font-bold tracking-[-0.04em] text-[var(--ink-ink)]">
+            <h1 className="text-[clamp(34px,6.2vw,68px)] leading-[1.22] font-bold tracking-[-0.04em] text-[var(--ink-ink)]">
               일정을 말하듯 적으면
               <br />
               캘린더에 바로 들어가요
@@ -50,52 +60,31 @@ export default function LandingPage() {
               일정, 할 일, 습관을 한곳에서 관리하고 필요한 때 알림을 받아요.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-3">
-              <Link href="/today" className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}>
-                로그인
-              </Link>
-              <span className="text-[14px] text-[var(--ink-muted)]">초대받은 계정으로 이용할 수 있어요.</span>
+              <AccountCta
+                className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}
+                signedOut={<span className="text-[14px] text-[var(--ink-muted)]">지금은 지인끼리 써 보는 베타라, 초대받은 계정만 로그인할 수 있어요.</span>}
+                signedIn={<span className="text-[14px] text-[var(--ink-muted)]">로그인돼 있어요. 바로 오늘 화면으로 가요.</span>}
+              />
             </div>
           </div>
           <HeroDemo />
         </section>
 
-        {/* 사용 사례 */}
-        <section aria-labelledby="cases" className="border-t border-[var(--ink-ink)]">
-          <div className={`${C} py-16 md:py-24`}>
-            <h2 id="cases" className="text-[clamp(24px,3.4vw,32px)] leading-[1.15] font-bold tracking-[-0.03em] text-[var(--ink-ink)]">
-              이럴 때 써요
-            </h2>
-            <ul className="mt-10 grid gap-4 md:grid-cols-2">
-              <UseCase title="업무 일정과 내 일정을 한 화면에서" body="Google 캘린더 회의(G 표시) 옆에 내가 적은 일정이 같이 보여요.">
-                <WorkAndMineSample />
-              </UseCase>
-              <UseCase title="작은 습관부터 쌓아요" body="영양제, 스트레칭처럼 작은 것부터 체크하면 연속 기록이 쌓여요.">
-                <HabitSample />
-              </UseCase>
-              <UseCase title="시험 준비를 할 일로 나눠요" body="마감일을 정해 두면 마감일 아침에 알려 줘요.">
-                <TaskSample />
-              </UseCase>
-              <UseCase title="약속과 기념일은 종일 일정으로" body="날짜만 적어도 달력 칸에 바로 들어가요.">
-                <MonthSample />
-              </UseCase>
-            </ul>
-          </div>
-        </section>
-
         {/* 쓰는 순서 */}
-        <section aria-labelledby="flow" className="border-t border-[var(--ink-ink)]">
+        {/* 흐름은 선 대신 연한 배경 띠로 나눈다 */}
+        <section aria-labelledby="flow" className="bg-[var(--ink-paper-2)]">
           <div className={`${C} py-16 md:py-24`}>
             <h2 id="flow" className="text-[clamp(24px,3.4vw,32px)] leading-[1.15] font-bold tracking-[-0.03em] text-[var(--ink-ink)]">
               하루를 적고 챙기는 순서
             </h2>
             <ol className="mt-10 divide-y divide-[var(--ink-rule)] border-y border-[var(--ink-rule)]">
-              <Step n={1} title="한 줄로 적어요" body="채팅 창이나 ⌘K 빠른 추가에 말하듯 적어요. 적는 동안 날짜와 시각을 색으로 짚어 줘요.">
+              <Step n={1} title="한 줄로 적어요" body="채팅 창이나 빠른 추가에 말하듯 적어요. 컴퓨터에선 ⌘K, 휴대폰에선 오른쪽 아래 + 버튼으로 열어요. 적는 동안 날짜와 시각을 색으로 짚어 줘요.">
                 <QuickAddSample />
               </Step>
               <Step n={2} title="카드를 보고 저장해요" body="AI는 종류와 시간을 골라 카드로 보여 주기만 해요. 종류를 바꾸거나 고친 뒤 내가 눌러야 저장해요.">
                 <KindSample />
               </Step>
-              <Step n={3} title="정한 시각에 알림이 와요" body="일정 전, 마감일 아침, 습관 시각에 휴대폰과 데스크톱으로 알려 줘요. 밤 11시부터 아침 7시까지는 AI가 알림을 잡지 않아요.">
+              <Step n={3} title="정한 시각에 알림이 와요" body="일정 전, 마감일 아침, 습관 시각에 휴대폰과 데스크톱으로 알려 줘요. AI가 잡아 주는 준비 알림은 설정에서 정한 방해 금지 시간(처음엔 밤 11시~아침 7시)을 피해요.">
                 <NotificationSample />
               </Step>
               <Step n={4} title="오늘 화면에서 체크해요" body="오늘 할 일과 습관을 체크하고, 하루 흐름을 시간 순서로 봐요. 습관은 연속 기록이 쌓여요.">
@@ -105,46 +94,59 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Google 데이터 */}
-        <section aria-labelledby="google" className="border-y border-[var(--ink-rule)] bg-[var(--ink-paper-2)]">
-          <div className={`${C} grid gap-8 py-16 md:grid-cols-[1fr_minmax(0,600px)] md:gap-14 md:py-20`}>
-            <h2 id="google" className="flex items-start gap-3 text-[clamp(22px,3vw,28px)] leading-[1.2] font-bold tracking-[-0.03em] text-[var(--ink-ink)]">
-              <GoogleMark className="mt-1 size-6" title="Google" />
-              <span>Google 캘린더 정보를 쓰는 방법</span>
+        {/* 함께 쓰는 일정 */}
+        <section aria-labelledby="shared">
+          <div className={`${C} grid gap-10 py-16 md:py-24 lg:grid-cols-[1fr_minmax(0,480px)] lg:items-center lg:gap-16`}>
+            <div className="min-w-0">
+              <h2 id="shared" className="text-[clamp(24px,3.4vw,32px)] leading-[1.15] font-bold tracking-[-0.03em] text-[var(--ink-ink)]">
+                여행은 같이 짜요
+              </h2>
+              <p className="mt-4 max-w-[30rem] text-[17px] leading-[1.6]">기간 일정을 링크로 공유하면, 멤버가 같은 화면에서 세부 일정을 함께 채워요.</p>
+              <ul className="mt-8 flex max-w-[30rem] flex-col gap-4">
+                <SharedPoint title="링크로 초대해요" body="멤버마다 편집할 수 있는지, 보기만 할지 정해요. 내보낸 뒤엔 링크를 새로 만들 수 있어요." />
+                <SharedPoint title="고치는 중이면 잠가요" body="누가 열어 둔 항목은 다른 사람이 못 열어서 서로 덮어쓰지 않아요." />
+                <SharedPoint title="바뀌면 바로 보여요" body="새로고침 없이 바뀐 내용과 지금 같이 보는 사람이 나타나요." />
+                <SharedPoint title="코스는 AI에게 부탁해요" body="AI는 카드로 제안만 하고, 저장은 누른 사람이 해요." />
+              </ul>
+            </div>
+            <SharedTripSample />
+          </div>
+        </section>
+
+        {/* 어디서든 써요: 웹·데스크톱 앱·휴대폰. 걸리는 점도 같이 적는다 */}
+        <section aria-labelledby="platforms" className="bg-[var(--ink-paper-2)]">
+          <div className={`${C} py-16 md:py-24`}>
+            <Platforms />
+          </div>
+        </section>
+
+        {/* Google 데이터: OAuth 심사용으로 접지 않고 펼쳐 둔다 */}
+        <section aria-labelledby="google">
+          <div className={`${C} py-16 md:py-24`}>
+            <GoogleDataNote />
+          </div>
+        </section>
+
+        {/* 자주 묻는 질문 */}
+        <section aria-labelledby="faq" className="bg-[var(--ink-paper-2)]">
+          <div className={`${C} grid gap-8 py-16 md:py-24 lg:grid-cols-[minmax(0,320px)_1fr] lg:gap-16`}>
+            <h2 id="faq" className="text-[clamp(24px,3.4vw,32px)] leading-[1.15] font-bold tracking-[-0.03em] text-[var(--ink-ink)]">
+              자주 묻는 질문
             </h2>
-            <ul className="divide-y divide-[var(--ink-rule)] border-t border-[var(--ink-ink)] text-[16px] leading-[1.6]">
-              <li className="py-4">
-                <p className="font-semibold text-[var(--ink-ink)]">읽기 권한만 받아요</p>
-                <p className="mt-1">
-                  <code className="text-[14px]">calendar.readonly</code> 권한으로 기본 캘린더의 지난 1주부터 앞으로 60일까지 일정 제목, 시각, 장소, 설명을 읽어요. Google 캘린더에 쓰거나 고치거나 지우지
-                  않아요.
-                </p>
-              </li>
-              <li className="py-4">
-                <p className="font-semibold text-[var(--ink-ink)]">이 앱 화면과 알림에만 써요</p>
-                <p className="mt-1">가져온 일정은 캘린더와 오늘 화면에 G 표시로 보여 주고, 일정 전 알림을 보낼 때 써요. 다른 곳에 팔거나 넘기지 않고, 광고나 AI 학습에 쓰지 않아요.</p>
-              </li>
-              <li className="py-4">
-                <p className="font-semibold text-[var(--ink-ink)]">설정에서 바로 끊을 수 있어요</p>
-                <p className="mt-1">끊기를 누르면 저장된 Google 토큰을 지워요. 5분마다 하던 가져오기도 멈춰요.</p>
-              </li>
-              <li className="py-4 text-[15px] text-[var(--ink-muted)]">
-                자세한 내용은{" "}
-                <Link href="/privacy" className="font-semibold text-[var(--ink-ink)] underline underline-offset-4">
-                  개인정보처리방침
-                </Link>
-                에 있어요.
-              </li>
-            </ul>
+            <Faq />
           </div>
         </section>
 
         {/* 끝 */}
-        <section className={`${C} flex flex-col items-start gap-5 py-16 md:flex-row md:items-center md:justify-between md:py-20`}>
-          <p className="text-[clamp(20px,2.6vw,24px)] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">계정이 있으면 로그인해서 이어서 써요.</p>
-          <Link href="/today" className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}>
-            로그인
-          </Link>
+        <section>
+          <div className={`${C} flex flex-col items-start gap-5 py-16 md:flex-row md:items-center md:justify-between md:py-20`}>
+            <AccountCta
+              layout="closing"
+              className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}
+              signedOut={<p className={CLOSING}>계정이 있으면 로그인해서 이어서 써요.</p>}
+              signedIn={<p className={CLOSING}>오늘 할 일부터 이어서 봐요.</p>}
+            />
+          </div>
         </section>
       </main>
 
@@ -168,6 +170,15 @@ export default function LandingPage() {
   );
 }
 
+function SharedPoint({ title, body }: { title: string; body: string }) {
+  return (
+    <li className="border-l-2 border-[var(--ink-rule)] pl-4">
+      <p className="text-[16px] font-semibold text-[var(--ink-ink)]">{title}</p>
+      <p className="mt-1 text-[15px] leading-[1.6]">{body}</p>
+    </li>
+  );
+}
+
 function Step({ n, title, body, children }: { n: number; title: string; body: string; children: React.ReactNode }) {
   return (
     <li className="grid gap-6 py-10 md:grid-cols-[1fr_minmax(0,440px)] md:items-center md:gap-14">
@@ -179,18 +190,6 @@ function Step({ n, title, body, children }: { n: number; title: string; body: st
         <p className="mt-3 max-w-[28rem] text-[16px] leading-[1.6]">{body}</p>
       </div>
       <div className="min-w-0">{children}</div>
-    </li>
-  );
-}
-
-function UseCase({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
-  return (
-    <li className="flex min-w-0 flex-col gap-5 rounded-[12px] border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] p-5 md:p-6">
-      <div>
-        <h3 className="text-[20px] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">{title}</h3>
-        <p className="mt-2 text-[16px] leading-[1.6]">{body}</p>
-      </div>
-      <div className="mt-auto min-w-0">{children}</div>
     </li>
   );
 }
@@ -223,14 +222,18 @@ function QuickAddSample() {
 
 function KindSample() {
   return (
-    <div data-slot="product-preview" className={`${SURFACE} p-4`} aria-label="제안 카드 견본">
+    <div data-slot="product-preview" className={`${SURFACE} p-4`} aria-label="제안 카드 견본: 할 일 보고서 초안, 마감 12월 5일. 저장 버튼을 눌러야 저장돼요">
       <div className="flex items-center justify-between">
         <KindTag kind="task" />
         <span className="text-[13px] text-[var(--ink-muted)]">종류 바꾸기</span>
       </div>
       <p className="mt-3 text-[17px] font-semibold text-[var(--ink-ink)]">보고서 초안</p>
       <p className="mt-0.5 text-[14px] tabular text-[var(--ink-muted)]">마감 12월 5일 (금)</p>
-      <p className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[var(--ink-in-soft)] px-2 py-1 text-[13px] font-semibold text-[var(--ink-in-soft-ink)]">저장했어요</p>
+      {/* 저장은 내가 누른다: 앱 제안 카드처럼 "저장"과 "고치기" 버튼을 보여 준다 (견본이라 눌리지 않는다) */}
+      <div className="mt-4 flex items-center gap-2" aria-hidden>
+        <span className="inline-flex h-8 items-center rounded-[8px] bg-[var(--ink-ink)] px-3.5 text-[13px] font-semibold text-[var(--ink-paper)]">저장</span>
+        <span className="inline-flex h-8 items-center rounded-[8px] border border-[var(--ink-rule)] px-3 text-[13px] text-[var(--ink-ink)]">고치기</span>
+      </div>
     </div>
   );
 }
@@ -275,68 +278,6 @@ function StreakSample() {
           </li>
         ))}
       </ol>
-    </div>
-  );
-}
-
-/* ── 사용 사례 견본. 히어로 장면과 같은 조각(components/landing/app-bits)으로 그린다 ── */
-
-function WorkAndMineSample() {
-  return (
-    <div data-slot="product-preview" className={`${SURFACE} px-3 py-2.5`} aria-label="오늘 하루 흐름 견본: Google 캘린더 팀 회의와 내가 적은 치과">
-      <div className="ml-12 border-l border-[var(--ink-rule)]" aria-hidden>
-        <FlowRow time="13:00" title="팀 회의" kind="event" google end="14:00" />
-        <FlowRow time="15:00" title="치과" kind="event" end="16:00" />
-      </div>
-    </div>
-  );
-}
-
-function HabitSample() {
-  return (
-    <div data-slot="product-preview" className={`${SURFACE} px-3 py-1`} aria-label="습관 견본: 영양제 12일 연속, 스트레칭 5일 연속">
-      <div aria-hidden>
-        <HabitLine title="영양제" meta="08:00" done streak={12} />
-        <HabitLine title="스트레칭" meta="21:00" streak={5} />
-      </div>
-    </div>
-  );
-}
-
-function TaskSample() {
-  return (
-    <div data-slot="product-preview" className={`${SURFACE} px-3 py-1`} aria-label="할 일 견본: 자격증 1과목 정리 내일까지, 기출 문제 1회 모레까지">
-      <div aria-hidden>
-        <TaskLine title="자격증 1과목 정리" due="내일까지" />
-        <TaskLine title="기출 문제 1회 풀기" due="모레까지" />
-      </div>
-    </div>
-  );
-}
-
-function MonthSample() {
-  const days = [22, 23, 24, 25, 26, 27, 28];
-  return (
-    <div data-slot="product-preview" className={`${SURFACE} px-2 pt-1.5 pb-2`} aria-label="월 달력 견본: 25일 칸에 종일 일정 데이트">
-      <div aria-hidden>
-        <div className="grid grid-cols-7 pb-1 text-center text-[11px] text-[var(--ink-muted)]">
-          {["월", "화", "수", "목", "금", "토", "일"].map((d) => (
-            <span key={d}>{d}</span>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-md bg-[var(--ink-rule-2)]">
-          {days.map((d) => (
-            <div key={d} className="relative h-14 min-w-0 bg-[var(--ink-paper)] px-1 pt-0.5">
-              <span className="inline-flex size-[18px] items-center justify-center rounded-full text-[11px] tabular text-[var(--ink-ink-2)]">{d}</span>
-              {d === 25 && (
-                <div className="absolute inset-x-0.5 bottom-0.5 h-[15px]">
-                  <MonthChip title="데이트" />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

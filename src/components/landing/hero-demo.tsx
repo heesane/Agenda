@@ -38,7 +38,7 @@ const SCENES: Scene[] = [
   { text: "12/25 여자친구와 데이트", view: "month", kind: "event", label: "데이트", viaAi: true },
 ];
 
-const HOURS = [13, 14, 15, 16, 17];
+const HOURS = [13, 14, 15, 16, 17, 18];
 const ROW = 40;
 const TARGET_HOUR = 15;
 const BODY_H = HOURS.length * ROW + 16; // 보기마다 높이를 같게 해서 바꿀 때 흔들리지 않게
@@ -350,9 +350,9 @@ export function HeroDemo() {
       </div>
 
       <figcaption className="sr-only">
-        빠른 추가 창에 말하듯 적고 Enter 를 누르면 바로 들어가요. “매일 아침 8시 영양제”는 습관이 되어 오늘 하루 흐름 8시에 들어가고 체크하면 연속 기록이 쌓여요. “화목 저녁 7시
+        빠른 추가 창에 말하듯 적고 Enter를 누르면 바로 들어가요. “매일 아침 8시 영양제”는 습관이 되어 오늘 하루 흐름 8시에 들어가고 체크하면 연속 기록이 쌓여요. “화목 저녁 7시
         헬스”는 화요일과 목요일 저녁 7시 습관, “금요일까지 자격증 1과목 정리”는 금요일 마감 할 일, “오늘 오후 3시 치과”는 오늘 15시 일정이 돼요. “12/25 여자친구와 데이트”처럼 종류가
-        애매한 문장은 AI 가 종일 일정 카드로 제안하고, 만들기를 누르면 12월 달력의 25일 칸에 들어가요.
+        애매한 문장은 AI가 종일 일정 카드로 제안하고, 만들기를 누르면 12월 달력의 25일 칸에 들어가요.
       </figcaption>
     </figure>
   );
@@ -360,10 +360,10 @@ export function HeroDemo() {
 
 function viewHead(view: View, dates: Dates | null, landed: boolean, checked: boolean): { title: string; sub: string } {
   if (view === "today") return { title: "오늘", sub: dates?.todayLabel ?? "" };
-  if (view === "habits") return { title: "목록", sub: `습관 ${landed ? 2 : 1}개` };
+  if (view === "habits") return { title: "목록", sub: `습관 ${landed ? 4 : 3}개` };
   if (view === "tasks") {
     // lists-screen 의 "남은 할 일" = 남은 할 일 + 오늘 아직 안 한 습관
-    const open = (landed ? 1 : 0) + (checked ? 0 : 1) + (dates?.gymToday ? 1 : 0);
+    const open = 1 + (landed ? 1 : 0) + (checked ? 0 : 1) + (dates?.gymToday ? 1 : 0);
     return { title: "목록", sub: `남은 할 일 ${open}개` };
   }
   if (view === "day") return { title: "오늘", sub: dates?.todayLabel ?? "" };
@@ -417,6 +417,8 @@ function TodayView({ slotRef, landed, checked }: { slotRef: SlotRef; landed: boo
             )}
           </div>
           <FlowRow time="13:00" title="팀 회의" kind="event" google end="14:00" />
+          <FlowRow time="19:30" title="저녁 약속" kind="event" end="21:00" />
+          <FlowRow time="22:30" title="스트레칭" kind="habit" />
         </div>
       </div>
     </div>
@@ -430,6 +432,8 @@ function HabitsView({ dates, slotRef, landed, checked }: { dates: Dates | null; 
       <Tabs active="habit" />
       <div>
         <HabitLine variant="list" title="영양제" meta="매일 · 08:00" done={checked} streak={checked ? 1 : 0} />
+        <HabitLine variant="list" title="책 20쪽" meta="평일 · 21:00" streak={6} />
+        <HabitLine variant="list" title="스트레칭" meta="매일 · 22:30" streak={12} />
         <div ref={slotRef} className="min-h-10">
           {landed && (
             <div className="hero-settle">
@@ -463,15 +467,12 @@ function TasksView({ dates, slotRef, landed, checked }: { dates: Dates | null; s
         {dates?.gymToday && <HabitLine variant="compact" title="헬스" meta="19:00" />}
         {dueToday && task}
       </div>
-      {!dueToday && (
-        // 빈 묶음은 앱에서 안 보이니, 할 일이 들어오기 전엔 제목을 감춘다 (날아갈 자리는 남겨 둔다)
-        <div>
-          <div className={landed ? "hero-settle" : "invisible"}>
-            <GroupTitle title="앞으로" count={1} />
-          </div>
-          {task}
-        </div>
-      )}
+      {/* 앞으로 묶음엔 원래 있던 할 일이 하나 있어서, 빈 칸 없이 새 할 일이 그 위에 들어온다 */}
+      <div>
+        <GroupTitle title="앞으로" count={1 + (!dueToday && landed ? 1 : 0)} />
+        {!dueToday && task}
+        <TaskLine title="여행 숙소 예약" due="다음 주까지" />
+      </div>
     </div>
   );
 }
@@ -487,6 +488,7 @@ function DayView({ slotRef, landed }: { slotRef: SlotRef; landed: boolean }) {
         </div>
       ))}
       <Block style={{ top: 10, height: ROW - 4 }} title="팀 회의" time="13:00–14:00" google />
+      <Block style={{ top: 8 + (17 - HOURS[0]) * ROW + 2, height: ROW * 1.5 - 4 }} title="디자인 리뷰" time="17:00–18:30" google />
       <div ref={slotRef} className="absolute right-3 left-[3.75rem]" style={{ top: 8 + (TARGET_HOUR - HOURS[0]) * ROW + 2, height: ROW - 4 }}>
         {landed && <Block title="치과" time="15:00–16:00" settle />}
       </div>

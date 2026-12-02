@@ -106,7 +106,7 @@ export function TodayScreen() {
       </div>
 
       <aside className="hidden w-72 shrink-0 pt-10 lg:block">
-        <div className="sticky top-6">
+        <div className="sticky top-6 h-[calc(100dvh-5rem)]">
           <DayTimeline view={view} rules={rules} now={now} onOpen={(item) => setEditing({ item })} onCreateAt={(time) => setEditing({ item: null, seed: { kind: "event", dateKey: view.dateKey, time } })} />
         </div>
       </aside>

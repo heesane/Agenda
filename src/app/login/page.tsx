@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { LoginDayPreview } from "@/components/auth/login-day-preview";
 import { LoginForm } from "@/components/auth/login-form";
@@ -14,11 +15,11 @@ export default function LoginPage() {
       </aside>
 
       <section className="flex flex-col px-6 py-8 md:px-12">
-        <div className="flex items-center gap-2">
+        <Link href="/" aria-label="Agenda 소개 페이지로" className="-m-1 flex items-center gap-2 self-start rounded-md p-1 transition-opacity hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
           {/* eslint-disable-next-line @next/next/no-img-element -- 작은 SVG 아이콘이라 최적화가 필요 없다 */}
           <img src="/icon.svg" alt="" className="size-6" />
           <span className="text-sm font-semibold tracking-tight">Agenda</span>
-        </div>
+        </Link>
 
         <div className="login-motion mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
           <LoginGreeting />
