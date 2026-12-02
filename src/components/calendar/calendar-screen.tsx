@@ -77,7 +77,7 @@ export function CalendarScreen() {
           snapshot={snapshot}
           now={now}
           onOpen={(item) => setEditing({ item })}
-          onCreate={(dateKey, time) => setEditing({ item: null, seed: { kind: "event", dateKey, time } })}
+          onCreate={(dateKey, time, endTime) => setEditing({ item: null, seed: { kind: "event", dateKey, time, endTime } })}
         />
       ) : (
         <MonthView

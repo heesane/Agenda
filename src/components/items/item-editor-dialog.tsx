@@ -28,6 +28,8 @@ export interface EditorSeed {
   title?: string;
   dateKey?: string;
   time?: string;
+  /** 일정 끝 시각 (주 보기에서 끌어서 고른 범위). 없으면 시작 + 1시간 */
+  endTime?: string;
   /** 채팅 제안 카드에서 "고치기"를 누르면 제안 내용으로 폼을 채운다 */
   input?: CreateItemInput;
 }
@@ -67,7 +69,7 @@ function initialState(item: Item | null, rule: HabitRule | null, seed: EditorSee
     notes: "",
     date: seed?.dateKey ?? today,
     start: seed?.time ?? nextHour,
-    end: addHour(seed?.time ?? nextHour),
+    end: seed?.endTime ?? addHour(seed?.time ?? nextHour),
     allDay: false,
     remind: "10",
     hasDue: Boolean(seed?.dateKey),

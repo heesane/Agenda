@@ -1,6 +1,7 @@
 "use client";
 // 주간(데스크톱 7일·모바일 3일) 시간표. 일정만 보인다 — 습관은 캘린더에 섞지 않는다.
 // 일정을 끌면 15분 단위로 시간·요일을 옮기고, 빈 칸을 누르면 그 시각으로 새 일정을 만든다.
+// 빈 칸을 마우스로 위아래로 끌면 그 시간대(15분 단위)가 칠해지고, 놓으면 그 범위로 새 일정을 만든다.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { isoWithOffset } from "@shared/chat-core.ts";
@@ -27,6 +28,28 @@ interface DragState {
   moved: boolean;
 }
 
+/** 빈 칸 끌어서 시간대 고르기. 분은 그날 0시부터 */
+interface RangeState {
+  key: string;
+  pointerId: number;
+  startY: number;
+  anchorMin: number;
+  currentMin: number;
+  moved: boolean;
+}
+
+const DAY_END_MIN = 24 * 60;
+const clampMin = (m: number) => Math.max(0, Math.min(DAY_END_MIN, m));
+const minToTime = (m: number) => (m >= DAY_END_MIN ? "23:59" : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+/** 끈 범위를 15분 칸에 맞춘다. 위로 끌어도 되고, 최소 15분 */
+function rangeOf(r: RangeState): { start: number; end: number } {
+  const lo = Math.min(r.anchorMin, r.currentMin);
+  const hi = Math.max(r.anchorMin, r.currentMin);
+  const start = Math.floor(lo / SNAP_MIN) * SNAP_MIN;
+  const end = Math.max(start + SNAP_MIN, Math.ceil(hi / SNAP_MIN) * SNAP_MIN);
+  return { start, end: Math.min(DAY_END_MIN, end) };
+}
+
 export function WeekView({
   startKey,
   days,
@@ -40,12 +63,21 @@ export function WeekView({
   snapshot: Snapshot;
   now: Date;
   onOpen: (item: Item) => void;
-  onCreate: (dateKey: string, time: string) => void;
+  onCreate: (dateKey: string, time: string, endTime?: string) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  const [range, setRange] = useState<RangeState | null>(null);
+  const rangeRef = useRef<RangeState | null>(null);
+  /** 마우스로 누른 건 pointerup 에서 처리했으니 뒤따르는 click 은 건너뛴다 (터치는 click 으로 만든다) */
+  const handledByPointer = useRef(false);
+  const minuteAt = (el: HTMLElement, clientY: number) => clampMin(((clientY - el.getBoundingClientRect().top) / HOUR_PX) * 60);
+  const createAtClick = (k: string, el: HTMLElement, clientY: number) => {
+    const minute = Math.floor((minuteAt(el, clientY) / 60) * 2) * 30;
+    onCreate(k, minToTime(Math.min(minute, 23 * 60 + 30)));
+  };
 
   const deltas = (d: DragState, x: number, y: number, dayIndex: number) => {
     const dx = x - d.startX;
@@ -158,13 +190,45 @@ export function WeekView({
             return (
               <div
                 key={k}
-                className={cn("relative border-l", isToday && "bg-now/[0.03]")}
+                className={cn("relative border-l select-none", isToday && "bg-now/[0.03]")}
+                onPointerDown={(e) => {
+                  // 빈 칸에서 마우스(펜)만. 터치는 스크롤과 겹치므로 탭(click)으로만 만든다
+                  if (e.target !== e.currentTarget || e.button !== 0 || e.pointerType === "touch") return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  handledByPointer.current = true;
+                  const m = minuteAt(e.currentTarget, e.clientY);
+                  const r = { key: k, pointerId: e.pointerId, startY: e.clientY, anchorMin: m, currentMin: m, moved: false };
+                  rangeRef.current = r;
+                  setRange(r);
+                }}
+                onPointerMove={(e) => {
+                  const r = rangeRef.current;
+                  if (!r || r.pointerId !== e.pointerId) return;
+                  const next = { ...r, currentMin: minuteAt(e.currentTarget, e.clientY), moved: r.moved || Math.abs(e.clientY - r.startY) > 4 };
+                  rangeRef.current = next;
+                  setRange(next);
+                }}
+                onPointerUp={(e) => {
+                  const r = rangeRef.current;
+                  if (!r || r.pointerId !== e.pointerId) return;
+                  rangeRef.current = null;
+                  setRange(null);
+                  // 거의 안 끌었으면 예전처럼 그 30분 칸에서 1시간짜리
+                  if (!r.moved) return createAtClick(k, e.currentTarget, e.clientY);
+                  const { start, end } = rangeOf({ ...r, currentMin: minuteAt(e.currentTarget, e.clientY) });
+                  onCreate(k, minToTime(start), minToTime(end));
+                }}
+                onPointerCancel={() => {
+                  rangeRef.current = null;
+                  setRange(null);
+                }}
                 onClick={(e) => {
+                  if (handledByPointer.current) {
+                    handledByPointer.current = false;
+                    return;
+                  }
                   if (e.target !== e.currentTarget) return;
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const minute = Math.floor(((e.clientY - rect.top) / HOUR_PX) * 2) * 30;
-                  const hh = String(Math.min(23, Math.floor(minute / 60))).padStart(2, "0");
-                  onCreate(k, `${hh}:${minute % 60 === 0 ? "00" : "30"}`);
+                  createAtClick(k, e.currentTarget, e.clientY);
                 }}
               >
                 {HOURS.slice(1).map((h) => (
@@ -241,6 +305,21 @@ export function WeekView({
                     </button>
                   );
                 })}
+
+                {range?.key === k && range.moved && (() => {
+                  const { start, end } = rangeOf(range);
+                  return (
+                    <div
+                      className="pointer-events-none absolute inset-x-0.5 z-20 flex flex-col overflow-hidden rounded-md border border-event/60 bg-event-soft/80 px-1.5 text-[11px] text-event tabular"
+                      style={{ top: (start / 60) * HOUR_PX + 1, height: Math.max(12, ((end - start) / 60) * HOUR_PX - 2) }}
+                      aria-hidden
+                    >
+                      <span className="pt-0.5 font-medium">
+                        {minToTime(start)}–{minToTime(end)}
+                      </span>
+                    </div>
+                  );
+                })()}
 
                 {isToday && (
                   <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: (nowMin / 60) * HOUR_PX }} aria-hidden>
