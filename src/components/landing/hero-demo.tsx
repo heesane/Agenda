@@ -9,11 +9,12 @@ import { Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { addDaysToKey, koWeekday, parseDateKey, toDateKey } from "@shared/time.ts";
 import { GoogleMark } from "@/components/common/google-mark";
+import { Highlighted, sleep, typingDelay, typingFrames, type Span } from "@/components/common/typing";
 
 interface Scene {
   text: string;
   /** 빠른 추가 파서가 날짜·시각으로 잡는 구간 (parse-ko 결과와 같게) */
-  spans: { start: number; end: number }[];
+  spans: Span[];
   view: "day" | "month";
   /** AI 를 거치는지 (애매한 문장) */
   viaAi: boolean;
@@ -29,27 +30,6 @@ const TARGET_HOUR = 15;
 const BODY_H = HOURS.length * ROW + 16; // 일·월 보기 높이를 같게 해서 바꿀 때 흔들리지 않게
 
 type Phase = "idle" | "typing" | "ready" | "enter" | "thinking" | "card" | "confirm" | "flying" | "landed";
-
-// ── 한글 조합 단계: "늘" → ["ㄴ", "느", "늘"] ──────────────────────────────
-const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
-function composeSteps(ch: string): string[] {
-  const code = ch.charCodeAt(0) - 0xac00;
-  if (code < 0 || code > 11171) return [ch];
-  const t = code % 28;
-  const v = Math.floor(code / 28) % 21;
-  const l = Math.floor(code / 28 / 21);
-  const open = String.fromCharCode(0xac00 + (l * 21 + v) * 28);
-  return t ? [CHO[l], open, ch] : [CHO[l], ch];
-}
-function typingFrames(text: string): string[] {
-  const frames: string[] = [];
-  let done = "";
-  for (const ch of text) {
-    for (const step of composeSteps(ch)) frames.push(done + step);
-    done += ch;
-  }
-  return frames;
-}
 
 // ── 날짜 (브라우저에서만 계산, 서버 렌더에선 비움) ────────────────────────────
 interface Dates {
@@ -86,15 +66,6 @@ function getDates(): Dates {
   };
   return cachedDates;
 }
-
-const sleep = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const id = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
-      clearTimeout(id);
-      reject(new DOMException("aborted", "AbortError"));
-    });
-  });
 
 export function HeroDemo() {
   const [scene, setScene] = useState(0);
@@ -145,8 +116,7 @@ export function HeroDemo() {
     setPhase("typing");
     for (const frame of typingFrames(text)) {
       setTyped(frame);
-      // 띄어쓰기 뒤와 낱자 사이 간격을 조금씩 다르게 해서 사람이 치는 것처럼
-      await sleep(frame.endsWith(" ") ? 170 : 50 + Math.random() * 65, signal);
+      await sleep(typingDelay(frame), signal);
     }
   }, []);
 
@@ -339,29 +309,6 @@ export function HeroDemo() {
       </figcaption>
     </figure>
   );
-}
-
-function Highlighted({ text, spans }: { text: string; spans: Scene["spans"] }) {
-  const out: React.ReactNode[] = [];
-  let i = 0;
-  for (const s of spans) {
-    if (text.length <= s.start) break;
-    if (i < s.start) out.push(text.slice(i, s.start));
-    const part = text.slice(s.start, Math.min(s.end, text.length));
-    // 구간을 다 친 뒤에만 인식된 것으로 칠한다 (실제 파서처럼)
-    out.push(
-      text.length >= s.end ? (
-        <mark key={s.start} className="rounded bg-event-soft px-0.5 text-event">
-          {part}
-        </mark>
-      ) : (
-        part
-      ),
-    );
-    i = Math.min(s.end, text.length);
-  }
-  if (i < text.length) out.push(text.slice(i));
-  return <>{out}</>;
 }
 
 function DayView({ slotRef, landed }: { slotRef: React.RefObject<HTMLDivElement | null>; landed: boolean }) {

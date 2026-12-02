@@ -283,17 +283,7 @@ body {
   }
 }
 
-/* 로그인 화면 하루 흐름 애니메이션 (login-day-preview.tsx) */
-@keyframes login-sweep {
-  from {
-    transform: translateY(var(--sweep-from, 0px));
-  }
-}
-@keyframes login-dim {
-  to {
-    opacity: 0.45;
-  }
-}
+/* 로그인 화면 빠른 추가 장면 (login-day-preview.tsx) */
 @keyframes login-fill {
   from {
     opacity: 0;
