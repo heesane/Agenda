@@ -78,7 +78,7 @@ export function DayTimeline({ view, now, onOpen, onCreateAt }: { view: TodayView
 function NowMarker({ time }: { time: string }) {
   return (
     <div className="relative flex h-3 items-center" aria-label={`지금 ${time}`}>
-      <span className="absolute -left-[3.25rem] w-10 text-right text-[10px] font-semibold text-now tabular">{time}</span>
+      <span className="absolute -left-[3.25rem] w-10 text-right text-[10px] font-semibold text-now tabular" title={`지금 ${time} (KST)`}>{time}</span>
       <span className="absolute -left-[4px] size-[7px] rounded-full bg-now" />
       <span className="ml-1 h-px flex-1 bg-now/60" />
     </div>

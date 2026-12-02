@@ -16,12 +16,38 @@ export const qk = {
 
 const EMPTY: Snapshot = { items: [], habitRules: [], checkins: [], reminders: [] };
 
-/** 화면 시계. 기본 30초마다 바뀐다 (현재 시각 선, 다음 일정 계산용) */
+/**
+ * 화면 시계 (현재 시각 선, 다음 일정 계산용). 시각은 기기 시계를 KST(Asia/Seoul)로 바꿔 쓴다 — 서버와 맞추지 않는다.
+ * 1분 이하 간격이면 분이 바뀌는 순간에 맞춰 바꾼다. 창이 숨어 있으면 브라우저·데스크톱 웹뷰가 타이머를 몇 분씩 미루므로,
+ * 창이 다시 보이거나 포커스를 받으면 바로 다시 읽는다.
+ */
 export function useNow(intervalMs = 30_000): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(id);
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      const toNextMinute = 60_000 - (Date.now() % 60_000) + 20;
+      timer = setTimeout(tick, intervalMs <= 60_000 ? Math.min(intervalMs, toNextMinute) : intervalMs);
+    };
+    const tick = () => {
+      setNow(new Date());
+      schedule();
+    };
+    const wake = () => {
+      if (document.visibilityState !== "visible") return;
+      clearTimeout(timer);
+      tick();
+    };
+    schedule();
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    window.addEventListener("pageshow", wake);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("pageshow", wake);
+    };
   }, [intervalMs]);
   return now;
 }
