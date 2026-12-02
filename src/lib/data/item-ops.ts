@@ -37,7 +37,7 @@ export function draftFromInput(input: CreateItemInput, source: ItemSource, now: 
 /** 고친 뒤의 항목·규칙. 종류가 바뀌면 안 맞는 필드를 비운다 */
 export function applyUpdate(item: Item, rule: HabitRule | null, input: UpdateItemInput, now: Date): { item: Item; rule: HabitRule | null } {
   // 채팅 AI(update_item)나 다른 경로로 와도 막는다. 고쳐도 다음 동기화 때 Google 값으로 돌아간다
-  if (item.source === "gcal") throw new Error("Google 에서 가져온 일정은 Google Calendar 에서 고쳐 주세요");
+  if (item.source === "gcal") throw new Error("Google에서 가져온 일정은 Google Calendar에서 고쳐 주세요");
   const kind = input.kind ?? item.kind;
   const next: Item = {
     ...item,

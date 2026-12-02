@@ -16,7 +16,7 @@ export const 카드: Story = {
     <Card className="w-80">
       <CardHeader>
         <CardTitle>Claude 키</CardTitle>
-        <CardDescription>키는 Supabase Vault 에 암호화해 저장돼요.</CardDescription>
+        <CardDescription>키는 암호화해서 보관해요.</CardDescription>
       </CardHeader>
       <CardContent className="text-sm text-muted-foreground">마지막 네 자리: ••••</CardContent>
       <CardFooter className="gap-2">

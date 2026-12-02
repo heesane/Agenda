@@ -4,6 +4,7 @@
 
 import { deleteAccountRequest } from "../_shared/schemas.ts";
 import { fail, json, preflight } from "../_server/http.ts";
+import { revokeGoogleAccess } from "../_server/google.ts";
 import { adminClient, requireUser } from "../_server/supabase.ts";
 
 Deno.serve(async (req) => {
@@ -17,19 +18,7 @@ Deno.serve(async (req) => {
   if (!parsed.success) return fail(req, 400, "bad_request", "확인 문구를 정확히 적어 주세요");
 
   // Google 쪽 앱 권한도 거둔다. 이미 끊겼거나 Google 이 늦으면 건너뛴다 (토큰은 아래에서 어차피 지운다)
-  const { data: refreshToken } = await admin.rpc("get_user_google_token", { p_user_id: user.id });
-  if (typeof refreshToken === "string" && refreshToken) {
-    try {
-      await fetch("https://oauth2.googleapis.com/revoke", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ token: refreshToken }),
-        signal: AbortSignal.timeout(5000),
-      });
-    } catch {
-      console.warn("google revoke skipped");
-    }
-  }
+  await revokeGoogleAccess(admin, user.id);
 
   const prep = await admin.rpc("prepare_account_deletion", { p_user_id: user.id });
   if (prep.error) {

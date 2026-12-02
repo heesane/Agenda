@@ -10,6 +10,7 @@ import { gcalSyncRequest } from "../_shared/schemas.ts";
 import { addDaysToKey, dayRangeUtc, toDateKey } from "../_shared/time.ts";
 import type { Item } from "../_shared/types.ts";
 import { fail, isCronRequest, json, preflight } from "../_server/http.ts";
+import { revokeGoogleAccess } from "../_server/google.ts";
 import { adminClient, requireUser } from "../_server/supabase.ts";
 
 type SyncResult =
@@ -47,6 +48,8 @@ Deno.serve(async (req) => {
   if (!parsed.success) return fail(req, 400, "bad_request", "요청 형식이 달라요");
 
   if (parsed.data.action === "disconnect") {
+    // Google 쪽 앱 권한도 거둔다 (실패해도 우리 쪽 토큰은 지운다)
+    await revokeGoogleAccess(admin, user.id);
     const { error } = await admin.rpc("delete_user_google_token", { p_user_id: user.id, p_error: null });
     if (error) return fail(req, 500, "disconnect_failed", "연결을 끊지 못했어요");
     return json(req, { status: "disconnected" });
@@ -58,7 +61,7 @@ Deno.serve(async (req) => {
   }
 
   const result = await syncUser(admin, user.id, now);
-  if (result.status === "not_connected") return fail(req, 409, "not_connected", "Google 을 먼저 연결해 주세요");
+  if (result.status === "not_connected") return fail(req, 409, "not_connected", "Google을 먼저 연결해 주세요");
   if (result.status === "revoked") return fail(req, 409, "revoked", "Google 연결이 끊겼어요. 다시 연결해 주세요");
   if (result.status === "error") return fail(req, 502, "google_failed", "Google 일정을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요");
   return json(req, result);

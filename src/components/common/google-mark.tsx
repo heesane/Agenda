@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /** Google 에서 가져온 항목 표시용 "G" 마크 (공식 4색) */
-export function GoogleMark({ className, title = "Google Calendar 에서 가져온 일정" }: { className?: string; title?: string }) {
+export function GoogleMark({ className, title = "Google Calendar에서 가져온 일정" }: { className?: string; title?: string }) {
   return (
     <svg viewBox="0 0 48 48" role="img" aria-label={title} className={cn("inline-block size-3.5 shrink-0", className)}>
       <title>{title}</title>

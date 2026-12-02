@@ -47,7 +47,7 @@ function backToDesktop(code: string, next: string) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0;url=${href}">
-<title>Agenda 로 돌아가기</title>
+<title>Agenda로 돌아가기</title>
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center; font-family: system-ui, -apple-system, sans-serif; background: Canvas; color: CanvasText; }
@@ -60,7 +60,7 @@ function backToDesktop(code: string, next: string) {
 <body>
 <main>
   <h1>Agenda 앱으로 돌아가는 중이에요</h1>
-  <p>브라우저가 Agenda 를 열어도 되는지 물으면 허용해 주세요. 앱이 열리면 이 탭은 닫아도 돼요.</p>
+  <p>브라우저가 Agenda를 열어도 되는지 물으면 허용해 주세요. 앱이 열리면 이 탭은 닫아도 돼요.</p>
   <a href="${href}">Agenda 열기</a>
 </main>
 </body>

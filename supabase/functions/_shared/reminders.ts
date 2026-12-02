@@ -93,7 +93,7 @@ export interface PrepFilterResult {
   rejected: { candidate: PrepCandidate; reason: string }[];
 }
 
-/** 준비 알림 안전장치: 하루 5개, 금지 시간대 안 됨, 같은 항목 2개까지, 48시간 안, 중복 안 됨 */
+/** 준비 알림 안전장치: 하루 5개, 방해 금지 시간 안 됨, 같은 항목 2개까지, 48시간 안, 중복 안 됨 */
 export function filterPrepCandidates(candidates: PrepCandidate[], ctx: PrepFilterContext): PrepFilterResult {
   const tz = ctx.tz ?? DEFAULT_TIMEZONE;
   const perDay = new Map<string, number>();
@@ -116,7 +116,7 @@ export function filterPrepCandidates(candidates: PrepCandidate[], ctx: PrepFilte
     if (Number.isNaN(fire.getTime())) { reject("시각이 잘못됨"); continue; }
     if (fire.getTime() <= ctx.now.getTime()) { reject("이미 지난 시각"); continue; }
     if (fire.getTime() > horizon) { reject("48시간 밖"); continue; }
-    if (isInQuietHours(fire, ctx.quietFrom, ctx.quietTo, tz)) { reject("알림 금지 시간대"); continue; }
+    if (isInQuietHours(fire, ctx.quietFrom, ctx.quietTo, tz)) { reject("방해 금지 시간"); continue; }
     if (c.item_id && !ctx.itemIds.has(c.item_id)) { reject("없는 항목"); continue; }
     const key = `${c.item_id ?? ""}|${c.body.trim()}`;
     if (seen.has(key)) { reject("같은 알림이 이미 있음"); continue; }

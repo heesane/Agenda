@@ -88,16 +88,16 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
         <Row label="준비 알림 모델" hint="30분마다 앞으로 48시간을 보고 준비 알림을 잡아요" htmlFor="planner-model">
           <ModelSelect id="planner-model" value={settings.planner_model} onChange={(v) => patch({ planner_model: v })} />
         </Row>
-        <Row label="AI 사용" hint="끄면 채팅 AI 와 준비 알림만 멈춰요. 직접 추가·체크·정해진 알림은 그대로">
+        <Row label="AI 사용" hint="끄면 채팅 AI와 준비 알림만 멈춰요. 직접 추가·체크·정해진 알림은 그대로">
           <Switch checked={settings.ai_enabled} onCheckedChange={(v) => patch({ ai_enabled: v })} aria-label="AI 사용" />
         </Row>
       </Group>
 
       <Group icon={Bell} title="알림">
-        <Row label="알림 금지 시간대" hint="AI 준비 알림은 이 시간에 잡지 않아요">
-          <TimeField aria-label="금지 시작" className="w-28" value={settings.quiet_from} onChange={(v) => patch({ quiet_from: v })} />
+        <Row label="방해 금지 시간" hint="이 시간에는 AI 준비 알림을 잡지 않아요">
+          <TimeField aria-label="방해 금지 시작" className="w-28" value={settings.quiet_from} onChange={(v) => patch({ quiet_from: v })} />
           <span className="text-muted-foreground">~</span>
-          <TimeField aria-label="금지 끝" className="w-28" value={settings.quiet_to} onChange={(v) => patch({ quiet_to: v })} />
+          <TimeField aria-label="방해 금지 끝" className="w-28" value={settings.quiet_to} onChange={(v) => patch({ quiet_to: v })} />
         </Row>
         <PushRow />
       </Group>
@@ -188,7 +188,7 @@ function ApiKeyRow({ last4 }: { last4: string | null }) {
 
   if (last4) {
     return (
-      <Row label="Claude 키" hint="Vault 에 암호화돼 있어요. 키는 다시 화면으로 내려오지 않아요">
+      <Row label="Claude 키" hint="암호화해서 보관해요. 저장한 키는 다시 화면에 보여 주지 않아요">
         <code className="rounded bg-muted px-2 py-1 font-mono text-xs">sk-ant-…{last4}</code>
         <Button
           variant="ghost"
@@ -217,7 +217,7 @@ function ApiKeyRow({ last4 }: { last4: string | null }) {
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {repo.mode === "local" ? "데모 모드에서는 키를 저장하지 않고 규칙 기반으로 답해요." : "저장 전에 작은 호출로 키가 맞는지 확인해요. Console 에서 월 사용 한도를 걸어 두세요."}
+        {repo.mode === "local" ? "데모 모드에서는 키를 저장하지 않고 규칙 기반으로 답해요." : "저장 전에 작은 호출로 키가 맞는지 확인해요. Anthropic Console에서 월 사용 한도를 걸어 두세요."}
       </p>
     </div>
   );
@@ -226,8 +226,8 @@ function ApiKeyRow({ last4 }: { last4: string | null }) {
 const PUSH_REASON: Record<Exclude<PushSupport, { ok: true }>["reason"], string> = {
   "no-sw": "이 브라우저는 서비스 워커를 지원하지 않아요",
   "no-push": "이 브라우저는 웹 푸시를 지원하지 않아요",
-  "ios-not-installed": "iPhone 은 Safari 공유 버튼 → '홈 화면에 추가' 한 뒤 그 앱에서 켜야 해요 (iOS 16.4+)",
-  "no-vapid": "서버 푸시 키(VAPID)가 아직 없어요. 이 기기 테스트 알림만 돼요",
+  "ios-not-installed": "iPhone은 Safari에서 공유 → '홈 화면에 추가'로 앱을 만든 뒤, 그 앱에서 켜 주세요 (iOS 16.4 이상)",
+  "no-vapid": "아직 서버에서 알림을 보낼 준비가 안 됐어요. 지금은 이 기기 테스트 알림만 돼요",
   insecure: "HTTPS 에서만 알림을 켤 수 있어요",
 };
 
@@ -324,7 +324,7 @@ function PushRow() {
           </Button>
         )}
       </Row>
-      <Row label="테스트 알림" hint="잠금 화면·집중 모드에서 뜨는지 확인할 때 (M0 점검)">
+      <Row label="테스트 알림" hint="잠금 화면이나 집중 모드에서도 알림이 뜨는지 확인해 보세요">
         <Button
           size="sm"
           variant="outline"
@@ -354,7 +354,7 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
     const params = new URLSearchParams(location.search);
     const result = params.get("google");
     if (!result) return;
-    if (result === "connected") toast.success("Google Calendar 를 연결했어요. 일정을 가져왔어요");
+    if (result === "connected") toast.success("Google Calendar를 연결했어요. 일정을 가져왔어요");
     else toast.error("Google 연결을 저장하지 못했어요. 다시 시도해 주세요");
     params.delete("google");
     history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}`);
@@ -400,9 +400,9 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
 
   if (!isGoogleCalendarEnabled) {
     // Supabase 를 쓰는데 Google 이 꺼져 있으면 진짜 DB 에 가짜 일정을 넣지 않는다
-    if (repo.mode !== "local") return <Row label="Google Calendar" hint="NEXT_PUBLIC_GOOGLE_CALENDAR=1 을 넣고 다시 배포하면 켜져요">{null}</Row>;
+    if (repo.mode !== "local") return <Row label="Google Calendar" hint="아직 준비 중이에요. 곧 연결할 수 있게 할게요">{null}</Row>;
     return (
-      <Row label="일정 가져오기 (가짜 데이터)" hint="실제 연결은 NEXT_PUBLIC_GOOGLE_CALENDAR=1 과 Supabase Google 로그인 설정 뒤에 켜져요">
+      <Row label="일정 가져오기 (가짜 데이터)" hint="데모 모드라 예시 일정을 넣어 봐요">
         <Button size="sm" variant="outline" onClick={() => void sync()} disabled={busy}>
           {busy ? "가져오는 중" : "가져오기"}
         </Button>

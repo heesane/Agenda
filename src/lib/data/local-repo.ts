@@ -215,7 +215,7 @@ export class LocalRepository implements Repository {
   }
 
   async saveApiKey(): Promise<{ last4: string }> {
-    throw new RepoError("데모 모드에서는 키를 저장하지 않아요. Supabase 를 연결하면 Vault 에 암호화해 저장돼요.", "demo_mode");
+    throw new RepoError("데모 모드에서는 키를 저장하지 않아요. 로그인해서 쓰면 암호화해서 보관해요.", "demo_mode");
   }
 
   async deleteApiKey(): Promise<void> {

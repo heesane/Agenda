@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
   if (Deno.env.get("AI_MOCK") === "1") {
     result = mockChat(message, ctx);
   } else if (!key) {
-    result = { reply: "AI 를 쓰려면 설정에서 Claude 키를 넣어 줘. 직접 추가·체크·알림은 키 없이도 돼.", toolCalls: [], engine: "mock" };
+    result = { reply: "AI를 쓰려면 설정에서 Claude 키를 넣어 줘. 직접 추가·체크·알림은 키 없이도 돼.", toolCalls: [], engine: "mock" };
   } else {
     try {
       result = await runClaude({ key, model: settingsRes.data?.chat_model ?? DEFAULT_CHAT_MODEL, message, history, ctx, userId: user.id, admin });
@@ -121,7 +121,7 @@ async function tripChat(req: Request, admin: ReturnType<typeof adminClient>, use
   if (Deno.env.get("AI_MOCK") === "1") {
     result = mockChat(message, ctx);
   } else if (!key) {
-    result = { reply: "AI 로 세부 일정을 짜려면 설정에서 내 Claude 키를 넣어 줘. 직접 추가는 키 없이도 돼.", toolCalls: [], engine: "mock" };
+    result = { reply: "AI로 세부 일정을 짜려면 설정에서 내 Claude 키를 넣어 줘. 직접 추가는 키 없이도 돼.", toolCalls: [], engine: "mock" };
   } else {
     try {
       result = await runClaude({ key, model: settings?.chat_model ?? DEFAULT_CHAT_MODEL, message, history: [], ctx, userId, admin, trip: { item: trip, note } });

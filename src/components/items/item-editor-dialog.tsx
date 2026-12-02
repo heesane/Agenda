@@ -292,8 +292,8 @@ function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
             target="_blank"
             rel="noreferrer"
             onClick={openLink}
-            aria-label="Google Calendar 에서 열기"
-            title="Google Calendar 에서 열기"
+            aria-label="Google Calendar에서 열기"
+            title="Google Calendar에서 열기"
             className="-m-1.5 inline-flex shrink-0 rounded-md p-1.5 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <GoogleMark className="size-4" />
@@ -322,7 +322,7 @@ function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
           </dd>
         </div>
       </dl>
-      <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">Google Calendar 에서 가져온 일정이에요. 고치거나 지우려면 Google Calendar 에서 해 주세요. 5분 안에 여기도 바뀌어요.</p>
+      <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">Google Calendar에서 가져온 일정이에요. 고치거나 지우려면 Google Calendar에서 해 주세요. 5분 안에 여기도 바뀌어요.</p>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           닫기

@@ -47,7 +47,7 @@ describe("time", () => {
     expect(startOfWeekKey("2026-12-06")).toBe("2026-11-30");
     expect(addDaysToKey("2026-12-31", 1)).toBe("2027-01-01");
   });
-  it("자정을 넘는 알림 금지 시간대", () => {
+  it("자정을 넘는 방해 금지 시간", () => {
     expect(isInQuietHours(zonedToUtc("2026-12-01", "23:30"), "23:00", "07:00")).toBe(true);
     expect(isInQuietHours(zonedToUtc("2026-12-01", "06:59"), "23:00", "07:00")).toBe(true);
     expect(isInQuietHours(zonedToUtc("2026-12-01", "07:00"), "23:00", "07:00")).toBe(false);
@@ -230,7 +230,7 @@ describe("reminders", () => {
       ctx,
     );
     expect(res.accepted.map((a) => a.body)).toEqual(["보험증 챙기기", "출발해"]);
-    expect(res.rejected.map((r) => r.reason).sort()).toEqual(["48시간 밖", "알림 금지 시간대", "없는 항목", "항목당 한도 초과"].sort());
+    expect(res.rejected.map((r) => r.reason).sort()).toEqual(["48시간 밖", "방해 금지 시간", "없는 항목", "항목당 한도 초과"].sort());
   });
 });
 

@@ -186,6 +186,9 @@
 - [x] 회원 탈퇴 (2026-12-02, `350f289`, Ted: 공유 일정 주인이면 노란 경고): 설정 → 계정 → 회원 탈퇴, "탈퇴"를 적어야 켜짐.
   `delete-account` 함수(Google 권한 회수 → `db/09` `prepare_account_deletion` → auth 삭제 cascade). Vault 의 Claude 키·Google 토큰 삭제,
   남의 여행에 넣은 세부 일정은 여행 주인에게 넘김. 검사 `db/check/account-deletion-assert.sql`. 운영에 09·함수 배포, Ted 가 운영에서 동작 확인
+- [x] 앱 화면 손보기 (2026-12-03, Ted "Fix all five"): Google 끊기도 Google 쪽 권한 회수(`_server/google.ts`, 탈퇴와 같이 씀),
+  설정의 개발용 문구(M0 점검·NEXT_PUBLIC·Vault·VAPID) 걷어내기, "알림 금지 시간대" → "방해 금지 시간", 띄어 쓴 조사 붙이기, iPhone 알림 안내 다듬기.
+  운영 반영엔 `gcal-sync`·`delete-account` 함수 재배포 필요
 - [ ] 회원가입: 지금은 초대제 문구만 솔직하게 (2026-12-02 Ted). 열게 되면 초대 코드 방식 검토 (AI 비용·악용·인증 메일)
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
 

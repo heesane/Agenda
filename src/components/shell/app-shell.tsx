@@ -213,7 +213,7 @@ function DemoBadge() {
   return (
     <div className="rounded-lg border border-dashed px-3 py-2 text-xs leading-relaxed text-muted-foreground">
       <p className="font-medium text-foreground">데모 모드</p>
-      <p>Supabase 를 연결하기 전까지 이 브라우저에만 저장돼요. AI 는 규칙 기반으로 답해요.</p>
+      <p>로그인 없이 이 브라우저에만 저장돼요. AI는 규칙 기반으로 답해요.</p>
     </div>
   );
 }

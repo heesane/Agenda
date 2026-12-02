@@ -165,9 +165,9 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
             <Sparkles className="size-3" /> AI
           </span>
           <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-            {parsed.rough ? "날짜나 제목이 어색해서 AI 가 다듬어 카드로 보여 줘요" : "일정인지 할 일인지 AI 가 골라서 카드로 보여 줘요"}
+            {parsed.rough ? "날짜나 제목이 어색해서 AI가 다듬어 카드로 보여 줘요" : "일정인지 할 일인지 AI가 골라서 카드로 보여 줘요"}
           </span>
-          <button type="button" onClick={sendToChat} className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground" aria-label="AI 에게 맡기기">
+          <button type="button" onClick={sendToChat} className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground" aria-label="AI에게 맡기기">
             <ArrowUp className="size-4" />
           </button>
         </div>
@@ -194,10 +194,10 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
 
       <div className="flex items-center justify-between border-t bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
         <span>
-          <kbd className="font-mono">Enter</kbd> {askAi ? "AI 에게 맡기기" : "바로 추가"}
+          <kbd className="font-mono">Enter</kbd> {askAi ? "AI에게 맡기기" : "바로 추가"}
         </span>
         <button type="button" onClick={sendToChat} disabled={!text.trim()} className="flex items-center gap-1 hover:text-foreground disabled:opacity-50">
-          <Sparkles className="size-3.5" /> AI 에게 묻기 <kbd className="font-mono">⌘Enter</kbd>
+          <Sparkles className="size-3.5" /> AI에게 묻기 <kbd className="font-mono">⌘Enter</kbd>
         </button>
       </div>
     </div>

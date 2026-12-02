@@ -23,7 +23,7 @@ export default function PrivacyPage() {
           <li>직접 넣은 내용: 할 일, 습관과 체크 기록, 일정, 채팅 내용, 알림 설정</li>
           <li>알림: 웹 푸시를 켠 기기의 푸시 구독 정보</li>
           <li>Claude API 키: 직접 넣은 경우에만. 암호화된 저장소(Supabase Vault)에 두고, 화면에는 끝 4자리만 보여요</li>
-          <li>Google Calendar 를 연결한 경우: 아래 「Google 사용자 데이터」에 적은 정보</li>
+          <li>Google Calendar를 연결한 경우: 아래 「Google 사용자 데이터」에 적은 정보</li>
         </ul>
       </Section>
 
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
           <li>공유: 다른 사람이나 회사에 팔거나 넘기지 않고, 광고에 쓰지 않으며, AI 모델 학습에 쓰지 않아요.</li>
         </ul>
         <p>
-          Agenda 가 Google API 에서 받은 정보를 쓰고 다른 앱으로 옮기는 방식은{" "}
+          Agenda가 Google API에서 받은 정보를 쓰고 다른 앱으로 옮기는 방식은{" "}
           <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
             Google API 서비스 사용자 데이터 정책
           </a>
@@ -51,8 +51,8 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Supabase: 로그인, 데이터 저장, 서버 함수 실행</li>
           <li>Vercel: 웹 화면 제공</li>
-          <li>Anthropic: 채팅 AI 를 쓸 때, 직접 넣은 Claude 키로 그 대화와 필요한 일정 정보를 보내요</li>
-          <li>Google: Calendar 를 연결했을 때 일정 읽기</li>
+          <li>Anthropic: 채팅 AI를 쓸 때, 직접 넣은 Claude 키로 그 대화와 필요한 일정 정보를 보내요</li>
+          <li>Google: Calendar를 연결했을 때 일정 읽기</li>
           <li>푸시 서비스(Apple·Google 등): 알림 내용 전달</li>
         </ul>
       </Section>

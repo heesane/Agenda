@@ -20,7 +20,7 @@ export function LoginForm() {
     return (
       <div className="rounded-xl border border-dashed p-4 text-sm">
         <p className="font-medium">데모 모드예요</p>
-        <p className="mt-1 text-muted-foreground">Supabase 환경 변수가 없어서 로그인 없이 이 브라우저에 저장해요.</p>
+        <p className="mt-1 text-muted-foreground">지금은 데모 모드라 로그인 없이 이 브라우저에 저장해요.</p>
         <Link href="/today" className="mt-3 inline-block underline underline-offset-4">
           앱 열기
         </Link>

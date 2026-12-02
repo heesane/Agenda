@@ -188,9 +188,9 @@ function TaskRow({ entry, today, onToggle, onOpen }: { entry: TodayEntry; today:
 function AiReminders({ reminders, items, today, onDismiss }: { reminders: Reminder[]; items: Item[]; today: string; onDismiss: (id: string) => void }) {
   const titleOf = new Map(items.map((i) => [i.id, i.title]));
   return (
-    <section aria-label="AI 가 잡은 알림" className="rounded-xl border border-dashed p-4">
+    <section aria-label="AI가 잡은 알림" className="rounded-xl border border-dashed p-4">
       <h2 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
-        <Sparkles className="size-3.5" /> AI 가 잡은 알림
+        <Sparkles className="size-3.5" /> AI가 잡은 알림
       </h2>
       <ul className="flex flex-col gap-1">
         {reminders.map((r) => {

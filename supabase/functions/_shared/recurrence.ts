@@ -39,7 +39,7 @@ export function parseRRule(input: string): ParsedRule {
   }
   const interval = fields.has("INTERVAL") ? Number(fields.get("INTERVAL")) : 1;
   if (!Number.isInteger(interval) || interval < 1 || interval > 365) {
-    throw new RRuleError("INTERVAL 은 1~365");
+    throw new RRuleError("INTERVAL은 1~365");
   }
   const byDay = (fields.get("BYDAY") ?? "")
     .split(",")
@@ -57,8 +57,8 @@ export function parseRRule(input: string): ParsedRule {
       if (!Number.isInteger(n) || n < 1 || n > 31) throw new RRuleError(`잘못된 BYMONTHDAY: ${v}`);
       return n;
     });
-  if (byDay.length && freq !== "WEEKLY") throw new RRuleError("BYDAY 는 WEEKLY 에서만");
-  if (byMonthDay.length && freq !== "MONTHLY") throw new RRuleError("BYMONTHDAY 는 MONTHLY 에서만");
+  if (byDay.length && freq !== "WEEKLY") throw new RRuleError("BYDAY는 WEEKLY 에서만");
+  if (byMonthDay.length && freq !== "MONTHLY") throw new RRuleError("BYMONTHDAY는 MONTHLY 에서만");
   return { freq, interval, byDay, byMonthDay };
 }
 

@@ -120,7 +120,7 @@ export function minutesOfTime(time: string): number {
   return h * 60 + m;
 }
 
-/** 알림 금지 시간대 안인지. from > to 면 자정을 넘는 구간(예: 23:00~07:00) */
+/** 방해 금지 시간 안인지. from > to 면 자정을 넘는 구간(예: 23:00~07:00) */
 export function isInQuietHours(date: Date, from: string, to: string, tz = DEFAULT_TIMEZONE): boolean {
   const p = zonedParts(date, tz);
   const now = p.hour * 60 + p.minute;

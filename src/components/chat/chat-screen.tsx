@@ -99,7 +99,7 @@ export function ChatScreen() {
         <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6 md:px-6">
           {noKey && (
             <div className="rounded-xl border border-dashed p-4 text-sm">
-              <p className="font-medium">AI 를 쓰려면 Claude 키가 필요해요</p>
+              <p className="font-medium">AI를 쓰려면 Claude 키가 필요해요</p>
               <p className="mt-1 text-muted-foreground">
                 <Link href="/settings" className="underline underline-offset-4">
                   설정에서 키를 넣으세요.

@@ -248,7 +248,7 @@ export function SharedEventScreen() {
 
         {/* AI */}
         {canEdit && (
-          <section aria-label="AI 에게 세부 일정 부탁하기" className="rounded-xl border border-dashed p-4">
+          <section aria-label="AI에게 세부 일정 부탁하기" className="rounded-xl border border-dashed p-4">
             <form onSubmit={askAi} className="flex items-center gap-2">
               <Sparkles className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <Input
@@ -256,14 +256,14 @@ export function SharedEventScreen() {
                 onChange={(e) => setPrompt(e.target.value)}
                 maxLength={500}
                 placeholder="둘째 날 동쪽 코스로 짜 줘"
-                aria-label="AI 에게 부탁할 내용"
+                aria-label="AI에게 부탁할 내용"
                 className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
               />
               <Button type="submit" size="sm" disabled={aiBusy || !prompt.trim()}>
                 {aiBusy ? <Loader2 className="animate-spin" /> : "부탁하기"}
               </Button>
             </form>
-            <p className="mt-1 text-xs text-muted-foreground">AI 는 카드로 제안만 해요. 누른 사람이 저장하고, 내 Claude 키로 불러요.</p>
+            <p className="mt-1 text-xs text-muted-foreground">AI는 카드로 제안만 해요. 누른 사람이 저장하고, 내 Claude 키로 불러요.</p>
             {ai && (
               <div className="mt-3 flex flex-col gap-2">
                 <p className="text-sm whitespace-pre-wrap">{ai.reply}</p>
