@@ -6,7 +6,7 @@ import type { Message, StoredToolCall } from "@shared/types.ts";
 import { applyToolCall } from "../chat/apply";
 import { useRepo } from "./provider";
 import type { ChatResponse, Snapshot } from "./repository";
-import { selectToday } from "./selectors";
+import { selectLists, selectToday } from "./selectors";
 
 export const qk = {
   snapshot: ["snapshot"] as const,
@@ -37,6 +37,13 @@ export function useTodayView(now: Date) {
   // 분 단위로만 다시 계산한다
   const minute = Math.floor(now.getTime() / 60000);
   const view = useMemo(() => selectToday(snapshot, new Date(minute * 60000)), [snapshot, minute]);
+  return { view, isLoading, error, snapshot };
+}
+
+export function useListsView(now: Date) {
+  const { snapshot, isLoading, error } = useSnapshot();
+  const minute = Math.floor(now.getTime() / 60000);
+  const view = useMemo(() => selectLists(snapshot, new Date(minute * 60000)), [snapshot, minute]);
   return { view, isLoading, error, snapshot };
 }
 

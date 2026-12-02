@@ -3,7 +3,7 @@ import { zonedToUtc } from "@shared/time.ts";
 import type { Item } from "@shared/types.ts";
 import { applyToolCall } from "@/lib/chat/apply";
 import { LocalRepository } from "@/lib/data/local-repo";
-import { layoutDay, selectEvents, selectToday } from "@/lib/data/selectors";
+import { layoutDay, selectEvents, selectLists, selectToday } from "@/lib/data/selectors";
 import { googleDayUrl, mapGoogleEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "@/lib/gcal/fake";
 import { normalizeTime } from "@/components/common/time-field";
@@ -45,6 +45,30 @@ describe("LocalRepository (데모 저장소)", () => {
     expect(view.tasks.map((t) => t.item.title)).not.toContain("분기 보고서 초안"); // 금요일 마감은 오늘 화면에 안 나온다
     expect(view.nextEvent?.title).toBe("팀 주간 회의");
     expect(view.aiReminders).toHaveLength(1);
+  });
+
+  it("목록 화면은 오늘에 안 나오는 할 일과 습관까지 다 보여 준다", async () => {
+    const repo = new LocalRepository(() => NOW);
+    const snap = await repo.loadSnapshot();
+    const view = selectLists(snap, NOW);
+    const allTasks = view.taskGroups.flatMap((g) => g.items.map((i) => i.title));
+    expect(allTasks).toContain("분기 보고서 초안"); // 금요일 마감도 목록에는 나온다
+    expect(view.taskGroups.find((g) => g.key === "upcoming")?.items.map((i) => i.title)).toContain("분기 보고서 초안");
+    expect(view.openCount).toBe(allTasks.length);
+    const workout = view.habits.find((h) => h.item.title.includes("운동"));
+    expect(workout).toMatchObject({ dueToday: false, ended: false }); // 화요일이라 쉬는 날
+    expect(view.habits).toHaveLength(snap.items.filter((i) => i.kind === "habit").length);
+  });
+
+  it("끝낸 할 일은 마감 묶음에서 빠지고 끝낸 목록으로", async () => {
+    const repo = new LocalRepository(() => NOW);
+    await repo.reset(true);
+    const snap = await repo.loadSnapshot();
+    const report = snap.items.find((i) => i.title === "분기 보고서 초안")!;
+    await repo.setTaskDone(report.id, true);
+    const view = selectLists(await repo.loadSnapshot(), NOW);
+    expect(view.taskGroups.flatMap((g) => g.items).map((i) => i.id)).not.toContain(report.id);
+    expect(view.doneTasks[0].id).toBe(report.id);
   });
 
   it("체크하면 연속 기록이 늘고 그날 남은 알림이 꺼진다", async () => {

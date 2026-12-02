@@ -136,3 +136,76 @@ export function layoutDay(events: Item[], dateKey: string): PositionedEvent[] {
   if (cluster.length) flush();
   return out;
 }
+
+/** 목록 화면: 할 일 전체(마감별 묶음)와 습관 전체 */
+export interface TaskGroup {
+  key: "overdue" | "today" | "upcoming" | "someday";
+  title: string;
+  items: Item[];
+}
+
+export interface HabitListEntry {
+  item: Item;
+  rule: HabitRule | null;
+  /** 오늘 해야 하는 날인지 */
+  dueToday: boolean;
+  doneToday: boolean;
+  streak: number;
+  /** 끝나는 날이 지났으면 true */
+  ended: boolean;
+}
+
+export interface ListsView {
+  dateKey: string;
+  taskGroups: TaskGroup[];
+  openCount: number;
+  /** 끝낸 할 일, 최근에 끝낸 것부터 */
+  doneTasks: Item[];
+  habits: HabitListEntry[];
+}
+
+export function selectLists(snapshot: Snapshot, now: Date): ListsView {
+  const dateKey = toDateKey(now);
+  const rules = ruleMap(snapshot.habitRules);
+  const checkinsByItem = new Map<string, Set<string>>();
+  for (const c of snapshot.checkins) {
+    let set = checkinsByItem.get(c.item_id);
+    if (!set) checkinsByItem.set(c.item_id, (set = new Set()));
+    set.add(c.date);
+  }
+
+  const groups: Record<TaskGroup["key"], Item[]> = { overdue: [], today: [], upcoming: [], someday: [] };
+  const doneTasks: Item[] = [];
+  const habits: HabitListEntry[] = [];
+
+  for (const item of snapshot.items) {
+    if (item.kind === "task") {
+      if (item.done_at) {
+        doneTasks.push(item);
+        continue;
+      }
+      if (!item.due_at) groups.someday.push(item);
+      else {
+        const k = toDateKey(new Date(item.due_at));
+        groups[k < dateKey ? "overdue" : k === dateKey ? "today" : "upcoming"].push(item);
+      }
+    } else if (item.kind === "habit") {
+      const rule = rules.get(item.id) ?? null;
+      const dates = checkinsByItem.get(item.id) ?? new Set<string>();
+      const ended = rule?.end_date != null && rule.end_date < dateKey;
+      const dueToday = rule !== null && !ended && occursOn(rule, dateKey);
+      habits.push({ item, rule, dueToday, doneToday: dates.has(dateKey), streak: rule ? computeStreak(rule, dates, dateKey) : 0, ended });
+    }
+  }
+
+  const byDue = (a: Item, b: Item) => (a.due_at ?? "").localeCompare(b.due_at ?? "") || a.title.localeCompare(b.title, "ko");
+  for (const k of ["overdue", "today", "upcoming"] as const) groups[k].sort(byDue);
+  groups.someday.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  doneTasks.sort((a, b) => (b.done_at ?? "").localeCompare(a.done_at ?? ""));
+  // 끝난 습관은 맨 뒤, 나머지는 첫 시각 → 제목 순
+  habits.sort((a, b) => Number(a.ended) - Number(b.ended) || (a.rule?.times[0] ?? "").localeCompare(b.rule?.times[0] ?? "") || a.item.title.localeCompare(b.item.title, "ko"));
+
+  const TITLES: Record<TaskGroup["key"], string> = { overdue: "마감 지남", today: "오늘", upcoming: "앞으로", someday: "마감 없음" };
+  const taskGroups = (["overdue", "today", "upcoming", "someday"] as const).map((key) => ({ key, title: TITLES[key], items: groups[key] })).filter((g) => g.items.length > 0);
+  return { dateKey, taskGroups, openCount: taskGroups.reduce((n, g) => n + g.items.length, 0), doneTasks, habits };
+}
