@@ -1,9 +1,10 @@
 "use client";
 // 데스크톱 앱(Tauri) 알림. 웹 푸시 대신 알림 큐(reminders)를 보고 있다가 시각이 되면 OS 알림을 띄운다.
 // 큐는 Realtime 으로 갱신되므로, 다른 기기에서 체크해 dismissed 가 되면 예약도 같이 빠진다.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useNow, useSnapshot } from "../data/hooks";
 import { isTauri } from "./env";
+import { isDesktopNotifyOn, subscribeDesktopNotify } from "./notify-pref";
 
 const FIRED_KEY = "agenda:desktop-fired";
 const LOOKAHEAD_MS = 6 * 3600_000;
@@ -34,14 +35,20 @@ async function notify(title: string, body: string) {
 }
 
 export function DesktopNotifier() {
-  const enabled = typeof window !== "undefined" && isTauri();
+  const notifyOn = useSyncExternalStore(subscribeDesktopNotify, isDesktopNotifyOn, () => false);
+  // 설정에서 끄면 예약을 다 지우고 새로 잡지 않는다
+  const enabled = typeof window !== "undefined" && isTauri() && notifyOn;
   const { snapshot } = useSnapshot();
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   // 6시간 밖 알림도 때가 되면 예약되도록 5분마다 다시 훑는다
   const tick = useNow(5 * 60_000);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      for (const t of timers.current.values()) clearTimeout(t);
+      timers.current.clear();
+      return;
+    }
     const fired = loadFired();
     const now = Date.now();
     const wanted = new Set<string>();

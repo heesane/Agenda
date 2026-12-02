@@ -181,6 +181,10 @@ export class SupabaseRepository implements Repository {
     );
   }
 
+  async unregisterPushDevice(endpoint: string): Promise<void> {
+    must(await this.db.from("devices").delete().eq("push_endpoint", endpoint), "기기 등록 해제");
+  }
+
   async syncGoogle(): Promise<ImportResult> {
     const { data, error } = await this.db.functions.invoke<ImportResult & { status: string }>("gcal-sync", { body: { action: "sync" } });
     if (error || !data) {

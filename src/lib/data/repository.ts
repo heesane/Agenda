@@ -41,6 +41,8 @@ export interface Repository {
   deleteApiKey(): Promise<void>;
 
   registerPushDevice(sub: PushSubscriptionJSON, platform: "web" | "windows" | "mac"): Promise<void>;
+  /** 이 기기의 웹 푸시 구독을 서버에서 지운다 (끄기) */
+  unregisterPushDevice(endpoint: string): Promise<void>;
 
   /**
    * Google Calendar 일정을 지금 맞춘다 (단방향 읽기, source='gcal').

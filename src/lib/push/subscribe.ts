@@ -45,6 +45,13 @@ export async function subscribeToPush(): Promise<PushSubscriptionJSON> {
   return sub.toJSON();
 }
 
+/** 이 브라우저가 지금 웹 푸시를 받는 중인지: 권한이 있고 구독이 살아 있으면 그 구독 */
+export async function currentPushSubscription(): Promise<PushSubscription | null> {
+  if (pushSupport().ok !== true || Notification.permission !== "granted") return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return (await reg?.pushManager.getSubscription()) ?? null;
+}
+
 /** 서버 없이 이 기기에서 알림이 뜨는지만 확인 (데모·M0 점검용) */
 export async function showLocalTestNotification(body: string) {
   const permission = await Notification.requestPermission();

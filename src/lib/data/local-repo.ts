@@ -220,6 +220,10 @@ export class LocalRepository implements Repository {
     // 데모 모드에는 보낼 서버가 없다. 브라우저 알림 권한만 확인한다.
   }
 
+  async unregisterPushDevice(): Promise<void> {
+    // 데모 모드에는 지울 서버 기록이 없다
+  }
+
   /** 데모 모드: 가짜 Google 데이터를 가져온다 */
   async syncGoogle(): Promise<ImportResult> {
     const today = toDateKey(this.now());

@@ -18,9 +18,11 @@ import { useRepo } from "@/lib/data/provider";
 import { connectGoogle, isGoogleCalendarEnabled } from "@/lib/gcal/connect";
 import { RepoError } from "@/lib/data/repository";
 import { GoogleMark } from "@/components/common/google-mark";
-import { pushSupport, showLocalTestNotification, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
+import { currentPushSubscription, pushSupport, showLocalTestNotification, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { isTauri } from "@/lib/tauri/env";
+import { cn } from "@/lib/utils";
+import { isDesktopNotifyOn, setDesktopNotifyOn } from "@/lib/tauri/notify-pref";
 
 export function SettingsScreen() {
   const { data: settings, isLoading } = useSettings();
@@ -224,8 +226,31 @@ const PUSH_REASON: Record<Exclude<PushSupport, { ok: true }>["reason"], string> 
 function PushRow() {
   const repo = useRepo();
   const [busy, setBusy] = useState(false);
+  /** null: 아직 확인 중 */
+  const [on, setOn] = useState<boolean | null>(null);
   const desktop = isTauri();
   const support = typeof window === "undefined" ? ({ ok: false, reason: "no-sw" } as const) : pushSupport();
+
+  // 지금 상태를 읽는다. 데스크톱은 이 기기 설정 + OS 권한, 웹은 권한 + 살아 있는 푸시 구독
+  useEffect(() => {
+    let alive = true;
+    const read = async (): Promise<boolean> => {
+      if (desktop) {
+        if (!isDesktopNotifyOn()) return false;
+        const mod = await import("@tauri-apps/plugin-notification");
+        return mod.isPermissionGranted();
+      }
+      return (await currentPushSubscription()) !== null;
+    };
+    void read()
+      .catch(() => false)
+      .then((v) => {
+        if (alive) setOn(v);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [desktop]);
 
   const enable = async () => {
     setBusy(true);
@@ -234,12 +259,14 @@ function PushRow() {
         const mod = await import("@tauri-apps/plugin-notification");
         const ok = (await mod.isPermissionGranted()) || (await mod.requestPermission()) === "granted";
         if (!ok) throw new Error("OS 알림 권한을 켜 주세요");
+        setDesktopNotifyOn(true);
         mod.sendNotification({ title: "Agenda", body: "데스크톱 알림이 켜졌어요" });
       } else {
         const sub = await subscribeToPush();
         await repo.registerPushDevice(sub, "web");
-        toast.success("이 기기 알림을 켰어요");
       }
+      setOn(true);
+      toast.success("이 기기 알림을 켰어요");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "알림을 켜지 못했어요");
     } finally {
@@ -247,12 +274,47 @@ function PushRow() {
     }
   };
 
+  const disable = async () => {
+    setBusy(true);
+    try {
+      if (desktop) {
+        setDesktopNotifyOn(false);
+      } else {
+        const sub = await currentPushSubscription();
+        if (sub) {
+          // 서버 기록을 먼저 지운다. 그래야 실패해도 구독이 남아 다시 끄기를 누를 수 있다
+          await repo.unregisterPushDevice(sub.endpoint);
+          await sub.unsubscribe();
+        }
+      }
+      setOn(false);
+      toast.success("이 기기 알림을 껐어요");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "알림을 끄지 못했어요");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unavailable = !desktop && !support.ok;
   return (
     <>
       <Row label="이 기기 알림" hint={desktop ? "앱이 트레이에 살아 있으면 정해진 시각에 OS 알림을 띄워요" : support.ok ? "이 기기로 웹 푸시를 받아요" : PUSH_REASON[support.reason]}>
-        <Button size="sm" onClick={() => void enable()} disabled={busy || (!desktop && !support.ok)}>
-          켜기
-        </Button>
+        {on !== null && !unavailable && (
+          <span className={cn("inline-flex items-center gap-1.5 text-xs", on ? "text-foreground" : "text-muted-foreground")} role="status">
+            <span className={cn("size-1.5 rounded-full", on ? "bg-habit" : "bg-muted-foreground/50")} aria-hidden />
+            {on ? "켜짐" : "꺼짐"}
+          </span>
+        )}
+        {on ? (
+          <Button size="sm" variant="outline" onClick={() => void disable()} disabled={busy}>
+            끄기
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => void enable()} disabled={busy || unavailable || on === null}>
+            켜기
+          </Button>
+        )}
       </Row>
       <Row label="테스트 알림" hint="잠금 화면·집중 모드에서 뜨는지 확인할 때 (M0 점검)">
         <Button
