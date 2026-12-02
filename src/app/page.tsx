@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountLink } from "@/components/landing/account-link";
 import { GoogleMark } from "@/components/common/google-mark";
+import { FlowRow, HabitLine, MonthChip, TaskLine } from "@/components/landing/app-bits";
 import { HeroDemo } from "@/components/landing/hero-demo";
 
 export const metadata: Metadata = {
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
 /*
   로그인 없이 보이는 소개 페이지 (Google OAuth 홈페이지 URL). 로그인한 사람도 본다. 로그인 버튼은 /today 로 가서, 로그인돼 있으면 바로 앱, 아니면 proxy 가 /login 으로 보낸다.
   hallmark: theme ink (deal: manual) · macrostructure 14 narrative-workflow · genre modern-minimal.
-  히어로 문구는 Codex(gpt-6.2-sol, high)가 쓴 것. 히어로 오른쪽은 ⌘K 빠른 추가 장면 애니메이션(components/landing/hero-demo).
+  히어로 문구는 Codex(gpt-6.2-sol, high)가 쓴 것. 히어로 오른쪽은 ⌘K 빠른 추가 장면 애니메이션(components/landing/hero-demo), 그 아래 사용 사례 카드 넷.
+  히어로 장면과 사용 사례 견본은 같은 앱 화면 조각(components/landing/app-bits)으로 그린다.
   ink 는 "상태 변화 말고는 움직이지 않기"지만, 이 장면은 앱이 하는 일 자체라 예외로 둔다 (DESIGN.md). 자동 반복.
   미리보기들은 실제 화면 캡처 대신 예시 데이터로 그린 견본이다
   (실제 계정 캡처는 개인 일정이 드러나서). data-slot 으로 표시해 둔다.
@@ -55,6 +57,29 @@ export default function LandingPage() {
             </div>
           </div>
           <HeroDemo />
+        </section>
+
+        {/* 사용 사례 */}
+        <section aria-labelledby="cases" className="border-t border-[var(--ink-ink)]">
+          <div className={`${C} py-16 md:py-24`}>
+            <h2 id="cases" className="text-[clamp(24px,3.4vw,32px)] leading-[1.15] font-bold tracking-[-0.03em] text-[var(--ink-ink)]">
+              이럴 때 써요
+            </h2>
+            <ul className="mt-10 grid gap-4 md:grid-cols-2">
+              <UseCase title="업무 일정과 내 일정을 한 화면에서" body="Google 캘린더 회의(G 표시) 옆에 내가 적은 일정이 같이 보여요.">
+                <WorkAndMineSample />
+              </UseCase>
+              <UseCase title="작은 습관부터 쌓아요" body="영양제, 스트레칭처럼 작은 것부터 체크하면 연속 기록이 쌓여요.">
+                <HabitSample />
+              </UseCase>
+              <UseCase title="시험 준비를 할 일로 나눠요" body="마감일을 정해 두면 마감일 아침에 알려 줘요.">
+                <TaskSample />
+              </UseCase>
+              <UseCase title="약속과 기념일은 종일 일정으로" body="날짜만 적어도 달력 칸에 바로 들어가요.">
+                <MonthSample />
+              </UseCase>
+            </ul>
+          </div>
         </section>
 
         {/* 쓰는 순서 */}
@@ -158,6 +183,18 @@ function Step({ n, title, body, children }: { n: number; title: string; body: st
   );
 }
 
+function UseCase({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
+  return (
+    <li className="flex min-w-0 flex-col gap-5 rounded-[12px] border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] p-5 md:p-6">
+      <div>
+        <h3 className="text-[20px] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">{title}</h3>
+        <p className="mt-2 text-[16px] leading-[1.6]">{body}</p>
+      </div>
+      <div className="mt-auto min-w-0">{children}</div>
+    </li>
+  );
+}
+
 /* ── 견본들 (예시 데이터). 앱 화면의 실제 모양을 따라 그린 것 ───────────────────────────── */
 
 const SURFACE = "rounded-[12px] border border-[var(--ink-rule)] bg-[var(--ink-paper)]";
@@ -238,6 +275,68 @@ function StreakSample() {
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+/* ── 사용 사례 견본. 히어로 장면과 같은 조각(components/landing/app-bits)으로 그린다 ── */
+
+function WorkAndMineSample() {
+  return (
+    <div data-slot="product-preview" className={`${SURFACE} px-3 py-2.5`} aria-label="오늘 하루 흐름 견본: Google 캘린더 팀 회의와 내가 적은 치과">
+      <div className="ml-12 border-l border-[var(--ink-rule)]" aria-hidden>
+        <FlowRow time="13:00" title="팀 회의" kind="event" google end="14:00" />
+        <FlowRow time="15:00" title="치과" kind="event" end="16:00" />
+      </div>
+    </div>
+  );
+}
+
+function HabitSample() {
+  return (
+    <div data-slot="product-preview" className={`${SURFACE} px-3 py-1`} aria-label="습관 견본: 영양제 12일 연속, 스트레칭 5일 연속">
+      <div aria-hidden>
+        <HabitLine title="영양제" meta="08:00" done streak={12} />
+        <HabitLine title="스트레칭" meta="21:00" streak={5} />
+      </div>
+    </div>
+  );
+}
+
+function TaskSample() {
+  return (
+    <div data-slot="product-preview" className={`${SURFACE} px-3 py-1`} aria-label="할 일 견본: 자격증 1과목 정리 내일까지, 기출 문제 1회 모레까지">
+      <div aria-hidden>
+        <TaskLine title="자격증 1과목 정리" due="내일까지" />
+        <TaskLine title="기출 문제 1회 풀기" due="모레까지" />
+      </div>
+    </div>
+  );
+}
+
+function MonthSample() {
+  const days = [22, 23, 24, 25, 26, 27, 28];
+  return (
+    <div data-slot="product-preview" className={`${SURFACE} px-2 pt-1.5 pb-2`} aria-label="월 달력 견본: 25일 칸에 종일 일정 데이트">
+      <div aria-hidden>
+        <div className="grid grid-cols-7 pb-1 text-center text-[11px] text-[var(--ink-muted)]">
+          {["월", "화", "수", "목", "금", "토", "일"].map((d) => (
+            <span key={d}>{d}</span>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-md bg-[var(--ink-rule-2)]">
+          {days.map((d) => (
+            <div key={d} className="relative h-14 min-w-0 bg-[var(--ink-paper)] px-1 pt-0.5">
+              <span className="inline-flex size-[18px] items-center justify-center rounded-full text-[11px] tabular text-[var(--ink-ink-2)]">{d}</span>
+              {d === 25 && (
+                <div className="absolute inset-x-0.5 bottom-0.5 h-[15px]">
+                  <MonthChip title="데이트" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -34,7 +34,17 @@ export interface ParsedInput {
    * kind 는 일단 task 지만, 빠른 추가는 AI 를 쓸 수 있으면 AI 에게 넘긴다.
    */
   ambiguous?: boolean;
+  /**
+   * 규칙으로 읽긴 했지만 결과가 어색할 때. 제목에 날짜·시각·요일 조각이 남았거나("1월 5일부터 10일까지 제주 여행" → "10일 제주 여행"),
+   * 기간("~부터 ~까지")처럼 규칙이 다 못 담는 말이 있다. 빠른 추가는 AI 를 쓸 수 있으면 AI 에게 다듬어 달라고 넘긴다.
+   */
+  rough?: boolean;
 }
+
+/** 제목에 남으면 안 되는 날짜·시각·반복 조각 */
+const LEFTOVER_WHEN = /\d{1,2}\s?(월|일|시|분)(?![가-힣])|\d{1,2}\/\d{1,2}|(?<![가-힣])[월화수목금토일]{2,}(?![가-힣])|[월화수목금토일]요일|매(일|주|월)|(다음|이번)\s?주|오늘|내일|모레/;
+/** 규칙이 한 덩어리로 못 담는 기간 표현 */
+const RANGE_WORDS = /부터|\d\s?~\s?\d/;
 
 const WEEKDAY_CHARS = "일월화수목금토";
 const DAY_PART_TIMES: Record<string, string> = {
@@ -125,6 +135,8 @@ export function parseKoreanInput(input: string, now: Date, tz = DEFAULT_TIMEZONE
     [/매주\s?([월화수목금토일](?:[,·\s]?[월화수목금토일])*)\s?요일?/g, (m) => weeklyRule(m[1])],
     [/(?<![가-힣])([월화수목금토일]{2,})(?:요일)?마다/g, (m) => weeklyRule(m[1])],
     [/(?<![가-힣])([월화수목금토일]{3,})(?![가-힣])/g, (m) => weeklyRule(m[1])],
+    // "화목 저녁 7시 헬스" 처럼 두 요일만 붙여 쓴 것. 같은 글자 둘("일일")과 낱말로 흔한 "금일·수일"은 뺀다
+    [/(?<![가-힣])(?!금일|수일)([월화수목금토일])(?!\1)([월화수목금토일])(?![가-힣])/g, (m) => weeklyRule(m[1] + m[2])],
     [/매월\s?(\d{1,2})일/g, (m) => `FREQ=MONTHLY;BYMONTHDAY=${Number(m[1])}`],
     [/(\d{1,2})일마다/g, (m) => `FREQ=DAILY;INTERVAL=${Number(m[1])}`],
     [/매주/g, () => `FREQ=WEEKLY`],
@@ -216,6 +228,7 @@ export function parseKoreanInput(input: string, now: Date, tz = DEFAULT_TIMEZONE
   if (rrule) result.rrule = rrule;
   if (remindBefore !== undefined) result.remind_before_min = remindBefore;
   if (ambiguous) result.ambiguous = true;
+  if (LEFTOVER_WHEN.test(result.title) || RANGE_WORDS.test(text)) result.rough = true;
 
   if (kind === "event") {
     let day = dateKey;

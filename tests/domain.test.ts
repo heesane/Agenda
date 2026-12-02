@@ -28,6 +28,8 @@ function item(partial: Partial<Item>): Item {
     external_url: null,
     done_at: null,
     created_at: NOW.toISOString(),
+    parent_id: null,
+    version: 1,
     ...partial,
   };
 }
@@ -133,6 +135,26 @@ describe("parseKoreanInput", () => {
     expect(r.kind).toBe("habit");
     expect(r.rrule).toBe("FREQ=WEEKLY;BYDAY=MO,WE,FR");
     expect(r.times).toEqual(["19:00"]);
+  });
+  it("화목 저녁 7시 헬스 → 두 요일 습관", () => {
+    const r = parseKoreanInput("화목 저녁 7시 헬스", NOW);
+    expect(r.kind).toBe("habit");
+    expect(r.rrule).toBe("FREQ=WEEKLY;BYDAY=TU,TH");
+    expect(r.times).toEqual(["19:00"]);
+    expect(r.title).toBe("헬스");
+    // 낱말 안의 요일 글자나 "금일"은 반복으로 읽지 않는다
+    expect(parseKoreanInput("화목한 저녁 모임", NOW).rrule).toBeUndefined();
+    expect(parseKoreanInput("금일 오후 3시 회의", NOW).rrule).toBeUndefined();
+  });
+  it("결과가 어색하면 rough (빠른 추가가 AI 에게 넘긴다)", () => {
+    // 기간: 규칙은 1월 5일 마감 할 일 "10일 제주 여행"으로 읽는다
+    expect(parseKoreanInput("1월 5일부터 10일까지 제주 여행", NOW).rough).toBe(true);
+    // 날짜가 둘: 하나가 제목에 남는다
+    expect(parseKoreanInput("내일 모레 중에 장보기", NOW).rough).toBe(true);
+    // 깔끔하게 읽히는 문장은 그대로
+    for (const t of ["매일 아침 8시 영양제", "화목 저녁 7시 헬스", "금요일까지 자격증 1과목 정리", "오늘 오후 3시 치과", "12/25 여자친구와 데이트", "장보기"]) {
+      expect(parseKoreanInput(t, NOW).rough, t).toBeUndefined();
+    }
   });
   it("12월 24일 저녁 약속 → 시각 있는 일정", () => {
     const r = parseKoreanInput("12월 24일 저녁 약속", NOW);
