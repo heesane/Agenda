@@ -54,10 +54,25 @@ describe("LocalRepository (데모 저장소)", () => {
     const allTasks = view.taskGroups.flatMap((g) => g.items.map((i) => i.title));
     expect(allTasks).toContain("분기 보고서 초안"); // 금요일 마감도 목록에는 나온다
     expect(view.taskGroups.find((g) => g.key === "upcoming")?.items.map((i) => i.title)).toContain("분기 보고서 초안");
-    expect(view.openCount).toBe(allTasks.length);
+    expect(view.openCount).toBe(allTasks.length + view.habits.filter((h) => h.dueToday && !h.doneToday).length); // 남은 할 일 + 오늘 안 한 습관
     const workout = view.habits.find((h) => h.item.title.includes("운동"));
     expect(workout).toMatchObject({ dueToday: false, ended: false }); // 화요일이라 쉬는 날
     expect(view.habits).toHaveLength(snap.items.filter((i) => i.kind === "habit").length);
+  });
+
+  it("오늘 하는 날인 습관은 할 일 › 오늘 묶음에도 들어간다", async () => {
+    const repo = new LocalRepository(() => NOW);
+    await repo.reset(true);
+    const snap = await repo.loadSnapshot();
+    const today = selectLists(snap, NOW).taskGroups.find((g) => g.key === "today")!;
+    const todayHabits = selectToday(snap, NOW).habits.map((h) => h.item.title);
+    expect(today.habits.map((h) => h.item.title).sort()).toEqual([...todayHabits].sort()); // 화요일: 운동(월수금)은 빠진다
+    const water = snap.items.find((i) => i.title === "오메가3·비타민D")!;
+    const before = selectLists(snap, NOW).openCount;
+    await repo.setCheckin(water.id, "2026-12-01", true);
+    const after = selectLists(await repo.loadSnapshot(), NOW);
+    expect(after.openCount).toBe(before - 1);
+    expect(after.taskGroups.find((g) => g.key === "today")!.habits.find((h) => h.item.id === water.id)?.doneToday).toBe(true);
   });
 
   it("끝낸 할 일은 마감 묶음에서 빠지고 끝낸 목록으로", async () => {

@@ -10,7 +10,7 @@ Agenda 화면을 만들 때 따르는 기준. anti-slop 스킬은 방향을 정�
 | 화면·기능 | 레퍼런스 | 가져온 패턴 | 구현 위치 |
 | --- | --- | --- | --- |
 | 오늘 | Things 3, Sunsama | 여백 많은 한 줄 체크리스트, 섹션 제목은 작게, 끝낸 것은 접어 둔다 | `src/components/today/today-screen.tsx` |
-| 목록 | Things 3 | 할 일은 마감 지남·오늘·앞으로·마감 없음으로 묶고, 습관은 반복·시각·연속 기록을 한 줄에. 날짜와 상관없이 전부 보고 고치는 곳 | `src/components/lists/lists-screen.tsx` |
+| 목록 | Things 3 | 할 일은 마감 지남·오늘·앞으로·마감 없음으로 묶고(오늘 하는 날인 습관도 "오늘"에 같이, 체크는 습관 체크), 습관은 반복·시각·연속 기록을 한 줄에. 날짜와 상관없이 전부 보고 고치는 곳 | `src/components/lists/lists-screen.tsx` |
 | 하루 타임라인 | Structured | 일정과 습관을 시간축 하나에 세로로 잇고 지금 위치를 표시 | `src/components/today/day-timeline.tsx` |
 | 캘린더 | Notion Calendar, Google Calendar | 촘촘한 주간 뷰, 드래그로 시간 변경(15분 단위), 현재 시각 선, 겹치는 일정은 나란히 | `src/components/calendar/week-view.tsx` |
 | 빠른 입력 | Todoist, Linear | 자연어 빠른 추가(날짜·시간 하이라이트), ⌘K 로 열기, `/` 로 화면 이동 | `src/components/items/quick-add-dialog.tsx` |

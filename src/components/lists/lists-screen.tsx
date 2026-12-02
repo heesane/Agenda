@@ -100,9 +100,12 @@ export function ListsScreen() {
             {view.taskGroups.map((g) => (
               <section key={g.key} aria-label={g.title}>
                 <h2 className={cn("mb-1 text-[13px] font-semibold", g.key === "overdue" ? "text-destructive" : "text-muted-foreground")}>
-                  {g.title} <span className="ml-1 font-normal tabular">{g.items.length}</span>
+                  {g.title} <span className="ml-1 font-normal tabular">{g.items.length + g.habits.length}</span>
                 </h2>
                 <ul className="flex flex-col">
+                  {g.habits.map((h) => (
+                    <HabitRow key={h.item.id} entry={h} compact onToggle={() => onHabit(h)} onOpen={() => setEditing({ item: h.item })} />
+                  ))}
                   {g.items.map((item) => (
                     <TaskRow key={item.id} item={item} today={view.dateKey} onToggle={() => onTask(item)} onOpen={() => setEditing({ item })} />
                   ))}
@@ -173,8 +176,25 @@ function TaskRow({ item, today, onToggle, onOpen }: { item: Item; today: string;
   );
 }
 
-function HabitRow({ entry, onToggle, onOpen }: { entry: HabitListEntry; onToggle: () => void; onOpen: () => void }) {
+/** compact: 할 일 › 오늘 묶음에 끼울 때. 반복 대신 "습관 · 시각"만 보여 준다 */
+function HabitRow({ entry, compact = false, onToggle, onOpen }: { entry: HabitListEntry; compact?: boolean; onToggle: () => void; onOpen: () => void }) {
   const { item, rule } = entry;
+  if (compact) {
+    return (
+      <li className="flex min-h-12 items-center gap-3 border-b border-border/60 last:border-b-0">
+        <StreakCheck done={entry.doneToday} onToggle={onToggle} label={`${item.title} 오늘 ${entry.doneToday ? "체크 해제" : "체크"}`} />
+        <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-baseline gap-2 py-3 text-left">
+          <span className={cn("truncate text-[15px] transition-colors", entry.doneToday && "text-muted-foreground")}>{item.title}</span>
+          <span className="shrink-0 text-xs text-muted-foreground tabular">습관{rule?.times.length ? ` · ${rule.times.join(" · ")}` : ""}</span>
+        </button>
+        {entry.streak > 0 && (
+          <span className="shrink-0 text-xs text-muted-foreground tabular" title="연속 기록">
+            <span className={cn("font-semibold", entry.doneToday ? "text-habit" : "text-foreground")}>{entry.streak}</span>일 연속
+          </span>
+        )}
+      </li>
+    );
+  }
   const schedule = rule ? [describeRRule(rule.rrule), rule.times.join(" · ")].filter(Boolean).join(" · ") : "";
   return (
     <li className={cn("flex min-h-12 items-center gap-3 border-b border-border/60 last:border-b-0", entry.ended && "opacity-60")}>

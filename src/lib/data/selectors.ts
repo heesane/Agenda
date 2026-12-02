@@ -142,6 +142,8 @@ export interface TaskGroup {
   key: "overdue" | "today" | "upcoming" | "someday";
   title: string;
   items: Item[];
+  /** "오늘" 묶음에만: 오늘 하는 날인 습관. 체크는 습관 체크로 기록된다 */
+  habits: HabitListEntry[];
 }
 
 export interface HabitListEntry {
@@ -158,6 +160,7 @@ export interface HabitListEntry {
 export interface ListsView {
   dateKey: string;
   taskGroups: TaskGroup[];
+  /** 남은 할 일 + 오늘 아직 안 한 습관 */
   openCount: number;
   /** 끝낸 할 일, 최근에 끝낸 것부터 */
   doneTasks: Item[];
@@ -206,6 +209,10 @@ export function selectLists(snapshot: Snapshot, now: Date): ListsView {
   habits.sort((a, b) => Number(a.ended) - Number(b.ended) || (a.rule?.times[0] ?? "").localeCompare(b.rule?.times[0] ?? "") || a.item.title.localeCompare(b.item.title, "ko"));
 
   const TITLES: Record<TaskGroup["key"], string> = { overdue: "마감 지남", today: "오늘", upcoming: "앞으로", someday: "마감 없음" };
-  const taskGroups = (["overdue", "today", "upcoming", "someday"] as const).map((key) => ({ key, title: TITLES[key], items: groups[key] })).filter((g) => g.items.length > 0);
-  return { dateKey, taskGroups, openCount: taskGroups.reduce((n, g) => n + g.items.length, 0), doneTasks, habits };
+  const todayHabits = habits.filter((h) => h.dueToday);
+  const taskGroups = (["overdue", "today", "upcoming", "someday"] as const)
+    .map((key) => ({ key, title: TITLES[key], items: groups[key], habits: key === "today" ? todayHabits : [] }))
+    .filter((g) => g.items.length + g.habits.length > 0);
+  const openCount = taskGroups.reduce((n, g) => n + g.items.length, 0) + todayHabits.filter((h) => !h.doneToday).length;
+  return { dateKey, taskGroups, openCount, doneTasks, habits };
 }
