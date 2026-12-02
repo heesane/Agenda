@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { Download, Plus } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { Download, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSupabaseConfigured } from "@/lib/env";
 import { QuickAddDialog } from "@/components/items/quick-add-dialog";
@@ -17,18 +17,48 @@ const MAIN_ITEMS = NAV_ITEMS.filter((i) => i.href !== "/settings");
 const SETTINGS_ITEM = NAV_ITEMS.find((i) => i.href === "/settings")!;
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-function SideLink({ href, label, icon: Icon, active }: { href: string; label: string; icon: ComponentType<{ className?: string }>; active: boolean }) {
+// 사이드바 접힘 상태. 이 기기에만 저장한다. 서버 렌더는 펼친 상태로 그린다
+const COLLAPSE_KEY = "agenda:sidebar-collapsed";
+const COLLAPSE_EVENT = "agenda:sidebar-collapsed-change";
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function subscribeCollapsed(cb: () => void) {
+  window.addEventListener(COLLAPSE_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(COLLAPSE_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+function setCollapsed(v: boolean) {
+  try {
+    localStorage.setItem(COLLAPSE_KEY, v ? "1" : "0");
+  } catch {
+    // 저장이 막혀도 이번 화면에선 바뀌게 한다
+  }
+  window.dispatchEvent(new Event(COLLAPSE_EVENT));
+}
+
+function SideLink({ href, label, icon: Icon, active, collapsed = false }: { href: string; label: string; icon: ComponentType<{ className?: string }>; active: boolean; collapsed?: boolean }) {
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? label : undefined}
       className={cn(
-        "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
+        "flex h-9 items-center gap-2.5 rounded-lg text-sm transition-colors",
+        collapsed ? "justify-center px-0" : "px-2.5",
         active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
       )}
     >
-      <Icon className="size-4" />
-      {label}
+      <Icon className="size-4 shrink-0" />
+      {!collapsed && label}
     </Link>
   );
 }
@@ -37,6 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const mounted = useMounted();
+  const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -51,39 +82,70 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      {/* 데스크톱: 왼쪽 사이드바 */}
-      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r bg-sidebar px-3 py-4 md:flex">
-        <div className="flex items-center justify-between px-2 pb-6">
-          <Link href="/today" className="text-[15px] font-semibold tracking-tight">
-            Agenda
-          </Link>
-          <ThemeToggle />
-        </div>
+      {/* 데스크톱: 왼쪽 사이드바. 접으면 아이콘만 남는 56px 줄 */}
+      <aside
+        className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-sidebar py-4 transition-[width] duration-200 ease-out md:flex motion-reduce:transition-none", collapsed ? "w-14 px-2" : "w-56 px-3")}
+        aria-label="사이드바"
+      >
+        {collapsed ? (
+          <div className="flex justify-center pb-6">
+            <button type="button" onClick={() => setCollapsed(false)} aria-label="사이드바 펼치기" title="사이드바 펼치기" className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground">
+              <PanelLeftOpen className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-1 px-2 pb-6">
+            <Link href="/today" className="text-[15px] font-semibold tracking-tight">
+              Agenda
+            </Link>
+            <div className="flex items-center">
+              <ThemeToggle />
+              <button type="button" onClick={() => setCollapsed(true)} aria-label="사이드바 접기" title="사이드바 접기" className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground">
+                <PanelLeftClose className="size-4" />
+              </button>
+            </div>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => setQuickAddOpen(true)}
-          className="mb-4 flex h-9 items-center gap-2 rounded-lg border bg-background px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:text-foreground"
+          aria-label={collapsed ? "빠른 추가 (⌘K)" : undefined}
+          title={collapsed ? "빠른 추가 (⌘K)" : undefined}
+          className={cn(
+            "mb-4 flex h-9 items-center gap-2 rounded-lg border bg-background text-sm text-muted-foreground shadow-xs transition-colors hover:text-foreground",
+            collapsed ? "justify-center px-0" : "px-3",
+          )}
         >
-          <Plus className="size-4" />
-          <span className="flex-1 text-left">빠른 추가</span>
-          <kbd className="rounded border bg-muted px-1.5 font-mono text-[11px]">⌘K</kbd>
+          <Plus className="size-4 shrink-0" />
+          {!collapsed && (
+            <>
+              <span className="flex-1 text-left">빠른 추가</span>
+              <kbd className="rounded border bg-muted px-1.5 font-mono text-[11px]">⌘K</kbd>
+            </>
+          )}
         </button>
         <nav className="flex flex-col gap-0.5" aria-label="주 메뉴">
           {MAIN_ITEMS.map((item) => (
-            <SideLink key={item.href} {...item} active={isActive(pathname, item.href)} />
+            <SideLink key={item.href} {...item} collapsed={collapsed} active={isActive(pathname, item.href)} />
           ))}
         </nav>
         {/* 설정은 사람들이 흔히 찾는 왼쪽 아래에 둔다 (모바일 하단 탭에는 그대로) */}
         <div className="mt-auto flex flex-col gap-3">
-          {!isSupabaseConfigured && (
+          {!isSupabaseConfigured && !collapsed && (
             <div className="px-2">
               <DemoBadge />
             </div>
           )}
           <div className="flex flex-col gap-0.5">
+            {/* 접었을 때는 테마 버튼을 아래로 */}
+            {collapsed && (
+              <div className="flex justify-center pb-1">
+                <ThemeToggle />
+              </div>
+            )}
             {/* 데스크톱 앱 안에서는 숨긴다 (이미 앱). 서버 렌더와 맞추려고 마운트 뒤에 판단 */}
-            {mounted && !isTauri() && <SideLink href="/downloads" label="앱 내려받기" icon={Download} active={pathname === "/downloads"} />}
-            <SideLink href={SETTINGS_ITEM.href} label={SETTINGS_ITEM.label} icon={SETTINGS_ITEM.icon} active={isActive(pathname, SETTINGS_ITEM.href)} />
+            {mounted && !isTauri() && <SideLink href="/downloads" label="앱 내려받기" icon={Download} collapsed={collapsed} active={pathname === "/downloads"} />}
+            <SideLink href={SETTINGS_ITEM.href} label={SETTINGS_ITEM.label} icon={SETTINGS_ITEM.icon} collapsed={collapsed} active={isActive(pathname, SETTINGS_ITEM.href)} />
           </div>
         </div>
       </aside>
