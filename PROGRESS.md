@@ -181,7 +181,7 @@
   **Google 연결 시작(`/auth/google`)은 로컬에 Google 제공자가 없어 끝까지는 못 봄** (PKCE 쿠키가 HttpOnly 로 남는 것까지만)
 - [x] 랜딩 페이지 `/` + 개인정보처리방침 `/privacy` (2026-12-02, Google OAuth 게시 심사용). Search Console 인증 파일 `public/google340a20b3ff8be833.html`
 - [x] 랜딩에 hallmark 테마 입히기 (ink, narrative-workflow, 히어로 ⌘K 장면 애니메이션, 히어로 문구 Codex)
-- [ ] anti-slop·hallmark 스킬 프로젝트 설치 (`npx antislop-ai`, `npx skills add nutlope/hallmark`) — 에이전트 자동 승인에서 막혀 Ted 가 직접. 설치 뒤 sloplint --render 로 다시 검사
+- [x] anti-slop·hallmark 스킬 프로젝트 설치 (2026-12-03, `71c5cf4`, Ted 가 직접 설치). 남은 일: sloplint --render 로 다시 검사
 - [x] 랜딩 QA (2026-12-02, `fb01d10`): 사용 사례 카드 빼고 공유 일정 견본·어디서든 쓰기(웹·Mac·Windows·휴대폰, 제약까지)·펼친 Google 데이터 안내·FAQ. 초대제 베타 문구, 방해 금지 시간은 설정값, 하루 흐름 높이 꽉 채우기, 로그인 로고 → `/`
 - [x] 회원 탈퇴 (2026-12-02, `350f289`, Ted: 공유 일정 주인이면 노란 경고): 설정 → 계정 → 회원 탈퇴, "탈퇴"를 적어야 켜짐.
   `delete-account` 함수(Google 권한 회수 → `db/09` `prepare_account_deletion` → auth 삭제 cascade). Vault 의 Claude 키·Google 토큰 삭제,
