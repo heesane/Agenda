@@ -9,6 +9,23 @@
     "core:default",
     "notification:default",
     "updater:default",
-    "process:allow-restart"
+    "process:allow-restart",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://accounts.google.com/*"
+        },
+        {
+          "url": "https://*.supabase.co/*"
+        },
+        {
+          "url": "https://www.google.com/calendar/*"
+        },
+        {
+          "url": "https://calendar.google.com/*"
+        }
+      ]
+    }
   ]
 }

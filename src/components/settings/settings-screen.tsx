@@ -368,6 +368,11 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
     }
   };
 
+  // 데스크톱 앱이면 기본 브라우저가 열린다. 거기서 끝내면 앱이 다시 앞으로 오고 이 화면으로 돌아온다
+  const startConnect = async () => {
+    if ((await connectGoogle()) === "browser") toast("브라우저에서 Google 연결을 마치면 앱으로 돌아와요");
+  };
+
   const sync = () =>
     run(async () => {
       try {
@@ -375,7 +380,7 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
         toast.success(`${res.added}개 추가, ${res.updated}개 갱신, ${res.removed}개 정리`);
         await qc.invalidateQueries();
       } catch (err) {
-        if (err instanceof RepoError && (err.code === "not_connected" || err.code === "revoked")) return connectGoogle();
+        if (err instanceof RepoError && (err.code === "not_connected" || err.code === "revoked")) return startConnect();
         throw err;
       }
     });
@@ -403,7 +408,7 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
     const hint = settings.google_error === "revoked" ? "Google 쪽에서 권한이 끊겼어요. 다시 연결해 주세요" : "읽기 권한만 받아요. 연결하면 5분마다 지난 1주 ~ 앞으로 60일을 맞춰요";
     return (
       <Row label="Google Calendar 연결" hint={hint}>
-        <Button size="sm" onClick={() => void run(connectGoogle)} disabled={busy}>
+        <Button size="sm" onClick={() => void run(startConnect)} disabled={busy}>
           <GoogleMark className="mr-1" title="Google" /> 연결하기
         </Button>
       </Row>

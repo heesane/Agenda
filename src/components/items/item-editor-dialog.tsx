@@ -21,6 +21,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateItem, useDeleteItem, useUpdateItem } from "@/lib/data/hooks";
+import { isTauri } from "@/lib/tauri/env";
+import { openInSystemBrowser } from "@/lib/tauri/external";
 import { cn } from "@/lib/utils";
 
 export interface EditorSeed {
@@ -209,6 +211,12 @@ function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
   const when = item.all_day ? `${day} · 종일` : `${day} ${toTimeKey(start)}${item.ends_at ? ` – ${toTimeKey(new Date(item.ends_at))}` : ""}`;
   // 예전에 가져와서 주소가 아직 없으면 그날의 Google Calendar 로 보낸다 (다음 동기화 때 채워진다)
   const href = item.external_url ?? googleDayUrl(toDateKey(start));
+  // 데스크톱 앱 창은 새 탭을 못 여니 기본 브라우저로 넘긴다 (v0.0.4+)
+  const openLink = (e: React.MouseEvent) => {
+    if (!isTauri()) return;
+    e.preventDefault();
+    void openInSystemBrowser(href).then((ok) => ok || toast.error("브라우저를 열지 못했어요. 앱을 최신 버전으로 업데이트해 주세요"));
+  };
   return (
     <div className="flex flex-col gap-5">
       <DialogHeader>
@@ -217,6 +225,7 @@ function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
             href={href}
             target="_blank"
             rel="noreferrer"
+            onClick={openLink}
             aria-label="Google Calendar 에서 열기"
             title="Google Calendar 에서 열기"
             className="-m-1.5 inline-flex shrink-0 rounded-md p-1.5 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -240,7 +249,7 @@ function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
         <div>
           <dt className="text-xs text-muted-foreground">바로가기</dt>
           <dd>
-            <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground">
+            <a href={href} target="_blank" rel="noreferrer" onClick={openLink} className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground">
               Google Calendar 에서 열기
               <ExternalLink className="size-3.5" aria-hidden />
             </a>

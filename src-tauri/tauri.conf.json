@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Agenda",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "identifier": "app.agenda.desktop",
   "build": {
     "frontendDist": "./shell",
@@ -53,6 +53,13 @@
       "endpoints": [
         "https://github.com/heesane/Agenda/releases/latest/download/latest.json"
       ]
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "agenda"
+        ]
+      }
     }
   }
 }

@@ -2,12 +2,46 @@
 // - 창은 Vercel 에 올린 같은 Next 앱을 띄운다 (개발 중에는 localhost:3000).
 // - 창을 닫으면 숨기고 트레이에 남는다. 알림 큐를 보고 있어야 OS 알림을 띄울 수 있기 때문이다.
 // - 로그인할 때 자동 실행, 두 번 실행하면 기존 창을 앞으로.
+// - Google 연결은 기본 브라우저에서 한다 (opener). 끝나면 웹이 agenda://auth/callback?code=… 로 앱을 부르고,
+//   여기서 그 code 를 메인 창의 /auth/callback 으로 넘겨 앱 세션(PKCE 쿠키)으로 마무리한다 (deep-link).
 // - 업데이트: 설정 화면이 GitHub 최신 릴리스의 latest.json 을 보고 받아서 설치한 뒤 다시 시작한다 (updater + process).
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Manager, WindowEvent,
 };
+
+/// 앱이 띄우는 웹 앱 주소. shell/config.js · capabilities/remote.json 과 맞춘다
+const APP_ORIGINS: [&str; 2] = ["https://agenda-one-tau-42.vercel.app", "http://localhost:3000"];
+
+/// agenda://auth/callback?code=…&next=… 를 받아 메인 창을 웹 앱의 /auth/callback 으로 보낸다.
+/// code 는 앱 창에서 시작한 PKCE 흐름의 것이라 앱 쿠키(code_verifier)가 있어야만 바뀐다. 다른 값은 무시한다.
+fn handle_deep_link(app: &tauri::AppHandle, url: &tauri::Url) {
+    if url.scheme() != "agenda" || url.host_str() != Some("auth") || url.path() != "/callback" {
+        return;
+    }
+    let Some(code) = url.query_pairs().find(|(k, _)| k == "code").map(|(_, v)| v.into_owned()) else {
+        return;
+    };
+    let next = url
+        .query_pairs()
+        .find(|(k, _)| k == "next")
+        .map(|(_, v)| v.into_owned())
+        .filter(|n| n.starts_with('/') && !n.starts_with("//"))
+        .unwrap_or_else(|| "/settings".into());
+    let Some(window) = app.get_webview_window("main") else { return };
+    // 지금 띄운 주소가 알려진 웹 앱이면 그쪽, 아니면(오프라인 화면 등) 배포 주소로
+    let origin = window
+        .url()
+        .ok()
+        .map(|u| u.origin().ascii_serialization())
+        .filter(|o| APP_ORIGINS.contains(&o.as_str()))
+        .unwrap_or_else(|| APP_ORIGINS[0].to_string());
+    let Ok(mut target) = tauri::Url::parse(&format!("{origin}/auth/callback")) else { return };
+    target.query_pairs_mut().append_pair("code", &code).append_pair("next", &next);
+    let _ = window.navigate(target);
+    show_main(app);
+}
 
 fn show_main(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -29,6 +63,8 @@ pub fn run() {
                 tauri_plugin_autostart::MacosLauncher::LaunchAgent,
                 Some(vec!["--hidden"]),
             ))
+            .plugin(tauri_plugin_deep_link::init())
+            .plugin(tauri_plugin_opener::init())
             .plugin(tauri_plugin_updater::Builder::new().build())
             .plugin(tauri_plugin_process::init());
     }
@@ -59,6 +95,23 @@ pub fn run() {
                 if std::env::args().any(|a| a == "--hidden") {
                     if let Some(w) = app.get_webview_window("main") {
                         let _ = w.hide();
+                    }
+                }
+            }
+
+            #[cfg(desktop)]
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                let handle = app.handle().clone();
+                app.deep_link().on_open_url(move |event| {
+                    for url in event.urls() {
+                        handle_deep_link(&handle, &url);
+                    }
+                });
+                // 링크로 앱이 처음 켜졌을 때
+                if let Ok(Some(urls)) = app.deep_link().get_current() {
+                    for url in urls {
+                        handle_deep_link(app.handle(), &url);
                     }
                 }
             }

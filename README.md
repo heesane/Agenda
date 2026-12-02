@@ -98,6 +98,12 @@ pnpm tauri build   # 배포 주소를 띄우는 앱을 만든다
 창을 닫으면 트레이로 숨고, 로그인 시 자동으로 켜진다. 데스크톱은 웹 푸시 대신 알림 큐(Realtime)를 보고 OS 알림을 띄운다.
 코드 서명은 하지 않는다 — 첫 실행 때 Mac 은 "열지 않음" 창을 닫고 시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기"(macOS 15 부터 우클릭 → 열기는 안 먹는다), Windows 는 SmartScreen 에서 "실행".
 
+### Google 연결 (데스크톱)
+
+v0.0.4 부터 데스크톱 앱의 "연결하기"는 앱 창이 아니라 사용자 기본 브라우저에서 Google 로그인을 연다(저장된 Google 로그인을 그대로 쓰고, Google 이 웹뷰 로그인을 막는 문제도 피한다).
+흐름: 앱이 `skipBrowserRedirect` 로 인증 주소만 받아 브라우저로 연다 → Google → Supabase → 웹 `/auth/callback?desktop=1` 이 code 를 바꾸지 않고 `agenda://auth/callback?code=…` 로 앱을 부른다 → 앱(Rust, deep-link)이 메인 창을 `/auth/callback?code=…` 로 보내고, 앱 창의 PKCE 쿠키로 세션을 마무리한다.
+Supabase → Authentication → URL Configuration 의 Redirect URLs 에 `https://agenda-one-tau-42.vercel.app/**` 가 있어야 한다(쿼리에 `desktop=1` 이 붙는다).
+
 ### 앱 업데이트
 
 설정 화면 맨 아래(로그아웃 밑)에 앱 버전과 최신 버전이 보이고, 새 버전이 있을 때만 "업데이트" 버튼이 켜진다.

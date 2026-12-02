@@ -310,3 +310,15 @@ describe("데스크톱 앱 내려받기 (/downloads)", () => {
     expect(detectOs("", WIN)).toBe("windows");
   });
 });
+
+describe("데스크톱 앱 버전 비교", () => {
+  it("v0.0.4 부터 기본 브라우저 로그인", async () => {
+    const { isVersionAtLeast } = await import("@/lib/tauri/external");
+    const min = [0, 0, 4];
+    expect(isVersionAtLeast("0.0.3", min)).toBe(false);
+    expect(isVersionAtLeast("0.0.4", min)).toBe(true);
+    expect(isVersionAtLeast("0.0.10", min)).toBe(true);
+    expect(isVersionAtLeast("0.1.0", min)).toBe(true);
+    expect(isVersionAtLeast("1.0.0", min)).toBe(true);
+  });
+});
