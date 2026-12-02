@@ -11,10 +11,10 @@ export class FakeCalendarSource implements CalendarSource {
     const today = toDateKey(this.now());
     const at = (offset: number, time: string) => zonedToUtc(addDaysToKey(today, offset), time).toISOString();
     const all: ExternalEvent[] = [
-      { id: "fake-standup", title: "[구글] 스탠드업", startsAt: at(1, "09:30"), endsAt: at(1, "09:45"), allDay: false, notes: null },
-      { id: "fake-lunch", title: "[구글] 점심 약속", startsAt: at(2, "12:00"), endsAt: at(2, "13:00"), allDay: false, notes: "회사 앞" },
-      { id: "fake-birthday", title: "[구글] 엄마 생신", startsAt: at(4, "00:00"), endsAt: at(4, "23:59"), allDay: true, notes: null },
-      { id: "fake-review", title: "[구글] 분기 리뷰", startsAt: at(5, "15:00"), endsAt: at(5, "16:30"), allDay: false, notes: null },
+      { id: "fake-standup", title: "[구글] 스탠드업", startsAt: at(1, "09:30"), endsAt: at(1, "09:45"), allDay: false, notes: null, url: null },
+      { id: "fake-lunch", title: "[구글] 점심 약속", startsAt: at(2, "12:00"), endsAt: at(2, "13:00"), allDay: false, notes: "회사 앞", url: null },
+      { id: "fake-birthday", title: "[구글] 엄마 생신", startsAt: at(4, "00:00"), endsAt: at(4, "23:59"), allDay: true, notes: null, url: null },
+      { id: "fake-review", title: "[구글] 분기 리뷰", startsAt: at(5, "15:00"), endsAt: at(5, "16:30"), allDay: false, notes: null, url: null },
     ];
     return all.filter((e) => new Date(e.startsAt) < to && new Date(e.endsAt ?? e.startsAt) >= from);
   }

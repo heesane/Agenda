@@ -22,6 +22,7 @@ export function draftFromInput(input: CreateItemInput, source: ItemSource, now: 
     timezone: DEFAULT_TIMEZONE,
     source,
     external_id: null,
+    external_url: null,
     done_at: null,
   };
   const rule: HabitRuleDraft | null =

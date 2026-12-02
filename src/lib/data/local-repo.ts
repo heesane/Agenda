@@ -289,6 +289,7 @@ function seedDemo(s: LocalState, now: Date) {
     timezone: "Asia/Seoul",
     source: "manual",
     external_id: null,
+    external_url: null,
     done_at: null,
     created_at: now.toISOString(),
     ...partial,

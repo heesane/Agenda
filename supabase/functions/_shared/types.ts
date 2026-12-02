@@ -24,6 +24,8 @@ export interface Item {
   timezone: string;
   source: ItemSource;
   external_id: string | null;
+  /** gcal: Google Calendar 에서 그 일정을 여는 주소 (htmlLink) */
+  external_url: string | null;
   /** task 완료 시각. habit 은 checkins 로 체크한다 */
   done_at: string | null;
   created_at: string;

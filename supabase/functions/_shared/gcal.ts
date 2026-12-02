@@ -13,6 +13,8 @@ export interface ExternalEvent {
   endsAt: string | null;
   allDay: boolean;
   notes: string | null;
+  /** Google Calendar 웹에서 그 일정을 여는 주소. Google 주소가 아니면 null */
+  url: string | null;
 }
 
 export interface ImportResult {
@@ -32,6 +34,7 @@ const googleEvent = z.object({
   summary: z.string().optional(),
   description: z.string().optional(),
   location: z.string().optional(),
+  htmlLink: z.string().optional(),
   start: eventTime,
   end: eventTime.optional(),
 });
@@ -54,7 +57,24 @@ export function mapGoogleEvent(e: GoogleEvent): ExternalEvent | null {
       ? new Date(e.end.dateTime).toISOString()
       : null;
   const notes = [e.location, e.description].filter(Boolean).join("\n").slice(0, 2000) || null;
-  return { id: e.id, title: (e.summary ?? "(제목 없음)").slice(0, 200), startsAt, endsAt, allDay, notes };
+  return { id: e.id, title: (e.summary ?? "(제목 없음)").slice(0, 200), startsAt, endsAt, allDay, notes, url: safeGoogleUrl(e.htmlLink) };
+}
+
+/** 화면에 링크로 거는 값이라 Google Calendar 의 https 주소만 받는다 */
+export function safeGoogleUrl(raw: string | undefined): string | null {
+  if (!raw || raw.length > 2048) return null;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && (u.hostname === "www.google.com" || u.hostname === "calendar.google.com") ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** htmlLink 가 아직 없는 항목(예전 동기화분)에 쓰는 대신 주소: 그날의 Google Calendar 일 보기 */
+export function googleDayUrl(dateKey: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  return `https://calendar.google.com/calendar/r/day/${y}/${m}/${d}`;
 }
 
 export class GoogleAuthError extends Error {}
@@ -116,7 +136,8 @@ export function planImport(existing: Item[], events: ExternalEvent[], from: Date
       !sameInstant(item.starts_at, e.startsAt) ||
       !sameInstant(item.ends_at, e.endsAt) ||
       item.all_day !== e.allDay ||
-      (item.notes ?? null) !== e.notes
+      (item.notes ?? null) !== e.notes ||
+      (item.external_url ?? null) !== e.url
     ) {
       plan.toUpdate.push({ item, event: e });
     }
@@ -131,5 +152,5 @@ export function planImport(existing: Item[], events: ExternalEvent[], from: Date
 }
 
 export function itemFieldsFromEvent(e: ExternalEvent) {
-  return { kind: "event" as const, title: e.title, starts_at: e.startsAt, ends_at: e.endsAt, all_day: e.allDay, notes: e.notes, source: "gcal" as const, external_id: e.id };
+  return { kind: "event" as const, title: e.title, starts_at: e.startsAt, ends_at: e.endsAt, all_day: e.allDay, notes: e.notes, source: "gcal" as const, external_id: e.id, external_url: e.url };
 }

@@ -25,6 +25,7 @@ function item(partial: Partial<Item>): Item {
     timezone: "Asia/Seoul",
     source: "manual",
     external_id: null,
+    external_url: null,
     done_at: null,
     created_at: NOW.toISOString(),
     ...partial,

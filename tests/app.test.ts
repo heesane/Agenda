@@ -4,7 +4,7 @@ import type { Item } from "@shared/types.ts";
 import { applyToolCall } from "@/lib/chat/apply";
 import { LocalRepository } from "@/lib/data/local-repo";
 import { layoutDay, selectEvents, selectToday } from "@/lib/data/selectors";
-import { mapGoogleEvent, planImport } from "@shared/gcal.ts";
+import { googleDayUrl, mapGoogleEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "@/lib/gcal/fake";
 import { normalizeTime } from "@/components/common/time-field";
 import { convertKind } from "@/components/chat/proposal-card";
@@ -28,6 +28,7 @@ function event(id: string, start: string, end: string): Item {
     timezone: "Asia/Seoul",
     source: "manual",
     external_id: null,
+    external_url: null,
     done_at: null,
     created_at: NOW.toISOString(),
   };
@@ -138,12 +139,27 @@ describe("Google Calendar 매핑", () => {
     const e = mapGoogleEvent({ id: "g2", summary: "생일", start: { date: "2026-12-05" }, end: { date: "2026-12-06" } });
     expect(e).toMatchObject({ allDay: true, startsAt: at("2026-12-05", "00:00"), endsAt: at("2026-12-05", "23:59") });
   });
+  it("htmlLink 는 Google Calendar 의 https 주소만 받는다", () => {
+    const base = { id: "g4", summary: "회의", start: { dateTime: "2026-12-02T15:00:00+09:00" } };
+    expect(mapGoogleEvent({ ...base, htmlLink: "https://www.google.com/calendar/event?eid=abc" })?.url).toBe("https://www.google.com/calendar/event?eid=abc");
+    expect(mapGoogleEvent({ ...base, htmlLink: "javascript:alert(1)" })?.url).toBeNull();
+    expect(mapGoogleEvent({ ...base, htmlLink: "https://evil.example/calendar" })?.url).toBeNull();
+    expect(mapGoogleEvent(base)?.url).toBeNull();
+  });
+  it("주소가 아직 없으면 그날 보기로", () => {
+    expect(googleDayUrl("2026-12-04")).toBe("https://calendar.google.com/calendar/r/day/2026/12/4");
+  });
+  it("링크만 새로 생겨도 갱신 대상 (예전 동기화분 채우기)", () => {
+    const g = mapGoogleEvent({ id: "g1", summary: "회의", htmlLink: "https://www.google.com/calendar/event?eid=x", start: { dateTime: "2026-12-02T15:00:00+09:00" }, end: { dateTime: "2026-12-02T16:00:00+09:00" } })!;
+    const existing = { ...event("x", g.startsAt, g.endsAt!), source: "gcal" as const, external_id: "g1", title: "회의" };
+    expect(planImport([existing], [g], NOW, new Date("2026-12-31T00:00:00Z")).toUpdate).toHaveLength(1);
+  });
   it("취소된 일정은 버린다", () => {
     expect(mapGoogleEvent({ id: "g3", status: "cancelled", start: { dateTime: "2026-12-02T15:00:00+09:00" } })).toBeNull();
   });
   it("바뀐 일정만 갱신 대상", () => {
     const existing = { ...event("x", "2026-12-02T06:00:00.000Z", "2026-12-02T07:00:00.000Z"), source: "gcal" as const, external_id: "g1", title: "회의" };
-    const plan = planImport([existing], [{ id: "g1", title: "회의(변경)", startsAt: existing.starts_at!, endsAt: existing.ends_at, allDay: false, notes: null }], NOW, new Date("2026-12-31T00:00:00Z"));
+    const plan = planImport([existing], [{ id: "g1", title: "회의(변경)", startsAt: existing.starts_at!, endsAt: existing.ends_at, allDay: false, notes: null, url: null }], NOW, new Date("2026-12-31T00:00:00Z"));
     expect(plan.toUpdate).toHaveLength(1);
     expect(plan.toAdd).toHaveLength(0);
   });

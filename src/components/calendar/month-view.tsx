@@ -1,5 +1,5 @@
 "use client";
-// 월간 보기. 칸마다 일정 세 개까지, 나머지는 "+N". 날짜를 누르면 그 주로 간다.
+// 월간 보기. 칸마다 일정 세 개까지, 나머지는 "+N". 날짜를 누르면 그 주로 가고, 칸의 빈 곳을 두 번 누르면 그날 일정을 만든다.
 import { useMemo } from "react";
 import { addDaysToKey, dayRangeUtc, formatTime, parseDateKey, startOfWeekKey, toDateKey } from "@shared/time.ts";
 import type { Item } from "@shared/types.ts";
@@ -16,12 +16,14 @@ export function MonthView({
   snapshot,
   today,
   onOpen,
+  onCreate,
   onPickDay,
 }: {
   monthKey: string;
   snapshot: Snapshot;
   today: string;
   onOpen: (item: Item) => void;
+  onCreate: (dateKey: string) => void;
   onPickDay: (key: string) => void;
 }) {
   const { month } = parseDateKey(monthKey);
@@ -56,7 +58,16 @@ export function MonthView({
           const list = byDay.get(k) ?? [];
           const isToday = k === today;
           return (
-            <div key={k} className={cn("flex min-h-20 min-w-0 flex-col gap-0.5 border-r border-b p-1 last:border-r-0 [&:nth-child(7n)]:border-r-0", !inMonth && "bg-muted/30")}>
+            <div
+              key={k}
+              // 버튼(날짜·일정·+N) 위의 더블클릭은 그 버튼 몫이라 건너뛴다
+              onDoubleClick={(ev) => {
+                if ((ev.target as HTMLElement).closest("button")) return;
+                onCreate(k);
+              }}
+              title="두 번 눌러 일정 추가"
+              className={cn("flex min-h-20 cursor-default select-none min-w-0 flex-col gap-0.5 border-r border-b p-1 last:border-r-0 [&:nth-child(7n)]:border-r-0", !inMonth && "bg-muted/30")}
+            >
               <button
                 type="button"
                 onClick={() => onPickDay(k)}

@@ -1,9 +1,10 @@
 "use client";
 // 항목 직접 추가·수정. AI 없이도 모든 걸 할 수 있어야 하므로 세 종류를 한 폼에서 다룬다.
-import { Trash2, X } from "lucide-react";
+import { ExternalLink, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { isoWithOffset } from "@shared/chat-core.ts";
+import { googleDayUrl } from "@shared/gcal.ts";
 import { parseRRule } from "@shared/recurrence.ts";
 import { createItemInput, type CreateItemInput } from "@shared/schemas.ts";
 import { addDaysToKey, koWeekday, toDateKey, toTimeKey, zonedToUtc } from "@shared/time.ts";
@@ -204,11 +205,22 @@ function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
   const start = new Date(item.starts_at!);
   const day = `${toDateKey(start).replaceAll("-", ".")} (${koWeekday(toDateKey(start))})`;
   const when = item.all_day ? `${day} · 종일` : `${day} ${toTimeKey(start)}${item.ends_at ? ` – ${toTimeKey(new Date(item.ends_at))}` : ""}`;
+  // 예전에 가져와서 주소가 아직 없으면 그날의 Google Calendar 로 보낸다 (다음 동기화 때 채워진다)
+  const href = item.external_url ?? googleDayUrl(toDateKey(start));
   return (
     <div className="flex flex-col gap-5">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          <GoogleMark className="size-4" />
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Google Calendar 에서 열기"
+            title="Google Calendar 에서 열기"
+            className="-m-1.5 inline-flex shrink-0 rounded-md p-1.5 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <GoogleMark className="size-4" />
+          </a>
           <span className="min-w-0 break-words">{item.title}</span>
         </DialogTitle>
       </DialogHeader>
@@ -223,6 +235,15 @@ function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
             <dd className="whitespace-pre-wrap break-words">{item.notes}</dd>
           </div>
         )}
+        <div>
+          <dt className="text-xs text-muted-foreground">바로가기</dt>
+          <dd>
+            <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground">
+              Google Calendar 에서 열기
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          </dd>
+        </div>
       </dl>
       <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">Google Calendar 에서 가져온 일정이에요. 고치거나 지우려면 Google Calendar 에서 해 주세요. 5분 안에 여기도 바뀌어요.</p>
       <DialogFooter>

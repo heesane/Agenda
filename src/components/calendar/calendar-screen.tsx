@@ -85,6 +85,7 @@ export function CalendarScreen() {
           snapshot={snapshot}
           today={today}
           onOpen={(item) => setEditing({ item })}
+          onCreate={(dateKey) => setEditing({ item: null, seed: { kind: "event", dateKey, time: dateKey === today ? undefined : "09:00" } })}
           onPickDay={(key) => {
             setAnchor(key);
             setMode("week");
