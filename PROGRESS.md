@@ -3,7 +3,7 @@
 킥오프 문서(「개인 AI 할 일·캘린더 앱 킥오프」, 2026-12-01) 기준으로 어디까지 했는지 기록한다.
 작업할 때마다 이 파일을 갱신한다. `[x]` 완료 · `[~]` 일부 완료 · `[ ]` 아직.
 
-마지막 갱신: 2026-12-01 (저녁)
+마지막 갱신: 2026-12-02
 
 ## 0. 초기 설정
 
@@ -12,6 +12,8 @@
 - [x] 의존성: supabase-js, @supabase/ssr, TanStack Query, zod, date-fns(-tz), rrule, react-markdown, rehype-sanitize
 - [x] Pretendard 폰트 앱 내장 (next/font/local)
 - [x] Supabase CLI — 시스템 설치 없이 `npx -y supabase@3.4.0` 으로 씀 (2026-12-01)
+- [x] 두 번째 맥(집 맥북 말고)에서 로컬 환경 다시 만듦 (2026-12-02): Docker Desktop 대신 colima(`DOCKER_HOST=unix://$HOME/.colima/default/docker.sock`).
+  함수 시크릿은 `supabase/functions/.env`, 로컬 테스트 계정은 `.env.dev-account` (둘 다 gitignore)
 - [x] Docker Desktop 실행 후 `supabase start` (2026-12-01, studio·storage 등은 `-x` 로 뺌)
 - [x] 2026-12-01 Ted 승인 후 MVP 전체를 커밋 하나로 `heesane/Agenda` main 에 푸시
 
@@ -149,6 +151,10 @@
 
 ## 12. 다음에 할 것 (코드)
 
+- [x] 키 저장 실패 문구를 서버 코드(`bad_request`·`invalid_key`·`verify_failed`)대로 나눔 (2026-12-02, 만료 키를 "유효하지 않아요"로만 보여 줘서 헷갈렸음)
+- [x] CSP `connect-src` 에 `https://www.googleapis.com` 추가 (`NEXT_PUBLIC_GOOGLE_CALENDAR=1` 일 때만). 없으면 배포 환경에서 Google 읽기가 막힘
+- [ ] Google 연결 유지: 지금은 `provider_token`(1시간)만 써서 세션이 갱신되면 다시 연결해야 함 → `provider_refresh_token` 을 Vault 에 두고 Edge Function 이 Google 을 대신 부르게
+
 - [ ] 세션 쿠키 HttpOnly 로 바꾸기: 쿼리를 Route Handler 로 옮기고 Realtime 에는 짧은 토큰만
 - [ ] `/welcome` 랜딩 페이지 (hallmark 테마 골라서)
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
@@ -157,7 +163,12 @@
 
 - [x] GitHub public repo `Agenda` 만들기 — 2026-12-01 Ted 가 `heesane/Agenda`(public) 생성, 같은 날 MVP 전체를 `main` 에 커밋 하나로 푸시
   (올린 파일 점검: `.env*.local` 없음, 비밀값 없음. `db/check/rls-assert.sql` 의 `sk-ant-test-0000…` 은 가짜 키)
-- [ ] Supabase 클라우드 프로젝트 + VAPID 시크릿
+- [x] Supabase 클라우드 프로젝트 + VAPID 시크릿 — 2026-12-02 Ted 가 프로젝트 생성, `db/00`~`05`·Vault 두 값·Edge Functions 시크릿 5개 입력.
+  같은 날 함수 4개 배포. 인증 없이 부르면 네 함수 모두 401, 틀린 `x-cron-secret` 도 401.
+  CORS: 클라우드는 로컬 Kong 과 달리 `*` 를 덧붙이지 않음 — 남의 출처엔 허용 헤더 없음, `tauri://localhost` 는 그대로 돌려줌
+- [x] Vercel 배포 — 2026-12-02 `https://agenda-one-tau-42.vercel.app`. `ALLOWED_ORIGINS` 에 들어가 CORS 허용 확인, 로그인 안 하면 /login 으로 307.
+  Tauri `shell/config.js` 주소와 `capabilities/remote.json` 을 이 도메인으로 맞춤 (`*.vercel.app` 전체 허용 → 이 도메인만)
+- [ ] Ted 계정 만들기 → 배포 앱 로그인 → 설정에서 Claude 키
 - [ ] iPhone 홈 화면 PWA 테스트 푸시 (잠금 화면, 1시간·8시간 뒤, 집중 모드)
 - [ ] Windows 에서 `pnpm tauri dev`
 - [ ] anti-slop / hallmark 스킬 설치 (`npx antislop-ai`, `npx skills add nutlope/hallmark`)

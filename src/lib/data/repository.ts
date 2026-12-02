@@ -57,3 +57,19 @@ export class RepoError extends Error {
     super(message);
   }
 }
+
+/** save-key 함수가 돌려준 에러 코드를 화면 문구로 바꾼다. 코드를 모르면 상태 코드로 짐작한다 */
+export function keyError(status: number | undefined, code: string | undefined): RepoError {
+  switch (code) {
+    case "bad_request":
+      return new RepoError("키 형식이 달라요. sk-ant- 로 시작하는 키를 그대로 붙여 넣어 주세요", "bad_request");
+    case "invalid_key":
+      return new RepoError("키가 만료됐거나 지워졌어요. Anthropic Console 에서 새 키를 받아 주세요", "invalid_key");
+    case "verify_failed":
+      return new RepoError("지금은 키를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요", "verify_failed");
+    case "unauthorized":
+      return new RepoError("로그인이 풀렸어요. 다시 로그인해 주세요", "unauthorized");
+  }
+  if (status === 400) return new RepoError("키가 유효하지 않아요", "invalid_key");
+  return new RepoError("키를 저장하지 못했어요", "save_failed");
+}

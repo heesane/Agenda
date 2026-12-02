@@ -4,7 +4,7 @@
   "description": "원격(Vercel) 페이지가 알림 플러그인을 부를 수 있게 한다. 배포 도메인을 바꾸면 여기도 바꾼다.",
   "windows": ["main"],
   "remote": {
-    "urls": ["https://*.vercel.app", "http://localhost:3000"]
+    "urls": ["https://agenda-one-tau-42.vercel.app", "http://localhost:3000"]
   },
   "permissions": ["core:default", "notification:default"]
 }

@@ -166,3 +166,20 @@ describe("입력 도우미", () => {
     expect(convertKind(task, "event", NOW).starts_at).toBeDefined();
   });
 });
+
+describe("keyError", () => {
+  it("서버 에러 코드마다 다른 문구를 고른다", async () => {
+    const { keyError } = await import("@/lib/data/repository");
+    expect(keyError(400, "bad_request").code).toBe("bad_request");
+    expect(keyError(400, "invalid_key").message).toContain("만료");
+    expect(keyError(502, "verify_failed").code).toBe("verify_failed");
+    expect(keyError(401, "unauthorized").code).toBe("unauthorized");
+  });
+
+  it("코드를 모르면 상태 코드로 짐작한다", async () => {
+    const { keyError } = await import("@/lib/data/repository");
+    expect(keyError(400, undefined).code).toBe("invalid_key");
+    expect(keyError(500, undefined).code).toBe("save_failed");
+    expect(keyError(undefined, undefined).code).toBe("save_failed");
+  });
+});

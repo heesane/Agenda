@@ -7,7 +7,7 @@ import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import { itemFieldsFromEvent, planImport } from "../gcal/sync";
 import type { ExternalEvent, ImportResult } from "../gcal/types";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
-import { RepoError, type ChatResponse, type Repository, type Snapshot } from "./repository";
+import { RepoError, keyError, type ChatResponse, type Repository, type Snapshot } from "./repository";
 
 const CHECKIN_LOOKBACK_DAYS = 120;
 
@@ -158,8 +158,10 @@ export class SupabaseRepository implements Repository {
   async saveApiKey(key: string): Promise<{ last4: string }> {
     const { data, error } = await this.db.functions.invoke<{ last4: string }>("save-key", { body: { action: "save", key } });
     if (error || !data) {
-      const status = (error as { context?: Response } | null)?.context?.status;
-      throw new RepoError(status === 400 ? "키가 유효하지 않아요" : "키를 저장하지 못했어요", status === 400 ? "invalid_key" : "save_failed");
+      // FunctionsHttpError 는 context 에 원래 Response 를 담고 있다. 본문의 error.code 로 문구를 고른다
+      const res = (error as { context?: Response } | null)?.context;
+      const body = res ? ((await res.json().catch(() => null)) as { error?: { code?: string } } | null) : null;
+      throw keyError(res?.status, body?.error?.code);
     }
     return data;
   }
