@@ -1,8 +1,10 @@
 "use client";
 // 소개·내려받기 페이지 헤더 버튼. 둘 다 /today 로 가고(로그인 안 했으면 proxy 가 /login 으로), 문구만 바꾼다.
 // 서버 렌더와 첫 화면은 "로그인", 브라우저에 세션이 있으면 "들어가기"와 그 왼쪽에 "로그아웃".
+// 맨 왼쪽에는 앱 사이드바와 같은 테마 버튼(시스템 → 밝게 → 어둡게).
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 
@@ -27,6 +29,7 @@ export function AccountLink({ className }: { className: string }) {
   };
   return (
     <div className="flex items-center gap-1.5">
+      <ThemeToggle />
       {signedIn && (
         <button
           type="button"
