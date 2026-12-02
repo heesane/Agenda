@@ -33,7 +33,7 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* 히어로 */}
-        <section className={`${C} grid items-center gap-10 pt-8 pb-16 md:min-h-[min(720px,calc(100svh-64px))] md:grid-cols-[1fr_minmax(0,440px)] md:gap-14 md:pb-20`}>
+        <section className={`${C} grid items-center gap-10 pt-8 pb-16 lg:min-h-[min(720px,calc(100svh-64px))] lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-14 lg:pb-20`}>
           <div className="min-w-0">
             <h1 className="text-[clamp(34px,6.2vw,60px)] leading-[1.05] font-bold tracking-[-0.04em] text-[var(--ink-ink)]">
               일정을 말하듯 적으면

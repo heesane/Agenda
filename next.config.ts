@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // 개발 서버는 localhost 만 허용한다. 127.0.0.1 로 열면 HMR·JS 가 막혀 화면이 hydrate 되지 않는다 (개발 때만 쓰인다)
+  allowedDevOrigins: ["127.0.0.1"],
   turbopack: {
     rules: {
       "*.css": {
