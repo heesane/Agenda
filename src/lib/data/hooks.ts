@@ -14,7 +14,7 @@ export const qk = {
   settings: ["settings"] as const,
 };
 
-const EMPTY: Snapshot = { items: [], habitRules: [], checkins: [], reminders: [] };
+const EMPTY: Snapshot = { items: [], habitRules: [], checkins: [], reminders: [], userId: null, members: [], locks: [] };
 
 /**
  * 화면 시계 (현재 시각 선, 다음 일정 계산용). 시각은 기기 시계를 KST(Asia/Seoul)로 바꿔 쓴다 — 서버와 맞추지 않는다.
@@ -141,7 +141,10 @@ export function useUpdateItem() {
   const repo = useRepo();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: UpdateItemInput) => repo.updateItem(input),
+    mutationFn: (input: UpdateItemInput & { expectedVersion?: number }) => {
+      const { expectedVersion, ...rest } = input;
+      return repo.updateItem(rest, { expectedVersion });
+    },
     onSettled: () => qc.invalidateQueries({ queryKey: qk.snapshot }),
   });
 }

@@ -2,7 +2,7 @@
 import type { ChatTurnResult } from "@shared/chat-core.ts";
 import type { ImportResult } from "../gcal/types";
 import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
-import type { Checkin, HabitRule, Item, ItemSource, Message, Reminder, StoredToolCall, UserSettings } from "@shared/types.ts";
+import type { Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, TripMember, UserSettings } from "@shared/types.ts";
 
 export interface Snapshot {
   items: Item[];
@@ -11,6 +11,26 @@ export interface Snapshot {
   checkins: Checkin[];
   /** 어제 이후 알림 */
   reminders: Reminder[];
+  /** 로그인한 사람 (데모 모드는 "local") */
+  userId: string | null;
+  /** 내가 속한 공유 일정들의 멤버 (나 포함, 내보낸 사람 빼고) */
+  members: TripMember[];
+  /** 내가 볼 수 있는 공유 일정의 편집 잠금 (만료된 것도 섞여 올 수 있다) */
+  locks: ItemLock[];
+}
+
+/** 공유 일정 화면에서 지금 같이 보고 있는 사람 (Realtime Presence) */
+export interface TripPresence {
+  user_id: string;
+  name: string;
+  /** 고치는 중인 세부 일정 id */
+  editing_event_id: string | null;
+}
+
+export interface TripChannel {
+  /** 내가 고치는 세부 일정을 알린다 (null = 안 고침) */
+  setEditing(itemId: string | null): void;
+  close(): void;
 }
 
 export interface ChatResponse extends ChatTurnResult {
@@ -24,7 +44,8 @@ export interface Repository {
   readonly mode: RepoMode;
   loadSnapshot(): Promise<Snapshot>;
   createItem(input: CreateItemInput, source: ItemSource): Promise<Item>;
-  updateItem(input: UpdateItemInput): Promise<Item>;
+  /** expectedVersion 을 주면 그 버전일 때만 저장하고, 아니면 VersionConflictError (최신 내용 포함) */
+  updateItem(input: UpdateItemInput, opts?: { expectedVersion?: number }): Promise<Item>;
   deleteItem(id: string): Promise<void>;
   setTaskDone(id: string, done: boolean): Promise<void>;
   setCheckin(itemId: string, date: string, done: boolean): Promise<void>;
@@ -52,6 +73,21 @@ export interface Repository {
   /** Google 연결을 끊는다. 가져온 일정은 남는다 */
   disconnectGoogle(): Promise<void>;
 
+  // ── 공유 일정 (db/08). 메서드 이름의 Trip 은 DB 함수 이름(share_trip 등)을 따른다 ──
+  /** 공유 링크 코드. rotate 면 예전 링크를 무효로 하고 새로 만든다. 만든 사람만 */
+  shareTrip(tripId: string, rotate?: boolean): Promise<string>;
+  /** 링크로 참가. 잘못되거나 무효가 된 링크면 null */
+  joinTrip(code: string): Promise<string | null>;
+  setTripMember(tripId: string, userId: string, role: "editor" | "viewer" | "removed"): Promise<void>;
+  leaveTrip(tripId: string): Promise<void>;
+  /** 편집 잠금 얻기·연장. 돌려준 잠금의 user_id 가 내가 아니면 다른 사람이 잡고 있는 것 */
+  acquireLock(itemId: string): Promise<ItemLock>;
+  releaseLock(itemId: string): Promise<void>;
+  /** 공유 일정 화면 Presence 채널. onPresence 는 나를 뺀 사람들로 불린다 */
+  openTripChannel(tripId: string, me: { userId: string; name: string }, onPresence: (people: TripPresence[]) => void): TripChannel;
+  /** 공유 일정 안에서 AI 에게 세부 일정을 부탁한다. 대화 기록에 남기지 않고 카드만 돌려준다 */
+  sendTripChat(tripId: string, message: string): Promise<ChatTurnResult>;
+
   /** 다른 기기·탭의 변경을 받는다. 해제 함수를 돌려준다 */
   subscribe(onChange: (table: string) => void): () => void;
 }
@@ -62,6 +98,13 @@ export class RepoError extends Error {
     readonly code: string = "unknown",
   ) {
     super(message);
+  }
+}
+
+/** 저장하려는데 그사이 다른 사람이 먼저 고쳤다. latest 는 지금 DB 에 있는 내용 (지워졌으면 null) */
+export class VersionConflictError extends RepoError {
+  constructor(readonly latest: Item | null) {
+    super(latest ? "다른 사람이 먼저 고쳤어요" : "다른 사람이 이 일정을 지웠어요", "version_conflict");
   }
 }
 

@@ -7,20 +7,23 @@ import { isoWithOffset } from "@shared/chat-core.ts";
 import { googleDayUrl } from "@shared/gcal.ts";
 import { parseRRule } from "@shared/recurrence.ts";
 import { createItemInput, type CreateItemInput } from "@shared/schemas.ts";
-import { addDaysToKey, koWeekday, toDateKey, toTimeKey, zonedToUtc } from "@shared/time.ts";
+import { addDaysToKey, formatKoDate, koWeekday, toDateKey, toTimeKey, zonedToUtc } from "@shared/time.ts";
 import type { HabitRule, Item, ItemKind } from "@shared/types.ts";
 import { DateField } from "@/components/common/date-field";
 import { GoogleMark } from "@/components/common/google-mark";
 import { KIND_OPTIONS } from "@/components/common/kind";
 import { Segmented } from "@/components/common/segmented";
 import { TimeField } from "@/components/common/time-field";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { useCreateItem, useDeleteItem, useUpdateItem } from "@/lib/data/hooks";
+import Link from "next/link";
+import { SharedMark } from "@/components/common/shared-mark";
+import { useCreateItem, useDeleteItem, useSnapshot, useUpdateItem } from "@/lib/data/hooks";
+import { VersionConflictError } from "@/lib/data/repository";
 import { isTauri } from "@/lib/tauri/env";
 import { openInSystemBrowser } from "@/lib/tauri/external";
 import { cn } from "@/lib/utils";
@@ -34,6 +37,17 @@ export interface EditorSeed {
   endTime?: string;
   /** 채팅 제안 카드에서 "고치기"를 누르면 제안 내용으로 폼을 채운다 */
   input?: CreateItemInput;
+  /** 공유 일정 안에 세부 일정으로 만든다 (공유 일정 화면에서) */
+  parentId?: string;
+}
+
+/** 공유 일정 화면에서 세부 일정을 고칠 때: 잠금을 쥔 채로 열고, 연 버전과 같을 때만 저장한다 */
+export interface TripEditContext {
+  /** 공유 일정 기간 (세부 일정 날짜는 이 안이어야 한다) */
+  startKey: string;
+  endKey: string;
+  /** 저장·지우기를 막을 때 그 이유 (viewer 등) */
+  readOnlyReason?: string;
 }
 
 type RepeatPreset = "daily" | "weekdays" | "custom";
@@ -54,6 +68,8 @@ interface FormState {
   start: string;
   end: string;
   allDay: boolean;
+  /** 종일 일정의 끝 날짜 (여러 날 일정). 하루짜리면 date 와 같다 */
+  endDate: string;
   remind: (typeof REMIND_OPTIONS)[number]["value"];
   hasDue: boolean;
   dueTime: string;
@@ -73,6 +89,7 @@ function initialState(item: Item | null, rule: HabitRule | null, seed: EditorSee
     start: seed?.time ?? nextHour,
     end: seed?.endTime ?? addHour(seed?.time ?? nextHour),
     allDay: false,
+    endDate: seed?.dateKey ?? today,
     remind: "10",
     hasDue: Boolean(seed?.dateKey),
     dueTime: "",
@@ -89,6 +106,7 @@ function initialState(item: Item | null, rule: HabitRule | null, seed: EditorSee
     s.start = toTimeKey(start);
     s.end = item.ends_at ? toTimeKey(new Date(item.ends_at)) : addHour(s.start);
     s.allDay = item.all_day;
+    s.endDate = item.all_day && item.ends_at ? toDateKey(new Date(item.ends_at)) : s.date;
   }
   if (item.kind === "task") {
     s.hasDue = Boolean(item.due_at);
@@ -121,6 +139,7 @@ function fromInput(base: FormState, input: CreateItemInput): FormState {
     s.start = toTimeKey(start);
     s.end = input.ends_at ? toTimeKey(new Date(input.ends_at)) : addHour(s.start);
     s.allDay = Boolean(input.all_day);
+    s.endDate = input.all_day && input.ends_at ? toDateKey(new Date(input.ends_at)) : s.date;
     if (input.remind_before_min !== undefined) {
       const m = String(input.remind_before_min);
       if (REMIND_OPTIONS.some((o) => o.value === m)) s.remind = m as FormState["remind"];
@@ -151,16 +170,18 @@ function addHour(t: string): string {
   return `${String(Math.min(23, h + 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-function toInput(s: FormState): CreateItemInput | { error: string } {
+function toInput(s: FormState, parentId?: string): CreateItemInput | { error: string } {
   const title = s.title.trim();
   const notes = s.notes.trim() || undefined;
   const at = (date: string, time: string) => isoWithOffset(zonedToUtc(date, time));
   let raw: Record<string, unknown>;
   if (s.kind === "event") {
     const endDate = s.end <= s.start && !s.allDay ? addDaysToKey(s.date, 1) : s.date;
+    if (s.allDay && s.endDate < s.date) return { error: "끝 날짜가 시작 날짜보다 빨라요" };
     raw = s.allDay
-      ? { kind: "event", title, notes, all_day: true, starts_at: at(s.date, "00:00"), ends_at: at(s.date, "23:59") }
+      ? { kind: "event", title, notes, all_day: true, starts_at: at(s.date, "00:00"), ends_at: at(s.endDate, "23:59") }
       : { kind: "event", title, notes, all_day: false, starts_at: at(s.date, s.start), ends_at: at(endDate, s.end), remind_before_min: Number(s.remind) };
+    if (parentId) raw.parent_id = parentId;
   } else if (s.kind === "task") {
     raw = { kind: "task", title, notes, ...(s.hasDue ? { due_at: at(s.date, s.dueTime || "23:59") } : {}) };
   } else {
@@ -180,6 +201,7 @@ export function ItemEditorDialog({
   rule = null,
   seed,
   onSaved,
+  trip,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -188,7 +210,12 @@ export function ItemEditorDialog({
   seed?: EditorSeed;
   /** 저장이 끝난 뒤 (채팅 제안 카드를 "확정됨"으로 바꿀 때 쓴다) */
   onSaved?: () => void;
+  /** 공유 일정 화면에서 세부 일정을 열 때 */
+  trip?: TripEditContext;
 }) {
+  const { snapshot } = useSnapshot();
+  // 공유 일정의 세부 일정, 남이 만든 공유 일정은 공유 일정 화면에서 고친다 (잠금·버전 확인이 거기 있다)
+  const tripId = item && !trip && item.source !== "gcal" ? (item.parent_id ?? (snapshot.userId && item.user_id !== snapshot.userId ? item.id : null)) : null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
@@ -196,12 +223,51 @@ export function ItemEditorDialog({
         {open &&
           (item?.source === "gcal" ? (
             <GoogleEventView item={item} onDone={() => onOpenChange(false)} />
+          ) : item && tripId ? (
+            <TripLinkView item={item} tripId={tripId} onDone={() => onOpenChange(false)} />
           ) : (
-            <EditorForm key={item?.id ?? "new"} item={item} rule={rule} seed={seed} onSaved={onSaved} onDone={() => onOpenChange(false)} />
+            <EditorForm key={`${item?.id ?? "new"}-${item?.version ?? 0}`} item={item} rule={rule} seed={seed} trip={trip} onSaved={onSaved} onDone={() => onOpenChange(false)} />
           ))}
       </DialogContent>
     </Dialog>
   );
+}
+
+/** 공유 일정 항목을 달력에서 눌렀을 때: 공유 일정 화면으로 안내 */
+function TripLinkView({ item, tripId, onDone }: { item: Item; tripId: string; onDone: () => void }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <SharedMark className="size-4 text-event" />
+          <span className="min-w-0 break-words">{item.title}</span>
+        </DialogTitle>
+      </DialogHeader>
+      <p className="text-sm text-muted-foreground tabular">{whenLabel(item)}</p>
+      <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">공유 일정이에요. 공유 일정 화면에서 멤버와 같이 보고 고칠 수 있어요.</p>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onDone}>
+          닫기
+        </Button>
+        <Link href={`/shared/${tripId}${item.parent_id ? `?item=${item.id}` : ""}`} onClick={onDone} className={buttonVariants()}>
+          공유 일정 열기
+        </Link>
+      </DialogFooter>
+    </div>
+  );
+}
+
+/** "1월 5일 (화) – 1월 10일 (일) · 종일", "1월 6일 (수) 19:00 – 20:30" */
+export function whenLabel(item: Item): string {
+  if (!item.starts_at) return "";
+  const start = new Date(item.starts_at);
+  const day = (k: string) => `${formatKoDate(k)}`;
+  const first = toDateKey(start);
+  if (item.all_day) {
+    const last = item.ends_at ? toDateKey(new Date(item.ends_at)) : first;
+    return last > first ? `${day(first)} – ${day(last)} · 종일` : `${day(first)} · 종일`;
+  }
+  return `${day(first)} ${toTimeKey(start)}${item.ends_at ? ` – ${toTimeKey(new Date(item.ends_at))}` : ""}`;
 }
 
 /** Google 에서 가져온 일정은 보기만. 고쳐도 다음 동기화(5분) 때 Google 값으로 돌아가므로 폼을 열지 않는다 */
@@ -266,9 +332,29 @@ function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
   );
 }
 
-function EditorForm({ item, rule, seed, onDone, onSaved }: { item: Item | null; rule: HabitRule | null; seed?: EditorSeed; onDone: () => void; onSaved?: () => void }) {
-  const [s, setS] = useState(() => initialState(item, rule, seed, new Date()));
+function EditorForm({
+  item: openedItem,
+  rule,
+  seed,
+  trip,
+  onDone,
+  onSaved,
+}: {
+  item: Item | null;
+  rule: HabitRule | null;
+  seed?: EditorSeed;
+  trip?: TripEditContext;
+  onDone: () => void;
+  onSaved?: () => void;
+}) {
+  // 버전 충돌 뒤 "최신 내용으로 다시 고치기"를 누르면 이 값이 최신 항목으로 바뀐다
+  const [item, setItem] = useState(openedItem);
+  const [s, setS] = useState(() => initialState(openedItem, rule, seed, new Date()));
   const [error, setError] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<{ latest: Item | null } | null>(null);
+  const parentId = item?.parent_id ?? seed?.parentId ?? seed?.input?.parent_id;
+  const inTrip = Boolean(parentId || trip);
+  const readOnly = trip?.readOnlyReason;
   const create = useCreateItem();
   const update = useUpdateItem();
   const remove = useDeleteItem();
@@ -277,13 +363,24 @@ function EditorForm({ item, rule, seed, onDone, onSaved }: { item: Item | null; 
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const input = toInput(s);
+    if (readOnly) return setError(readOnly);
+    const input = toInput(s, item ? undefined : parentId);
     if ("error" in input) return setError(input.error);
+    if (trip && s.kind === "event" && (s.date < trip.startKey || s.date > trip.endKey)) return setError("공유 일정 기간 안의 날짜로 골라 주세요");
     setError(null);
     try {
       if (item) {
-        const { remind_before_min: _r, ...rest } = input;
-        await update.mutateAsync({ id: item.id, ...rest, notes: rest.notes ?? null, starts_at: rest.starts_at ?? null, ends_at: rest.ends_at ?? null, due_at: rest.due_at ?? null });
+        const { remind_before_min: _r, parent_id: _p, needs_check: _n, ...rest } = input;
+        // 공유 일정의 세부 일정은 연 버전과 같을 때만 저장한다 (다른 사람이 먼저 고쳤으면 VersionConflictError)
+        await update.mutateAsync({
+          id: item.id,
+          ...rest,
+          notes: rest.notes ?? null,
+          starts_at: rest.starts_at ?? null,
+          ends_at: rest.ends_at ?? null,
+          due_at: rest.due_at ?? null,
+          expectedVersion: inTrip ? item.version : undefined,
+        });
         toast.success("고쳤어요");
       } else {
         await create.mutateAsync({ input, source: seed?.input ? "chat" : "manual" });
@@ -292,6 +389,7 @@ function EditorForm({ item, rule, seed, onDone, onSaved }: { item: Item | null; 
       onSaved?.();
       onDone();
     } catch (err) {
+      if (err instanceof VersionConflictError) return setConflict({ latest: err.latest });
       setError(err instanceof Error ? err.message : "저장하지 못했어요");
     }
   };
@@ -302,7 +400,36 @@ function EditorForm({ item, rule, seed, onDone, onSaved }: { item: Item | null; 
         <DialogTitle>{item ? "항목 고치기" : "새 항목"}</DialogTitle>
       </DialogHeader>
 
-      <Segmented label="종류" value={s.kind} options={KIND_OPTIONS} onChange={(v) => set("kind", v)} className="self-start" />
+      {conflict && (
+        <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-sm">
+          <p className="font-medium text-destructive">{conflict.latest ? "다른 사람이 먼저 고쳤어요" : "다른 사람이 이 일정을 지웠어요"}</p>
+          {conflict.latest ? (
+            <>
+              <p className="text-muted-foreground">
+                지금 저장된 내용: <span className="font-medium text-foreground">{conflict.latest.title}</span> · <span className="tabular">{whenLabel(conflict.latest)}</span>
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="self-start"
+                onClick={() => {
+                  const latest = conflict.latest!;
+                  setItem(latest);
+                  setS(initialState(latest, rule, seed, new Date()));
+                  setConflict(null);
+                }}
+              >
+                최신 내용으로 다시 고치기
+              </Button>
+            </>
+          ) : (
+            <p className="text-muted-foreground">저장하지 않았어요.</p>
+          )}
+        </div>
+      )}
+
+      {!inTrip && <Segmented label="종류" value={s.kind} options={KIND_OPTIONS} onChange={(v) => set("kind", v)} className="self-start" />}
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="item-title">제목</Label>
@@ -311,14 +438,34 @@ function EditorForm({ item, rule, seed, onDone, onSaved }: { item: Item | null; 
 
       {s.kind === "event" && (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="item-date">날짜</Label>
-            <DateField id="item-date" value={s.date} onChange={(v) => set("date", v)} />
-          </div>
-          <label className="flex items-center justify-between text-sm">
-            종일
-            <Switch checked={s.allDay} onCheckedChange={(v) => set("allDay", v)} />
-          </label>
+          {s.allDay ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="item-date">시작 날짜</Label>
+                <DateField id="item-date" value={s.date} onChange={(v) => setS((p) => ({ ...p, date: v, endDate: p.endDate < v ? v : p.endDate }))} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="item-end-date">끝 날짜</Label>
+                <DateField id="item-end-date" value={s.endDate} onChange={(v) => set("endDate", v)} />
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="item-date">날짜</Label>
+              <DateField id="item-date" value={s.date} onChange={(v) => set("date", v)} />
+            </div>
+          )}
+          {!inTrip && (
+            <label className="flex items-center justify-between text-sm">
+              종일
+              <Switch checked={s.allDay} onCheckedChange={(v) => setS((p) => ({ ...p, allDay: v, endDate: p.endDate < p.date ? p.date : p.endDate }))} />
+            </label>
+          )}
+          {item && item.all_day && !inTrip && item.source !== "gcal" && (
+            <Link href={`/shared/${item.id}`} className="self-start text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">
+              세부 일정을 넣고 친구와 공유해요
+            </Link>
+          )}
           {!s.allDay && (
             <>
               <div className="grid grid-cols-2 gap-3">
@@ -421,18 +568,23 @@ function EditorForm({ item, rule, seed, onDone, onSaved }: { item: Item | null; 
         <Textarea id="item-notes" rows={2} maxLength={2000} value={s.notes} onChange={(e) => set("notes", e.target.value)} placeholder="챙길 것, 장소 등" />
       </div>
 
+      {readOnly && <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">{readOnly}</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       <DialogFooter className="flex-row items-center sm:justify-between">
-        {item ? (
+        {item && !readOnly ? (
           <Button
             type="button"
             variant="ghost"
             className="text-destructive hover:text-destructive"
             onClick={async () => {
-              await remove.mutateAsync(item.id);
-              toast(`${item.title} 지웠어요`);
-              onDone();
+              try {
+                await remove.mutateAsync(item.id);
+                toast(`${item.title} 지웠어요`);
+                onDone();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "지우지 못했어요");
+              }
             }}
           >
             <Trash2 /> 지우기
@@ -440,7 +592,7 @@ function EditorForm({ item, rule, seed, onDone, onSaved }: { item: Item | null; 
         ) : (
           <span />
         )}
-        <Button type="submit" disabled={busy || !s.title.trim()}>
+        <Button type="submit" disabled={busy || !s.title.trim() || Boolean(readOnly) || Boolean(conflict)}>
           {item ? "저장" : "추가"}
         </Button>
       </DialogFooter>

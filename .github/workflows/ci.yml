@@ -57,8 +57,9 @@ jobs:
         run: |
           P="psql -h localhost -U postgres -v ON_ERROR_STOP=1 -q"
           $P -f db/check/supabase-stubs.sql
-          for pass in 1 2; do for f in db/0[1-4]-*.sql; do $P -f "$f"; done; done
+          for pass in 1 2; do for f in db/0[1-47-9]-*.sql; do $P -f "$f"; done; done
           $P -f db/check/rls-assert.sql
+          $P -f db/check/trip-rls-assert.sql
 
   desktop:
     strategy:

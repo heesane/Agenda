@@ -24,6 +24,8 @@ export function draftFromInput(input: CreateItemInput, source: ItemSource, now: 
     external_id: null,
     external_url: null,
     done_at: null,
+    parent_id: input.kind === "event" ? (input.parent_id ?? null) : null,
+    version: 1,
   };
   const rule: HabitRuleDraft | null =
     input.kind === "habit"

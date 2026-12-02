@@ -29,7 +29,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground">지금은 Ted 계정 하나만 열려 있어요.</p>
+        <p className="text-center text-xs text-muted-foreground">초대받은 계정으로 로그인해요.</p>
       </section>
     </main>
   );

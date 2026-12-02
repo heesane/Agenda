@@ -22,6 +22,8 @@ const event: Item = {
   external_url: null,
   done_at: null,
   created_at: now.toISOString(),
+  parent_id: null,
+  version: 1,
 };
 
 const meta = {

@@ -31,6 +31,9 @@ export function LoginForm() {
   const next = params.get("next");
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/today";
 
+  // 공유 링크(/s/코드)로 왔으면: 가입을 따로 받지 않으니 초대받은 계정으로 로그인하라고만 알려 준다
+  const fromShare = safeNext.startsWith("/s/");
+
   return (
     <form
       className="flex flex-col gap-4"
@@ -45,6 +48,11 @@ export function LoginForm() {
         router.refresh();
       }}
     >
+      {fromShare && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+          공유 일정에 들어가려면 초대받은 계정으로 로그인해 주세요. 계정이 없으면 링크를 보낸 사람에게 초대를 부탁해 주세요.
+        </p>
+      )}
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">이메일</Label>
         <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

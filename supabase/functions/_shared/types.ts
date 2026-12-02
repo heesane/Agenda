@@ -29,6 +29,31 @@ export interface Item {
   /** task 완료 시각. habit 은 checkins 로 체크한다 */
   done_at: string | null;
   created_at: string;
+  /** 공유 여행의 세부 일정이면 그 여행(종일 일정) id */
+  parent_id: string | null;
+  /** 고칠 때마다 1씩 오른다. 저장할 때 연 버전과 같아야 저장된다 (db/08) */
+  version: number;
+}
+
+export const TRIP_ROLES = ["owner", "editor", "viewer"] as const;
+export type TripRole = (typeof TRIP_ROLES)[number];
+
+/** 공유 여행 멤버 (event_members) */
+export interface TripMember {
+  event_id: string;
+  user_id: string;
+  role: TripRole;
+  display_name: string;
+  joined_at: string;
+  removed_at: string | null;
+}
+
+/** 세부 일정 편집 잠금 (event_locks). expires_at 이 지나면 없는 것과 같다 */
+export interface ItemLock {
+  event_id: string;
+  user_id: string;
+  display_name: string;
+  expires_at: string;
 }
 
 export interface HabitRule {

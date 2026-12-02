@@ -2,11 +2,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
 import { addDaysToKey, toDateKey } from "@shared/time.ts";
-import type { Checkin, HabitRule, Item, ItemSource, Message, Reminder, StoredToolCall, UserSettings } from "@shared/types.ts";
+import type { ChatTurnResult } from "@shared/chat-core.ts";
+import type { Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, TripMember, UserSettings } from "@shared/types.ts";
 import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import type { ImportResult } from "../gcal/types";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
-import { RepoError, keyError, type ChatResponse, type Repository, type Snapshot } from "./repository";
+import { RepoError, VersionConflictError, keyError, type ChatResponse, type Repository, type Snapshot, type TripChannel, type TripPresence } from "./repository";
 
 const CHECKIN_LOOKBACK_DAYS = 120;
 
@@ -33,22 +34,32 @@ export class SupabaseRepository implements Repository {
     const today = toDateKey(new Date());
     const sinceCheckin = addDaysToKey(today, -CHECKIN_LOOKBACK_DAYS);
     const sinceReminder = new Date(Date.now() - 86400_000).toISOString();
-    const [items, rules, checkins, reminders] = await Promise.all([
+    // items 는 RLS 로 내 것 + 내가 멤버인 공유 일정(부모·세부 일정)만 온다. 습관·체크·알림은 내 것만
+    const [items, rules, checkins, reminders, members, locks, me] = await Promise.all([
       this.db.from("items").select("*").order("created_at"),
       this.db.from("habit_rules").select("*"),
       this.db.from("checkins").select("*").gte("date", sinceCheckin),
       this.db.from("reminders").select("*").gte("fire_at", sinceReminder).order("fire_at"),
+      this.db.from("event_members").select("*").is("removed_at", null),
+      this.db.from("event_locks").select("*").gt("expires_at", new Date().toISOString()),
+      this.db.auth.getUser(),
     ]);
     return {
       items: must(items, "항목 불러오기") as Item[],
       habitRules: (must(rules, "습관 규칙 불러오기") as HabitRule[]).map(normalizeRule),
       checkins: must(checkins, "체크 불러오기") as Checkin[],
       reminders: must(reminders, "알림 불러오기") as Reminder[],
+      // 08 을 아직 안 돌린 DB 면 공유 테이블이 없다. 앱은 공유 없이 그대로 돈다
+      members: (members.error ? [] : members.data) as TripMember[],
+      locks: (locks.error ? [] : locks.data) as ItemLock[],
+      userId: me.data.user?.id ?? null,
     };
   }
 
   private async replaceFixedReminders(item: Item, rule: HabitRule | null, remindBeforeMin?: number) {
     const userId = item.user_id;
+    // 남이 만든 공유 일정의 세부 일정을 고친 경우: 알림은 만든 사람 것이라 손대지 않는다 (DB 트리거가 옛 알림을 지운다)
+    if (userId !== (await this.userId())) return;
     await this.db.from("reminders").delete().eq("item_id", item.id).eq("kind", "fixed").eq("status", "pending");
     const rows = remindersFor(item, rule, new Date(), remindBeforeMin).map((r) => ({ ...r, user_id: userId }));
     if (rows.length) must(await this.db.from("reminders").upsert(rows, { onConflict: "item_id,fire_at,kind", ignoreDuplicates: true }), "알림 만들기");
@@ -71,13 +82,27 @@ export class SupabaseRepository implements Repository {
     return item;
   }
 
-  async updateItem(input: UpdateItemInput): Promise<Item> {
-    const current = must(await this.db.from("items").select("*").eq("id", input.id).single(), "항목 찾기") as Item;
+  async updateItem(input: UpdateItemInput, opts?: { expectedVersion?: number }): Promise<Item> {
+    const res = await this.db.from("items").select("*").eq("id", input.id).maybeSingle();
+    const current = must(res, "항목 찾기") as Item | null;
+    const expected = opts?.expectedVersion;
+    if (!current) throw expected !== undefined ? new VersionConflictError(null) : new RepoError("항목을 찾지 못했어요", "not_found");
+    if (expected !== undefined && current.version !== expected) throw new VersionConflictError(current);
     const ruleRes = await this.db.from("habit_rules").select("*").eq("item_id", input.id).maybeSingle();
     const oldRule = ruleRes.data ? normalizeRule(ruleRes.data as HabitRule) : null;
     const { item, rule } = applyUpdate(current, oldRule, input, new Date());
-    const { id, user_id: _u, created_at: _c, ...patch } = item;
-    const saved = must(await this.db.from("items").update(patch).eq("id", id).select("*").single(), "항목 고치기") as Item;
+    // version 은 트리거가 올린다. 작성자·만든 시각은 보내지 않는다
+    const { id, user_id: _u, created_at: _c, version: _v, ...patch } = item;
+    let query = this.db.from("items").update(patch).eq("id", id);
+    // 버전 확인: 읽은 뒤 그사이 누가 고쳤으면 0줄이 바뀐다 → 최신 내용과 함께 알린다
+    if (expected !== undefined) query = query.eq("version", expected);
+    const updated = await query.select("*").maybeSingle();
+    if (!updated.error && !updated.data) {
+      const latest = await this.db.from("items").select("*").eq("id", id).maybeSingle();
+      if (expected !== undefined) throw new VersionConflictError((latest.data as Item | null) ?? null);
+      throw new RepoError("고칠 권한이 없어요", "forbidden");
+    }
+    const saved = must(updated, "항목 고치기") as Item;
     if (rule) must(await this.db.from("habit_rules").upsert(rule, { onConflict: "item_id" }), "습관 규칙 고치기");
     else if (oldRule) await this.db.from("habit_rules").delete().eq("item_id", id);
     await this.replaceFixedReminders(saved, rule);
@@ -200,9 +225,99 @@ export class SupabaseRepository implements Repository {
     if (error) throw new RepoError("Google 연결을 끊지 못했어요", "disconnect_failed");
   }
 
+  // ── 공유 일정 ──
+  private rpcError(err: { message: string; code?: string }, fallback: string): RepoError {
+    const map: Record<string, string> = {
+      not_owner: "만든 사람만 할 수 있어요",
+      not_shareable: "여러 날 종일 일정만 공유할 수 있어요",
+      not_editor: "고칠 권한이 없어요",
+      too_many_attempts: "잘못된 링크를 여러 번 열었어요. 10분 뒤에 다시 해 주세요",
+      removed: "이 공유 일정에서 내보내졌어요. 만든 사람에게 물어봐 주세요",
+      unauthorized: "로그인이 필요해요",
+    };
+    const key = Object.keys(map).find((k) => err.message.includes(k));
+    return new RepoError(key ? map[key] : fallback, key ?? err.code ?? "rpc_error");
+  }
+
+  async shareTrip(tripId: string, rotate = false): Promise<string> {
+    const { data, error } = await this.db.rpc("share_trip", { trip: tripId, rotate });
+    if (error) throw this.rpcError(error, "공유 링크를 만들지 못했어요");
+    return data as string;
+  }
+
+  async joinTrip(code: string): Promise<string | null> {
+    const { data, error } = await this.db.rpc("join_trip", { share_code: code });
+    if (error) throw this.rpcError(error, "공유 일정에 참가하지 못했어요");
+    return (data as string | null) ?? null;
+  }
+
+  async setTripMember(tripId: string, userId: string, role: "editor" | "viewer" | "removed"): Promise<void> {
+    const { error } = await this.db.rpc("set_trip_member", { trip: tripId, member: userId, new_role: role });
+    if (error) throw this.rpcError(error, "멤버를 바꾸지 못했어요");
+  }
+
+  async leaveTrip(tripId: string): Promise<void> {
+    const { error } = await this.db.rpc("leave_trip", { trip: tripId });
+    if (error) throw this.rpcError(error, "공유 일정에서 나가지 못했어요");
+  }
+
+  async acquireLock(itemId: string): Promise<ItemLock> {
+    const { data, error } = await this.db.rpc("acquire_item_lock", { target: itemId, ttl_seconds: 30 });
+    if (error) throw this.rpcError(error, "편집을 시작하지 못했어요");
+    const row = (data as Omit<ItemLock, "event_id">[] | null)?.[0];
+    if (!row) throw new RepoError("편집을 시작하지 못했어요", "lock_failed");
+    return { event_id: itemId, ...row };
+  }
+
+  async releaseLock(itemId: string): Promise<void> {
+    await this.db.rpc("release_item_lock", { target: itemId });
+  }
+
+  openTripChannel(tripId: string, me: { userId: string; name: string }, onPresence: (people: TripPresence[]) => void): TripChannel {
+    const channel = this.db.channel(`trip:${tripId}`, { config: { presence: { key: me.userId } } });
+    let editing: string | null = null;
+    let joined = false;
+    const track = () => {
+      if (joined) void channel.track({ user_id: me.userId, name: me.name, editing_event_id: editing } satisfies TripPresence);
+    };
+    channel.on("presence", { event: "sync" }, () => {
+      const state = channel.presenceState<TripPresence>();
+      const people = new Map<string, TripPresence>();
+      for (const list of Object.values(state)) {
+        for (const p of list) if (p.user_id !== me.userId) people.set(p.user_id, { user_id: p.user_id, name: p.name, editing_event_id: p.editing_event_id });
+      }
+      onPresence([...people.values()]);
+    });
+    channel.subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        joined = true;
+        track();
+      }
+    });
+    return {
+      setEditing: (itemId) => {
+        editing = itemId;
+        track();
+      },
+      close: () => {
+        void this.db.removeChannel(channel);
+      },
+    };
+  }
+
+  async sendTripChat(tripId: string, message: string): Promise<ChatTurnResult> {
+    const { data, error } = await this.db.functions.invoke<ChatTurnResult>("chat", { body: { message, trip_id: tripId } });
+    if (error || !data) {
+      const res = (error as { context?: Response } | null)?.context;
+      const body = res ? ((await res.json().catch(() => null)) as { error?: { message?: string } } | null) : null;
+      throw new RepoError(body?.error?.message ?? "AI 응답을 못 받았어요. 잠시 뒤 다시 시도해 주세요", "ai_error");
+    }
+    return data;
+  }
+
   subscribe(onChange: (table: string) => void): () => void {
     const channel = this.db.channel("agenda-sync");
-    for (const table of ["items", "habit_rules", "checkins", "reminders"]) {
+    for (const table of ["items", "habit_rules", "checkins", "reminders", "event_members", "event_locks"]) {
       channel.on("postgres_changes", { event: "*", schema: "public", table }, () => onChange(table));
     }
     channel.subscribe();

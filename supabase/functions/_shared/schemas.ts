@@ -29,6 +29,10 @@ export const createItemInput = z
     rrule: rrule.optional(),
     times: z.array(timeHHmm).max(6).optional(),
     remind_before_min: z.number().int().min(0).max(7 * 24 * 60).optional(),
+    /** 공유 일정 안의 세부 일정이면 그 공유 일정(부모) id */
+    parent_id: z.uuid().optional(),
+    /** AI 제안 카드 전용: 영업시간처럼 확실하지 않은 정보가 들어 있으면 true ("확인 필요" 표시). 저장하지 않는다 */
+    needs_check: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.kind === "event" && !v.starts_at) {
@@ -36,6 +40,9 @@ export const createItemInput = z
     }
     if (v.kind === "event" && v.starts_at && v.ends_at && v.ends_at < v.starts_at) {
       ctx.addIssue({ code: "custom", path: ["ends_at"], message: "끝 시각이 시작보다 빨라요" });
+    }
+    if (v.parent_id && v.kind !== "event") {
+      ctx.addIssue({ code: "custom", path: ["kind"], message: "공유 일정 안에는 일정만 넣을 수 있어요" });
     }
     if (v.kind === "habit" && !v.times?.length) {
       ctx.addIssue({ code: "custom", path: ["times"], message: "습관은 체크 시각이 하나 이상 필요해요" });
@@ -89,6 +96,8 @@ export const TOOL_INPUT_SCHEMAS = {
 /** 채팅 요청 본문 */
 export const chatRequest = z.object({
   message: z.string().trim().min(1).max(MESSAGE_MAX),
+  /** 공유 일정 화면에서 부르면 그 공유 일정 id. 세부 일정 제안만 하고 대화 기록에 남기지 않는다 */
+  trip_id: z.uuid().optional(),
 });
 
 export const settingsInput = z.object({

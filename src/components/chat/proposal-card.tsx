@@ -71,6 +71,7 @@ export function ProposalCard({ messageId, call, items }: { messageId: string; ca
         </div>
         <p className="mt-2 text-[15px] font-medium">{createInput.title}</p>
         <p className="text-sm text-muted-foreground tabular">{whenLabel(createInput, today)}</p>
+        {createInput.needs_check && <NeedsCheck notes={createInput.notes} />}
       </>
     );
   } else if (call.name === "update_item") {
@@ -139,5 +140,15 @@ export function ProposalCard({ messageId, call, items }: { messageId: string; ca
         />
       )}
     </div>
+  );
+}
+
+/** AI 가 확실하지 않은 정보(영업시간·가격 등)를 넣었을 때 카드에 붙인다 */
+export function NeedsCheck({ notes }: { notes?: string | null }) {
+  return (
+    <p className="mt-2 flex items-start gap-1.5 rounded-md bg-task-soft px-2 py-1 text-xs text-task">
+      <span className="shrink-0 font-semibold">확인 필요</span>
+      {notes && <span className="min-w-0 break-words">{notes}</span>}
+    </p>
   );
 }

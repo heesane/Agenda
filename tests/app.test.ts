@@ -3,7 +3,9 @@ import { zonedToUtc } from "@shared/time.ts";
 import type { Item } from "@shared/types.ts";
 import { applyToolCall } from "@/lib/chat/apply";
 import { LocalRepository } from "@/lib/data/local-repo";
-import { layoutDay, selectEvents, selectLists, selectToday } from "@/lib/data/selectors";
+import { eventDays, isSharedItem, layoutDay, selectEvents, selectLists, selectToday } from "@/lib/data/selectors";
+import { VersionConflictError } from "@/lib/data/repository";
+import { subjectOf } from "@/components/shared-events/shared-event-screen";
 import { googleDayUrl, mapGoogleEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "@/lib/gcal/fake";
 import { normalizeTime } from "@/components/common/time-field";
@@ -31,6 +33,8 @@ function event(id: string, start: string, end: string): Item {
     external_url: null,
     done_at: null,
     created_at: NOW.toISOString(),
+    parent_id: null,
+    version: 1,
   };
 }
 
@@ -164,7 +168,7 @@ describe("selectors", () => {
   it("기간 안의 일정만 고른다", () => {
     const a = event("a", at("2026-12-01", "10:00"), at("2026-12-01", "11:00"));
     const b = event("b", at("2026-12-09", "10:00"), at("2026-12-09", "11:00"));
-    const snap = { items: [a, b], habitRules: [], checkins: [], reminders: [] };
+    const snap = { items: [a, b], habitRules: [], checkins: [], reminders: [], userId: null, members: [], locks: [] };
     expect(selectEvents(snap, new Date(at("2026-11-30", "00:00")), new Date(at("2026-12-07", "00:00"))).map((e) => e.id)).toEqual(["a"]);
   });
 });
@@ -320,5 +324,40 @@ describe("데스크톱 앱 버전 비교", () => {
     expect(isVersionAtLeast("0.0.10", min)).toBe(true);
     expect(isVersionAtLeast("0.1.0", min)).toBe(true);
     expect(isVersionAtLeast("1.0.0", min)).toBe(true);
+  });
+});
+
+describe("공유 일정", () => {
+  const trip = { ...event("trip", at("2027-01-05", "00:00"), at("2027-01-08", "23:59")), all_day: true, user_id: "a" };
+  it("여러 날 종일 일정은 걸친 날마다 나온다", () => {
+    expect(eventDays(trip)).toEqual(["2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08"]);
+    expect(eventDays(event("x", at("2027-01-05", "22:00"), at("2027-01-06", "01:00")))).toEqual(["2027-01-05"]);
+  });
+  it("오늘 화면 종일 일정에 여러 날 일정의 가운데 날도 들어간다", () => {
+    const snap = { items: [trip], habitRules: [], checkins: [], reminders: [], userId: "a", members: [], locks: [] };
+    expect(selectToday(snap, new Date(at("2027-01-07", "12:00"))).todayEvents.map((e) => e.id)).toEqual(["trip"]);
+  });
+  it("공유 표시: 멤버가 둘 이상이거나 남이 만든 공유 일정", () => {
+    const child = { ...event("c", at("2027-01-06", "10:00"), at("2027-01-06", "11:00")), parent_id: "trip", user_id: "b" };
+    const solo = { items: [trip, child], habitRules: [], checkins: [], reminders: [], userId: "a", members: [], locks: [] };
+    expect(isSharedItem(solo, trip)).toBe(false);
+    const m = (user_id: string, role: "owner" | "editor") => ({ event_id: "trip", user_id, role, display_name: user_id, joined_at: "", removed_at: null });
+    const shared = { ...solo, members: [m("a", "owner"), m("b", "editor")] };
+    expect(isSharedItem(shared, trip)).toBe(true);
+    expect(isSharedItem(shared, child)).toBe(true);
+    expect(isSharedItem({ ...solo, userId: "b" }, child)).toBe(true);
+  });
+  it("수정 중 문구는 받침에 맞춰 이/가", () => {
+    expect(subjectOf("테드")).toBe("테드가");
+    expect(subjectOf("은정")).toBe("은정이");
+    expect(subjectOf("ted")).toBe("ted가");
+  });
+  it("연 버전과 다르면 저장하지 않고 최신 내용을 돌려준다", async () => {
+    const repo = new LocalRepository(() => new Date(at("2026-12-02", "09:00")));
+    const item = await repo.createItem({ kind: "event", title: "회의", starts_at: at("2026-12-03", "10:00") }, "manual");
+    await repo.updateItem({ id: item.id, title: "회의 (먼저)" }, { expectedVersion: 1 });
+    await expect(repo.updateItem({ id: item.id, title: "회의 (나중)" }, { expectedVersion: 1 })).rejects.toBeInstanceOf(VersionConflictError);
+    const snap = await repo.loadSnapshot();
+    expect(snap.items.find((i) => i.id === item.id)?.title).toBe("회의 (먼저)");
   });
 });

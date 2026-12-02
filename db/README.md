@@ -17,6 +17,7 @@ select * from schema_history order by filename;
 | `05-schedule-cron-jobs.sql` | pg_cron: 매 분 `send-push`, 30분마다 `planner`, 매일 오래된 알림 정리 |
 | `06-add-google-calendar-sync.sql` | Google refresh token 을 Vault 에 두는 함수, `user_settings` 의 Google 상태 열(클라이언트는 못 바꿈), 5분마다 `gcal-sync` |
 | `07-add-google-event-link.sql` | `items.external_url`: Google 일정을 Google Calendar 에서 여는 주소. 실행한 뒤 `gcal-sync` 를 다시 올린다 |
+| `08-add-shared-trips.sql` | 공유 일정: `items.parent_id`·`version`, `event_members`·`event_shares`·`event_locks`·`share_join_attempts`, items RLS 를 "내 것 + 내가 멤버인 공유 일정"으로 바꿈, 공유·참가·멤버·잠금 RPC. 앱보다 먼저 실행한다 |
 
 ## 규칙
 
@@ -41,12 +42,15 @@ supabase secrets set CRON_SECRET=<같은 문자열>
 
 ## 로컬에서 문법·권한만 확인하기
 
-Supabase 없이 Homebrew Postgres 로 01~04 를 임시 클러스터에 두 번 적용하고 RLS 검사를 돌린다.
+Supabase 없이 Homebrew Postgres 로 01~04·07~08 을 임시 클러스터에 두 번 적용하고 RLS 검사를 돌린다.
 `auth`·`vault` 는 `check/supabase-stubs.sql` 의 가짜 스키마로 대신한다.
 
 ```bash
 ./scripts/db-check.sh
 ```
+
+`check/trip-rls-assert.sql` 은 08 공유 일정 권한을 사용자 넷(만든 사람·editor·viewer·남)으로 확인한다. 로컬 Supabase 에서도 그대로 돈다
+(`docker exec -i supabase_db_agenda psql -U postgres < db/check/trip-rls-assert.sql`, 한 트랜잭션이라 끝에 되돌린다).
 
 검사 내용(`check/rls-assert.sql`, 기대와 다르면 예외로 실패): 다른 사용자 행이 안 보이는지, 남의 항목에 체크를 못 붙이는지,
 클라이언트가 `key_last4` 를 못 바꾸는지, authenticated 가 키 함수를 못 부르는지, 키 삭제 시 Vault 행도 지워지는지.

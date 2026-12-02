@@ -6,7 +6,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { buildContextNote, mockChat, validateToolCall, type ChatTurnResult } from "../_shared/chat-core.ts";
 import { chatRequest, listItemsInput } from "../_shared/schemas.ts";
 import { addDaysToKey, dayRangeUtc, formatTime, toDateKey } from "../_shared/time.ts";
-import { CHAT_SYSTEM_PROMPT, CHAT_TOOL_NAMES, READ_TOOLS, toolDefs } from "../_shared/tools.ts";
+import { CHAT_SYSTEM_PROMPT, CHAT_TOOL_NAMES, READ_TOOLS, TRIP_SYSTEM_PROMPT, toolDefs } from "../_shared/tools.ts";
 import type { HabitRule, Item, Message, StoredToolCall, ToolName } from "../_shared/types.ts";
 import { DEFAULT_CHAT_MODEL } from "../_shared/types.ts";
 import { claudeClient, isAuthError, isRateLimit, modelOptions, textOf } from "../_server/claude.ts";
@@ -29,6 +29,7 @@ Deno.serve(async (req) => {
   if (!parsed.success) return fail(req, 400, "bad_request", "메시지를 확인해 주세요");
   const message = parsed.data.message;
   const now = new Date();
+  if (parsed.data.trip_id) return tripChat(req, admin, user.id, parsed.data.trip_id, message, now);
 
   // 맥락: 습관 전부, 남은 할 일, 어제~2주 뒤 일정, 최근 대화 20개
   const today = toDateKey(now);
@@ -90,6 +91,61 @@ interface RunArgs {
   ctx: { now: Date; items: Item[]; habitRules: HabitRule[] };
   userId: string;
   admin: ReturnType<typeof adminClient>;
+  /** 공유 여행 모드: create_item 만, 여행 규칙을 덧붙이고, 여행 정보를 맥락에 넣는다 */
+  trip?: { item: Item; note: string };
+}
+
+/**
+ * 공유 여행 안에서 세부 일정 제안. 부른 사람(owner·editor)의 키로 부르고, 다른 멤버 키는 쓰지 않는다.
+ * 대화 기록에 남기지 않고, 카드(create_item, parent_id = 여행)만 돌려준다. 저장은 카드를 누른 사람이 한다.
+ */
+async function tripChat(req: Request, admin: ReturnType<typeof adminClient>, userId: string, tripId: string, message: string, now: Date): Promise<Response> {
+  const [tripRes, memberRes] = await Promise.all([
+    admin.from("items").select("*").eq("id", tripId).maybeSingle(),
+    admin.from("event_members").select("role").eq("event_id", tripId).eq("user_id", userId).is("removed_at", null).maybeSingle(),
+  ]);
+  const trip = tripRes.data as Item | null;
+  const role = (memberRes.data as { role: string } | null)?.role ?? (trip?.user_id === userId ? "owner" : null);
+  if (!trip || trip.parent_id || !trip.all_day || (role !== "owner" && role !== "editor")) return fail(req, 403, "forbidden", "이 공유 일정에 세부 일정을 넣을 권한이 없어요");
+
+  const { data: children } = await admin.from("items").select("*").eq("parent_id", tripId).order("starts_at").limit(200);
+  const startKey = toDateKey(new Date(trip.starts_at!));
+  const endKey = toDateKey(new Date(trip.ends_at ?? trip.starts_at!));
+  const lines = ((children ?? []) as Item[]).map((c) => `- ${toDateKey(new Date(c.starts_at!))} ${formatTime(c.starts_at!)} ${c.title}`);
+  const note = `공유 일정: id=${trip.id} "${trip.title}", 기간 ${startKey} ~ ${endKey}\n이미 있는 세부 일정:\n${lines.join("\n") || "(없음)"}`;
+  const ctx = { now, items: [] as Item[], habitRules: [] as HabitRule[] };
+
+  const { data: settings } = await admin.from("user_settings").select("chat_model, ai_enabled").eq("user_id", userId).maybeSingle();
+  const key = settings?.ai_enabled === false ? null : await getUserKey(admin, userId);
+  let result: ChatTurnResult;
+  if (Deno.env.get("AI_MOCK") === "1") {
+    result = mockChat(message, ctx);
+  } else if (!key) {
+    result = { reply: "AI 로 세부 일정을 짜려면 설정에서 내 Claude 키를 넣어 줘. 직접 추가는 키 없이도 돼.", toolCalls: [], engine: "mock" };
+  } else {
+    try {
+      result = await runClaude({ key, model: settings?.chat_model ?? DEFAULT_CHAT_MODEL, message, history: [], ctx, userId, admin, trip: { item: trip, note } });
+    } catch (err) {
+      if (isAuthError(err)) result = { reply: "키가 안 맞는 것 같아. 설정에서 Claude 키를 다시 넣어 줘.", toolCalls: [], engine: "mock" };
+      else if (isRateLimit(err)) result = { reply: "지금 요청이 몰렸대. 잠깐 뒤에 다시 말해 줘.", toolCalls: [], engine: "mock" };
+      else {
+        console.error("trip chat claude error", err instanceof Error ? err.name : "unknown");
+        return fail(req, 502, "ai_error", "AI 응답을 못 받았어요. 다시 시도해 주세요");
+      }
+    }
+  }
+
+  // 카드는 이 여행의 세부 일정 만들기만 남긴다. parent_id 는 서버가 정하고, 기간 밖 날짜는 뺀다
+  const toolCalls = result.toolCalls
+    .filter((c) => c.name === "create_item" && c.status === "proposed")
+    .map((c) => ({ ...c, input: { ...(c.input as Record<string, unknown>), kind: "event", parent_id: trip.id } }))
+    .filter((c) => {
+      const v = validateToolCall("create_item", c.input);
+      if (!v.ok) return false;
+      const day = toDateKey(new Date(String((c.input as { starts_at?: string }).starts_at)));
+      return day >= startKey && day <= endKey;
+    });
+  return json(req, { ...result, toolCalls, messageId: null, createdAt: now.toISOString() });
 }
 
 /** 지난 대화를 텍스트로만 넘긴다. 제안 카드는 "[제안: ...] (확정됨/대기)" 한 줄로 요약한다 */
@@ -113,13 +169,16 @@ function historyToMessages(history: Message[]): Anthropic.Beta.BetaMessageParam[
 
 async function runClaude(args: RunArgs): Promise<ChatTurnResult> {
   const client = claudeClient(args.key);
-  const tools = toolDefs(CHAT_TOOL_NAMES) as unknown as Anthropic.Beta.BetaTool[];
+  const tools = toolDefs(args.trip ? ["create_item"] : CHAT_TOOL_NAMES) as unknown as Anthropic.Beta.BetaTool[];
+  const contextNote = args.trip ? `${buildContextNote(args.ctx)}\n${args.trip.note}` : buildContextNote(args.ctx);
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...historyToMessages(args.history),
     { role: "user", content: args.message },
-    // 바뀌는 맥락(현재 시각·오늘 항목)은 캐시 접두부 밖, 대화 끝 system 메시지로 둔다
-    { role: "system", content: buildContextNote(args.ctx) } as unknown as Anthropic.Beta.BetaMessageParam,
+    // 바뀌는 맥락(현재 시각·오늘 항목·여행)은 캐시 접두부 밖, 대화 끝 system 메시지로 둔다
+    { role: "system", content: contextNote } as unknown as Anthropic.Beta.BetaMessageParam,
   ];
+  const system: { type: "text"; text: string; cache_control?: { type: "ephemeral" } }[] = [{ type: "text", text: CHAT_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }];
+  if (args.trip) system.push({ type: "text", text: TRIP_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } });
 
   const toolCalls: StoredToolCall[] = [];
   const texts: string[] = [];
@@ -128,7 +187,7 @@ async function runClaude(args: RunArgs): Promise<ChatTurnResult> {
     const response = await client.beta.messages.create({
       model: args.model,
       max_tokens: 4000,
-      system: [{ type: "text", text: CHAT_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+      system,
       tools,
       tool_choice: { type: "auto" },
       messages,

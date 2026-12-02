@@ -1,15 +1,15 @@
 // 로컬 데모 저장소. Supabase 설정이 없을 때 브라우저 localStorage 에 저장한다.
 // 다른 탭에서 바꾸면 storage 이벤트로 바로 반영돼 "기기 간 동기화"를 흉내 낸다.
-import { mockChat } from "@shared/chat-core.ts";
+import { mockChat, type ChatTurnResult } from "@shared/chat-core.ts";
 import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
 import { addDaysToKey, dayRangeUtc, toDateKey, zonedToUtc } from "@shared/time.ts";
-import type { Checkin, HabitRule, Item, ItemSource, Message, Reminder, StoredToolCall, UserSettings } from "@shared/types.ts";
+import type { Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, UserSettings } from "@shared/types.ts";
 import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import type { ExternalEvent, ImportResult } from "../gcal/types";
 import { GCAL_FUTURE_DAYS, GCAL_PAST_DAYS, itemFieldsFromEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "../gcal/fake";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
-import { RepoError, type ChatResponse, type Repository, type Snapshot } from "./repository";
+import { RepoError, VersionConflictError, type ChatResponse, type Repository, type Snapshot, type TripChannel } from "./repository";
 
 const STORAGE_KEY = "agenda:demo:v1";
 const LOCAL_USER = "local-user";
@@ -90,6 +90,9 @@ export class LocalRepository implements Repository {
       habitRules: s.habitRules,
       checkins: s.checkins,
       reminders: s.reminders.filter((r) => toDateKey(new Date(r.fire_at)) >= since),
+      userId: LOCAL_USER,
+      members: [],
+      locks: [],
     };
   }
 
@@ -108,13 +111,16 @@ export class LocalRepository implements Repository {
     });
   }
 
-  async updateItem(input: UpdateItemInput): Promise<Item> {
+  async updateItem(input: UpdateItemInput, opts?: { expectedVersion?: number }): Promise<Item> {
     const now = this.now();
     return this.mutate((s) => {
       const idx = s.items.findIndex((i) => i.id === input.id);
       if (idx < 0) throw new RepoError("항목을 찾지 못했어요", "not_found");
+      const version = s.items[idx].version ?? 1;
+      if (opts?.expectedVersion !== undefined && opts.expectedVersion !== version) throw new VersionConflictError(s.items[idx]);
       const oldRule = s.habitRules.find((r) => r.item_id === input.id) ?? null;
-      const { item, rule } = applyUpdate(s.items[idx], oldRule, input, now);
+      const { item: next, rule } = applyUpdate(s.items[idx], oldRule, input, now);
+      const item = { ...next, version: version + 1 };
       s.items[idx] = item;
       s.habitRules = s.habitRules.filter((r) => r.item_id !== item.id);
       if (rule) s.habitRules.push(rule);
@@ -240,7 +246,7 @@ export class LocalRepository implements Repository {
     return this.mutate((s) => {
       const plan = planImport(s.items, events, from, to);
       for (const e of plan.toAdd) {
-        const item: Item = { ...itemFieldsFromEvent(e), id: uid(), user_id: LOCAL_USER, due_at: null, timezone: "Asia/Seoul", done_at: null, created_at: now.toISOString() };
+        const item: Item = { ...itemFieldsFromEvent(e), id: uid(), user_id: LOCAL_USER, due_at: null, timezone: "Asia/Seoul", done_at: null, created_at: now.toISOString(), parent_id: null, version: 1 };
         s.items.push(item);
         for (const r of remindersFor(item, null, now)) s.reminders.push({ ...r, id: uid(), user_id: LOCAL_USER, status: "pending", sent_at: null });
       }
@@ -257,6 +263,26 @@ export class LocalRepository implements Repository {
     const state: LocalState = { items: [], habitRules: [], checkins: [], reminders: [], messages: [], settings: defaultSettings(), seeded: seed };
     if (seed) seedDemo(state, this.now());
     this.write(state);
+  }
+
+  // 데모 모드는 계정이 하나라 공유할 상대가 없다
+  async shareTrip(): Promise<string> {
+    throw new RepoError("데모 모드에선 공유를 쓸 수 없어요. 로그인해서 써 주세요", "demo");
+  }
+  async joinTrip(): Promise<string | null> {
+    throw new RepoError("데모 모드에선 공유를 쓸 수 없어요. 로그인해서 써 주세요", "demo");
+  }
+  async setTripMember(): Promise<void> {}
+  async leaveTrip(): Promise<void> {}
+  async acquireLock(itemId: string): Promise<ItemLock> {
+    return { event_id: itemId, user_id: LOCAL_USER, display_name: "", expires_at: new Date(this.now().getTime() + 30_000).toISOString() };
+  }
+  async releaseLock(): Promise<void> {}
+  openTripChannel(): TripChannel {
+    return { setEditing: () => {}, close: () => {} };
+  }
+  async sendTripChat(_tripId: string, message: string): Promise<ChatTurnResult> {
+    return mockChat(message, { now: this.now(), items: this.read().items, habitRules: this.read().habitRules });
   }
 
   subscribe(onChange: (table: string) => void): () => void {
@@ -296,6 +322,8 @@ function seedDemo(s: LocalState, now: Date) {
     external_url: null,
     done_at: null,
     created_at: now.toISOString(),
+    parent_id: null,
+    version: 1,
     ...partial,
   });
   const at = (offset: number, time: string) => zonedToUtc(addDaysToKey(today, offset), time).toISOString();

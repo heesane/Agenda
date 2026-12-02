@@ -1,6 +1,6 @@
 // 스냅샷에서 화면에 필요한 모양을 뽑는 순수 함수. 화면 컴포넌트는 계산하지 않고 이 결과만 그린다.
 import { computeStreak, occursOn } from "@shared/recurrence.ts";
-import { dayRangeUtc, toDateKey } from "@shared/time.ts";
+import { addDaysToKey, dayRangeUtc, toDateKey } from "@shared/time.ts";
 import type { HabitRule, Item, Reminder, TodayEntry } from "@shared/types.ts";
 import type { Snapshot } from "./repository";
 
@@ -63,8 +63,9 @@ export function selectToday(snapshot: Snapshot, now: Date): TodayView {
     return ad.localeCompare(bd) || a.item.created_at.localeCompare(b.item.created_at);
   });
 
+  // 시각 있는 일정은 오늘 시작한 것, 종일 일정은 오늘에 걸친 것 (여러 날 일정의 가운데 날 포함)
   const todayEvents = snapshot.items
-    .filter((i) => i.kind === "event" && i.starts_at && new Date(i.starts_at) >= start && new Date(i.starts_at) < end)
+    .filter((i) => i.kind === "event" && i.starts_at && (i.all_day ? eventDays(i).includes(dateKey) : new Date(i.starts_at) >= start && new Date(i.starts_at) < end))
     .sort((a, b) => a.starts_at!.localeCompare(b.starts_at!));
   const nextEvent =
     snapshot.items
@@ -81,6 +82,26 @@ export function selectToday(snapshot: Snapshot, now: Date): TodayView {
 }
 
 /** 캘린더: 기간 안의 일정만 (습관은 섞지 않는다) */
+/** 일정이 걸친 날짜들. 종일 일정은 시작일부터 끝 날짜까지 (여러 날 일정), 시각 있는 일정은 시작일 하나 */
+export function eventDays(e: Item, max = 62): string[] {
+  if (!e.starts_at) return [];
+  const first = toDateKey(new Date(e.starts_at));
+  if (!e.all_day || !e.ends_at) return [first];
+  const last = toDateKey(new Date(e.ends_at));
+  const out = [first];
+  for (let k = first; k < last && out.length < max; ) out.push((k = addDaysToKey(k, 1)));
+  return out;
+}
+
+/** 공유 일정에 속한 항목인지 (멤버가 둘 이상이거나 남이 만든 공유 일정). 달력에서 내 일정과 구분해 표시한다 */
+export function isSharedItem(snapshot: Pick<Snapshot, "members" | "userId" | "items">, item: Item): boolean {
+  const tripId = item.parent_id ?? item.id;
+  if (snapshot.members.filter((m) => m.event_id === tripId).length > 1) return true;
+  if (!item.parent_id) return item.user_id !== snapshot.userId && snapshot.userId !== null;
+  const trip = snapshot.items.find((i) => i.id === tripId);
+  return Boolean(trip && snapshot.userId && trip.user_id !== snapshot.userId);
+}
+
 export function selectEvents(snapshot: Snapshot, from: Date, to: Date): Item[] {
   return snapshot.items
     .filter((i) => {
