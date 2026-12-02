@@ -9,7 +9,7 @@ import type { ExternalEvent, ImportResult } from "../gcal/types";
 import { GCAL_FUTURE_DAYS, GCAL_PAST_DAYS, itemFieldsFromEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "../gcal/fake";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
-import { RepoError, VersionConflictError, type ChatResponse, type Repository, type Snapshot, type TripChannel } from "./repository";
+import { RepoError, VersionConflictError, type ChatResponse, type OwnedSharedTrip, type Repository, type Snapshot, type TripChannel } from "./repository";
 
 const STORAGE_KEY = "agenda:demo:v1";
 const LOCAL_USER = "local-user";
@@ -274,6 +274,14 @@ export class LocalRepository implements Repository {
   }
   async setTripMember(): Promise<void> {}
   async leaveTrip(): Promise<void> {}
+
+  // 데모 모드에는 계정이 없다. 설정 화면도 탈퇴 대신 "처음 상태로"를 보여 준다
+  async ownedSharedTrips(): Promise<OwnedSharedTrip[]> {
+    return [];
+  }
+  async deleteAccount(): Promise<void> {
+    throw new RepoError("데모 모드에는 계정이 없어요", "no_account");
+  }
   async acquireLock(itemId: string): Promise<ItemLock> {
     return { event_id: itemId, user_id: LOCAL_USER, display_name: "", expires_at: new Date(this.now().getTime() + 30_000).toISOString() };
   }

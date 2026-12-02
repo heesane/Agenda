@@ -1,13 +1,13 @@
 // Supabase 저장소. 모든 쿼리는 RLS 로 Ted 의 행만 보인다. 문자열로 SQL 을 만들지 않고 쿼리 빌더만 쓴다.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
+import { DELETE_ACCOUNT_WORD, type CreateItemInput, type SettingsInput, type UpdateItemInput } from "@shared/schemas.ts";
 import { addDaysToKey, toDateKey } from "@shared/time.ts";
 import type { ChatTurnResult } from "@shared/chat-core.ts";
 import type { Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, TripMember, UserSettings } from "@shared/types.ts";
 import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import type { ImportResult } from "../gcal/types";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
-import { RepoError, VersionConflictError, keyError, type ChatResponse, type Repository, type Snapshot, type TripChannel, type TripPresence } from "./repository";
+import { RepoError, VersionConflictError, keyError, type ChatResponse, type OwnedSharedTrip, type Repository, type Snapshot, type TripChannel, type TripPresence } from "./repository";
 
 const CHECKIN_LOOKBACK_DAYS = 120;
 
@@ -223,6 +223,24 @@ export class SupabaseRepository implements Repository {
   async disconnectGoogle(): Promise<void> {
     const { error } = await this.db.functions.invoke("gcal-sync", { body: { action: "disconnect" } });
     if (error) throw new RepoError("Google 연결을 끊지 못했어요", "disconnect_failed");
+  }
+
+  // ── 계정 ──
+  async ownedSharedTrips(): Promise<OwnedSharedTrip[]> {
+    const { data, error } = await this.db.rpc("owned_shared_trips");
+    if (error) throw new RepoError("공유 일정을 확인하지 못했어요", "rpc_error");
+    return ((data ?? []) as { id: string; title: string; member_count: number }[]).map((t) => ({ id: t.id, title: t.title, memberCount: t.member_count }));
+  }
+
+  async deleteAccount(): Promise<void> {
+    const { error } = await this.db.functions.invoke("delete-account", { body: { confirm: DELETE_ACCOUNT_WORD } });
+    if (error) {
+      const res = (error as { context?: Response } | null)?.context;
+      const body = res ? ((await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null) : null;
+      throw new RepoError(body?.error?.message ?? "탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요", body?.error?.code ?? "delete_failed");
+    }
+    // 서버에서 계정이 지워졌으니 이 기기의 세션도 지운다
+    await this.db.auth.signOut({ scope: "local" });
   }
 
   // ── 공유 일정 ──

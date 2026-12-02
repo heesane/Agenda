@@ -18,6 +18,7 @@ select * from schema_history order by filename;
 | `06-add-google-calendar-sync.sql` | Google refresh token 을 Vault 에 두는 함수, `user_settings` 의 Google 상태 열(클라이언트는 못 바꿈), 5분마다 `gcal-sync` |
 | `07-add-google-event-link.sql` | `items.external_url`: Google 일정을 Google Calendar 에서 여는 주소. 실행한 뒤 `gcal-sync` 를 다시 올린다 |
 | `08-add-shared-trips.sql` | 공유 일정: `items.parent_id`·`version`, `event_members`·`event_shares`·`event_locks`·`share_join_attempts`, items RLS 를 "내 것 + 내가 멤버인 공유 일정"으로 바꿈, 공유·참가·멤버·잠금 RPC. 앱보다 먼저 실행한다 |
+| `09-add-account-deletion.sql` | 회원 탈퇴: 탈퇴 전 경고용 `owned_shared_trips()`, `delete-account` 함수가 부르는 `prepare_account_deletion`(Vault 의 Claude 키·Google 토큰 삭제, 남의 여행에 넣은 세부 일정은 여행 주인에게 넘기기). 나머지는 `auth.users` cascade |
 
 ## 규칙
 
@@ -48,6 +49,8 @@ Supabase 없이 Homebrew Postgres 로 01~04·07~08 을 임시 클러스터에 �
 ```bash
 ./scripts/db-check.sh
 ```
+
+`check/account-deletion-assert.sql` 은 09 탈퇴(공유 일정 삭제·넘기기·Vault 정리)를 로컬 Supabase 에서 같은 방식으로 확인한다.
 
 `check/trip-rls-assert.sql` 은 08 공유 일정 권한을 사용자 넷(만든 사람·editor·viewer·남)으로 확인한다. 로컬 Supabase 에서도 그대로 돈다
 (`docker exec -i supabase_db_agenda psql -U postgres < db/check/trip-rls-assert.sql`, 한 트랜잭션이라 끝에 되돌린다).

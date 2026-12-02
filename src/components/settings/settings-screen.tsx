@@ -19,6 +19,7 @@ import { connectGoogle, isGoogleCalendarEnabled } from "@/lib/gcal/connect";
 import { RepoError } from "@/lib/data/repository";
 import { GoogleMark } from "@/components/common/google-mark";
 import { AppUpdateRow } from "@/components/settings/app-update";
+import { DeleteAccountButton } from "@/components/settings/delete-account";
 import { currentPushSubscription, pushSupport, showLocalTestNotification, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { isTauri } from "@/lib/tauri/env";
@@ -133,6 +134,11 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
             >
               로그아웃
             </Button>
+          </Row>
+        )}
+        {repo.mode !== "local" && (
+          <Row label="회원 탈퇴" hint="계정과 모든 데이터를 바로 지워요. 되돌릴 수 없어요">
+            <DeleteAccountButton />
           </Row>
         )}
       </Group>

@@ -40,6 +40,14 @@ export interface ChatResponse extends ChatTurnResult {
 
 export type RepoMode = "local" | "supabase";
 
+/** 내가 만들었고 다른 멤버가 남아 있는 공유 일정. 탈퇴하면 같이 지워져서 미리 경고한다 */
+export interface OwnedSharedTrip {
+  id: string;
+  title: string;
+  /** 나를 뺀 멤버 수 */
+  memberCount: number;
+}
+
 export interface Repository {
   readonly mode: RepoMode;
   loadSnapshot(): Promise<Snapshot>;
@@ -87,6 +95,12 @@ export interface Repository {
   openTripChannel(tripId: string, me: { userId: string; name: string }, onPresence: (people: TripPresence[]) => void): TripChannel;
   /** 공유 일정 안에서 AI 에게 세부 일정을 부탁한다. 대화 기록에 남기지 않고 카드만 돌려준다 */
   sendTripChat(tripId: string, message: string): Promise<ChatTurnResult>;
+
+  // ── 계정 (db/09) ──
+  /** 탈퇴 전 경고용: 내가 만들었고 다른 멤버가 있는 공유 일정 */
+  ownedSharedTrips(): Promise<OwnedSharedTrip[]>;
+  /** 회원 탈퇴. 계정과 모든 데이터를 지운다. 되돌릴 수 없다 */
+  deleteAccount(): Promise<void>;
 
   /** 다른 기기·탭의 변경을 받는다. 해제 함수를 돌려준다 */
   subscribe(onChange: (table: string) => void): () => void;

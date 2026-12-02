@@ -121,6 +121,10 @@ export const saveKeyRequest = z.discriminatedUnion("action", [
   z.object({ action: z.literal("delete") }),
 ]);
 
+// 회원 탈퇴. 실수로 누르지 않게 화면에서 "탈퇴"를 직접 적은 경우만 받는다
+export const DELETE_ACCOUNT_WORD = "탈퇴";
+export const deleteAccountRequest = z.object({ confirm: z.literal(DELETE_ACCOUNT_WORD) });
+
 export const pushSubscriptionInput = z.object({
   endpoint: z.url().refine((u) => u.startsWith("https://"), "https 만"),
   keys: z.object({ p256dh: z.string().min(10).max(200), auth: z.string().min(8).max(100) }),

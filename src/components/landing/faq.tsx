@@ -3,6 +3,7 @@
 //  - 로그인: 초대받은 계정만 (login 화면 문구)
 //  - AI: 지금은 설정에 넣은 Claude 키로 부른다 (나중엔 결제 시 키 없이 서비스 모델 사용 예정). 키가 없어도 분명한 문장은 빠른 추가 파서가 바로 처리 (quick-add-dialog aiReady)
 //  - Google 질문은 펼쳐 둔 google-data-note 로 옮겼다 (OAuth 심사가 접힌 내용을 놓칠 수 있어서)
+//  - 탈퇴: 설정에서 직접. 공유 일정 주인이면 같이 지워진다고 경고
 //  - 알림: 웹 푸시. iPhone 은 홈 화면에 추가한 앱에서 (push/subscribe). 방해 금지 시간은 AI 준비 알림에 적용 (planner)
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
@@ -20,6 +21,11 @@ const QA: { q: string; a: React.ReactNode }[] = [
   {
     q: "알림은 어떻게 받나요?",
     a: "알림을 켠 브라우저와 데스크톱 앱에 웹 푸시로 와요. iPhone은 Safari에서 '홈 화면에 추가'한 뒤 그 앱에서 알림을 켜면 받아요. AI가 잡아 주는 준비 알림은 설정한 방해 금지 시간을 피해요.",
+  },
+  {
+    // 탈퇴: 설정 → 계정 → 회원 탈퇴 (supabase/functions/delete-account, db/09)
+    q: "탈퇴하면 내 데이터는 어떻게 되나요?",
+    a: "설정에서 바로 탈퇴할 수 있고, 그때 계정과 할 일·습관·일정·채팅, Claude 키, Google 연결까지 모두 지워져요. 내가 만든 공유 일정도 함께 지워져서, 탈퇴 전에 한 번 더 알려 드려요.",
   },
   {
     // 나중에 결제하면 키 없이 서비스 쪽 모델(Claude·ChatGPT 등)을 쓰게 될 수 있어서, 제공사는 "지금은"으로만 쓴다 (2026-12-02 Ted)
