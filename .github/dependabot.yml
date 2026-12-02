@@ -8,6 +8,12 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # 큰 버전은 직접 옮긴다 (2026-12-02: TS 6 은 CI 실패, @types/node 는 쓰는 Node 줄에 맞춘다)
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule:
@@ -16,3 +22,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # tauri-action v1 은 옵션 이름이 바뀌고 기존 릴리스 본문을 덮어써서 release.yml 과 같이 옮긴다
+    ignore:
+      - dependency-name: tauri-apps/tauri-action
+        update-types: ["version-update:semver-major"]
