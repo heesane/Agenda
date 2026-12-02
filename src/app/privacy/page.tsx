@@ -1,0 +1,88 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "개인정보처리방침" };
+
+// 로그인 없이 열린다 (proxy 의 PUBLIC_PATHS). Google OAuth 동의 화면의 "개인정보처리방침 URL" 로 쓴다.
+// 실제 동작(src/·supabase/functions/)과 다르게 쓰지 않는다. 기능이 바뀌면 여기도 고친다.
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-5 py-12 text-[15px] leading-relaxed">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold">Agenda 개인정보처리방침</h1>
+        <p className="text-sm text-muted-foreground">시행일 2026년 12월 2일</p>
+      </header>
+
+      <p>
+        Agenda 는 할 일·습관·일정을 정리하는 개인용 앱이에요. 관리자가 직접 만든 계정으로만 쓸 수 있고, 새로 가입할 수는 없어요. 이 문서는 앱이 어떤
+        정보를 왜 저장하고 어떻게 다루는지 적어 둔 거예요.
+      </p>
+
+      <Section title="저장하는 정보">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>계정: 로그인 이메일</li>
+          <li>직접 넣은 내용: 할 일, 습관과 체크 기록, 일정, 채팅 내용, 알림 설정</li>
+          <li>알림: 웹 푸시를 켠 기기의 푸시 구독 정보</li>
+          <li>Claude API 키: 직접 넣은 경우에만. 암호화된 저장소(Supabase Vault)에 두고, 화면에는 끝 4자리만 보여요</li>
+          <li>Google Calendar 를 연결한 경우: 아래 「Google 사용자 데이터」에 적은 정보</li>
+        </ul>
+      </Section>
+
+      <Section title="Google 사용자 데이터">
+        <p>Google Calendar 연결은 선택이에요. 연결하면 앱은 Google 계정에 대해 다음만 다뤄요.</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            권한: <code className="text-sm">calendar.readonly</code> (캘린더 읽기). 앱은 Google 캘린더에 쓰거나 고치거나 지우지 않아요.
+          </li>
+          <li>읽는 범위: 기본 캘린더의 지난 1주 ~ 앞으로 60일 일정의 제목, 시작·끝 시각, 종일 여부, 장소, 설명</li>
+          <li>쓰임: 앱의 캘린더·오늘 화면에 같이 보여 주고, 일정 전에 알림을 보내는 데만 써요. 5분마다 다시 읽어 Google 쪽 변경을 반영해요.</li>
+          <li>보관: 읽어 온 일정은 내 계정 데이터로 저장돼요. 갱신 토큰(refresh token)은 암호화된 저장소에만 두고 브라우저로 내려보내지 않아요.</li>
+          <li>공유: 다른 사람이나 회사에 팔거나 넘기지 않고, 광고에 쓰지 않으며, AI 모델 학습에 쓰지 않아요.</li>
+        </ul>
+        <p>
+          Agenda 가 Google API 에서 받은 정보를 쓰고 다른 앱으로 옮기는 방식은{" "}
+          <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
+            Google API 서비스 사용자 데이터 정책
+          </a>
+          의 제한적 사용(Limited Use) 요건을 따라요.
+        </p>
+      </Section>
+
+      <Section title="정보를 보내는 곳">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Supabase: 로그인, 데이터 저장, 서버 함수 실행</li>
+          <li>Vercel: 웹 화면 제공</li>
+          <li>Anthropic: 채팅 AI 를 쓸 때, 직접 넣은 Claude 키로 그 대화와 필요한 일정 정보를 보내요</li>
+          <li>Google: Calendar 를 연결했을 때 일정 읽기</li>
+          <li>푸시 서비스(Apple·Google 등): 알림 내용 전달</li>
+        </ul>
+      </Section>
+
+      <Section title="지우기">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>설정 → Google Calendar → 끊기를 누르면 저장된 Google 토큰을 바로 지워요. Google 계정 설정에서 앱 권한을 직접 회수할 수도 있어요.</li>
+          <li>설정에서 Claude 키를 지울 수 있고, 항목과 대화는 화면에서 지울 수 있어요.</li>
+          <li>계정과 모든 데이터를 지우고 싶으면 관리자에게 요청하면 지체 없이 지워요.</li>
+        </ul>
+      </Section>
+
+      <Section title="문의">
+        <p>
+          관리자에게 직접 연락하거나{" "}
+          <a className="underline" href="https://github.com/heesane/Agenda/issues" target="_blank" rel="noreferrer">
+            GitHub 이슈
+          </a>
+          로 남겨 주세요.
+        </p>
+      </Section>
+    </main>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
