@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { JoinScreen } from "@/components/shared-events/join-screen";
 import { ClientOnly } from "@/components/shell/client-only";
 
@@ -11,7 +12,9 @@ export const metadata: Metadata = { title: "공유 일정 참가" };
 export default function JoinPage() {
   return (
     <ClientOnly>
-      <JoinScreen />
+      <Suspense>
+        <JoinScreen />
+      </Suspense>
     </ClientOnly>
   );
 }
