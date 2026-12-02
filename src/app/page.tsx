@@ -26,7 +26,12 @@ export default function LandingPage() {
   return (
     <div className="landing flex min-h-dvh flex-col">
       <header className={`${C} flex h-16 items-center justify-between`}>
-        <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">Agenda</span>
+        <nav aria-label="사이트" className="flex items-center gap-5">
+          <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">Agenda</span>
+          <Link href="/downloads" className="hidden min-h-11 items-center text-[14px] sm:inline-flex font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-ink)]">
+            데스크톱 앱
+          </Link>
+        </nav>
         <AccountLink className={`${BTN} min-h-10 border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] px-4 text-[14px] text-[var(--ink-ink)] hover:bg-[var(--ink-paper-3)]`} />
       </header>
 
