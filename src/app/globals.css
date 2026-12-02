@@ -187,3 +187,76 @@
 .prose-chat strong {
   font-weight: 600;
 }
+
+/* ── 소개 페이지(/) — hallmark "ink" 테마 (deal: manual, 2026-12-02) ─────────────────────────────
+   앱 화면은 shadcn 토큰 그대로. 이 블록은 .landing 안에서만 쓴다. 값은 hallmark themes/ink 그대로,
+   다크는 hallmark dark-mode.md 규칙(종이 L 12~18%, 잉크 92~96%, 그림자 없음, 색상각 고정)으로 만든 값.
+   "들어감(in)" 색은 ink 의 청록 대신 앱의 습관 초록을 쓴다. */
+.landing {
+  --ink-paper: oklch(99.5% 0.003 100);
+  --ink-paper-2: oklch(97% 0.004 100);
+  --ink-paper-3: oklch(94% 0.006 100);
+  --ink-ink: oklch(16% 0 0);
+  --ink-ink-2: oklch(28% 0 0);
+  --ink-muted: oklch(44% 0 0);
+  --ink-rule: oklch(89% 0.004 100);
+  --ink-rule-2: oklch(93.5% 0.003 100);
+  --ink-in: oklch(48% 0.12 158);
+  --ink-in-soft: oklch(94% 0.05 158);
+  --ink-in-soft-ink: oklch(30% 0.07 158);
+  --ink-focus: var(--ink-in);
+  color-scheme: light;
+  background: var(--ink-paper);
+  color: var(--ink-ink-2);
+  font-weight: 400;
+}
+.dark .landing {
+  --ink-paper: oklch(15% 0.003 100);
+  --ink-paper-2: oklch(18% 0.004 100);
+  --ink-paper-3: oklch(21% 0.006 100);
+  --ink-ink: oklch(95% 0 0);
+  --ink-ink-2: oklch(86% 0 0);
+  --ink-muted: oklch(70% 0 0);
+  --ink-rule: oklch(30% 0.004 100);
+  --ink-rule-2: oklch(25% 0.003 100);
+  --ink-in: oklch(72% 0.1 158);
+  --ink-in-soft: oklch(28% 0.05 158);
+  --ink-in-soft-ink: oklch(90% 0.06 158);
+  color-scheme: dark;
+  font-weight: 350;
+}
+.landing :focus-visible {
+  outline: 2px solid var(--ink-focus);
+  outline-offset: 2px;
+  transition: none;
+}
+html,
+body {
+  overflow-x: clip;
+}
+/* 히어로 장면: 입력 커서 깜빡임, 일정이 칸에 들어가 자리 잡기. 움직임 줄이기면 끈다 */
+@keyframes hero-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes hero-settle {
+  from {
+    transform: scale(0.96);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.hero-caret {
+  animation: hero-caret 1s steps(1) infinite;
+}
+.hero-settle {
+  animation: hero-settle 180ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-caret,
+  .hero-settle {
+    animation: none;
+  }
+}

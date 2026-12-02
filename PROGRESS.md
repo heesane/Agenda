@@ -163,7 +163,8 @@
 
 - [ ] 세션 쿠키 HttpOnly 로 바꾸기: 쿼리를 Route Handler 로 옮기고 Realtime 에는 짧은 토큰만
 - [x] 랜딩 페이지 `/` + 개인정보처리방침 `/privacy` (2026-12-02, Google OAuth 게시 심사용). Search Console 인증 파일 `public/google340a20b3ff8be833.html`
-- [ ] 랜딩에 hallmark 테마 입히기
+- [x] 랜딩에 hallmark 테마 입히기 (ink, narrative-workflow, 히어로 ⌘K 장면 애니메이션, 히어로 문구 Codex)
+- [ ] anti-slop·hallmark 스킬 프로젝트 설치 (`npx antislop-ai`, `npx skills add nutlope/hallmark`) — 에이전트 자동 승인에서 막혀 Ted 가 직접. 설치 뒤 sloplint --render 로 다시 검사
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
 
 ## 13. Ted 손이 필요한 것 (M0 실기기 확인 등)
@@ -179,4 +180,3 @@
 - [ ] Google Calendar 연결: Cloud OAuth 클라이언트 → Supabase Google 제공자·Manual linking·Redirect URL → secrets `GOOGLE_CLIENT_ID/SECRET` → `db/06` → `gcal-sync` 배포
 - [ ] iPhone 홈 화면 PWA 테스트 푸시 (잠금 화면, 1시간·8시간 뒤, 집중 모드)
 - [ ] Windows 에서 `pnpm tauri dev`
-- [ ] anti-slop / hallmark 스킬 설치 (`npx antislop-ai`, `npx skills add nutlope/hallmark`)

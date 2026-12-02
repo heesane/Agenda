@@ -59,6 +59,14 @@ Agenda 화면을 만들 때 따르는 기준. anti-slop 스킬은 방향을 정�
 
 ## 랜딩 페이지
 
-`/` (`src/app/page.tsx`). 로그인 없이 보이고, 로그인한 사람은 proxy 가 `/today` 로 보낸다. Google OAuth 앱 게시 심사가
-"로그인 전에 앱 목적을 볼 수 있는 홈페이지"를 요구해서 2026-12-02 에 만들었다. hallmark 테마는 아직 고르지 않았고 앱과 같은 토큰을 쓴다.
-구성: 한 줄 소개 + 하루 흐름 미리보기(정적 예시), 기능 네 개, "Google 계정 정보를 어떻게 쓰나요", 개인정보처리방침 링크.
+`/` (`src/app/page.tsx`, 히어로 장면 `src/components/landing/hero-demo.tsx`). 로그인 없이 보이고, 로그인한 사람은 proxy 가 `/today` 로 보낸다.
+Google OAuth 앱 게시 심사가 "로그인 전에 앱 목적을 볼 수 있는 홈페이지"를 요구해서 2026-12-02 에 만들었다.
+
+- **hallmark**: theme `ink` (deal: manual), genre modern-minimal, macrostructure 14 narrative-workflow.
+  토큰은 `globals.css` 의 `.landing` 블록(ink 값 그대로, 다크는 dark-mode.md 규칙으로 만든 값). 서체는 Pretendard 하나(ink 도 한 서체 체계라 그대로 맞음).
+  ink 의 "들어감(in)" 청록은 앱의 습관 초록으로 바꿨다. 일정·할 일·지금 색은 제품 견본 안에서만 쓴다.
+- **예외 하나**: ink 는 상태 변화 말고는 움직이지 않는 테마지만, 히어로의 ⌘K 빠른 추가 장면(타이핑 → Enter → 오늘 캘린더 15:00 칸으로 날아감)은
+  앱이 하는 일 자체라 넣었다 (2026-12-02 Ted 아이디어). 한 번만 재생 + "다시 보기", `prefers-reduced-motion` 이면 끝난 화면만.
+- **문구**: 히어로는 Codex(gpt-6.2-sol, high)가 썼다. 나머지는 anti-slop copywriting 기준(엠대시·빈 수식어·지어낸 수치·eyebrow 없음, 해요체 하나).
+- **검사(2026-12-02)**: 1280×800 에서 헤드라인·서브·버튼·장면이 한 화면, 1440×900 에서 다음 섹션이 760~900px, 375px 가로 넘침 없음, 라이트·다크.
+  스킬 설치(npx)는 자동 승인에서 막혀 GitHub 원문 규칙을 읽어 손으로 적용했다. sloplint 렌더 검사는 아직.
