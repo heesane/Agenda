@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSupabaseConfigured } from "@/lib/env";
 import { QuickAddDialog } from "@/components/items/quick-add-dialog";
 import { DesktopNotifier } from "@/lib/tauri/notifier";
+import { isTauri } from "@/lib/tauri/env";
 import { useSettings } from "@/lib/data/hooks";
 import { useMounted } from "@/hooks/use-mounted";
 import { NAV_ITEMS } from "./nav-items";
@@ -66,7 +67,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-auto px-2">{!isSupabaseConfigured && <DemoBadge />}</div>
+        <div className="mt-auto flex flex-col gap-3">
+          {/* 데스크톱 앱 안에서는 숨긴다 (이미 앱). 서버 렌더와 맞추려고 마운트 뒤에 판단 */}
+          {mounted && !isTauri() && (
+            <Link
+              href="/downloads"
+              aria-current={pathname === "/downloads" ? "page" : undefined}
+              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground"
+            >
+              <Download className="size-4" />
+              앱 내려받기
+            </Link>
+          )}
+          {!isSupabaseConfigured && (
+            <div className="px-2">
+              <DemoBadge />
+            </div>
+          )}
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

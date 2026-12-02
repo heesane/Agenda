@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AccountLink } from "@/components/landing/account-link";
 import { DownloadChoices } from "@/components/landing/download-choices";
 import { formatReleaseDate, pickAssets, RELEASES_URL } from "@/lib/downloads";
 import { getLatestRelease } from "./release";
@@ -29,9 +30,7 @@ export default async function DownloadsPage() {
         <Link href="/" className="inline-flex min-h-11 items-center text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">
           Agenda
         </Link>
-        <Link href="/today" className={`${BTN} min-h-10 border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] px-4 text-[14px] text-[var(--ink-ink)] hover:bg-[var(--ink-paper-3)]`}>
-          로그인
-        </Link>
+        <AccountLink className={`${BTN} min-h-10 border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] px-4 text-[14px] text-[var(--ink-ink)] hover:bg-[var(--ink-paper-3)]`} />
       </header>
 
       <main className="flex-1">

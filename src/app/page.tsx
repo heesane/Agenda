@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AccountLink } from "@/components/landing/account-link";
 import { GoogleMark } from "@/components/common/google-mark";
 import { HeroDemo } from "@/components/landing/hero-demo";
 
@@ -26,9 +27,7 @@ export default function LandingPage() {
     <div className="landing flex min-h-dvh flex-col">
       <header className={`${C} flex h-16 items-center justify-between`}>
         <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">Agenda</span>
-        <Link href="/today" className={`${BTN} min-h-10 border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] px-4 text-[14px] text-[var(--ink-ink)] hover:bg-[var(--ink-paper-3)]`}>
-          로그인
-        </Link>
+        <AccountLink className={`${BTN} min-h-10 border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] px-4 text-[14px] text-[var(--ink-ink)] hover:bg-[var(--ink-paper-3)]`} />
       </header>
 
       <main className="flex-1">
