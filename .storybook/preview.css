@@ -1,0 +1,23 @@
+@import "../src/app/globals.css";
+
+/* 앱은 next/font/local 로 붙이는데, 스토리북에서는 같은 파일을 직접 선언한다 */
+@font-face {
+  font-family: "Pretendard Variable";
+  src: url("../src/fonts/PretendardVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+:root {
+  --font-pretendard: "Pretendard Variable";
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+}

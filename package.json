@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
     "check:functions": "for f in chat planner send-push save-key gcal-sync; do (cd supabase/functions/$f && npx -y deno@2.9.6 check --config deno.json index.ts) || exit 1; done",
-    "check:db": "./scripts/db-check.sh"
+    "check:db": "./scripts/db-check.sh",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build -o storybook-static"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -46,7 +48,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@storybook/addon-a11y": "10.6.10",
+    "@storybook/addon-docs": "10.6.10",
+    "@storybook/nextjs-vite": "10.6.10",
     "@tailwindcss/turbopack": "4.3.5",
+    "@tailwindcss/vite": "4.3.5",
     "@tauri-apps/cli": "^2.13.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -58,6 +64,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "jsdom": "^31.0.1",
+    "storybook": "10.6.10",
     "tailwindcss": "4.3.5",
     "typescript": "^5",
     "vitest": "^5.1.2",

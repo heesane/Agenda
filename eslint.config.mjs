@@ -21,6 +21,7 @@ const eslintConfig = defineConfig([
     "supabase/functions/_server/**",
     "src-tauri/**",
     "public/sw.js",
+    "storybook-static/**",
   ]),
 ]);
 

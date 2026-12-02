@@ -97,6 +97,7 @@
 - [x] ⌘K 빠른 추가 (자연어, 날짜·시간 하이라이트)
 - [x] 자체 날짜 선택기 (native date input 안 씀)
 - [x] 로그인 (Supabase, 가입 막음)
+- [~] 로그인 화면 디자인 시안 (2026-12-02): 데스크톱은 두 칸 — 왼쪽에 오늘 날짜와 지금 시각 앞뒤 8시간의 하루 흐름(글자 없는 일정·할 일·습관 블록, 현재 시각 선, 지난 블록은 흐리게), 오른쪽에 시간대 인사와 폼. 모바일은 날짜 한 줄 + 종류 점. 애니메이션: 블록이 차례로 떠오르고, 지금 선이 위에서 현재 시각까지 내려오면서 지나간 블록을 흐리게 하고 습관·할 일에 체크를 그린다. 그 뒤엔 지금 점이 천천히 숨 쉰다. 이 한 바퀴를 10초마다 되풀이하고(탭이 가려져 있으면 쉼), 2분 넘게 머물면 마지막 모습에서 멈춘다 — 브라우저로 10초 간격 11번 되풀이 후 멈춤 확인. 오른쪽은 인사·설명·폼이 시차를 두고 올라온다. 동작 줄이기를 켜면 마지막 모습만 보인다(`globals.css` 의 `login-*`·`.login-motion`). `src/components/auth/login-day-preview.tsx`·`login-greeting.tsx`. Ted 확인 전, 커밋 안 함
 
 ## 6. 데이터 계층
 
@@ -124,7 +125,7 @@
 - [x] `cargo check` 통과 (트레이 메뉴, 닫으면 숨기기, 로그인 시 자동 실행, 단일 인스턴스)
 - [x] 앱 아이콘 (public/icon.svg → PNG, `tauri icon` 으로 전체 세트)
 - [x] `pnpm tauri dev` 로 실제 창 띄워 봄 — 창이 떠서 /today 를 불러옴. 첫 실행 때 디버그 바이너리가 로그인 항목(`~/Library/LaunchAgents/Agenda.plist`)에 등록돼서 지웠고, 자동 실행 등록은 릴리스 빌드에서만 하도록 고침
-- [x] GitHub Actions: `ci.yml`(lint·typecheck·test·build·deno check·DB 검사·Win/Mac cargo check), `release.yml`(태그 → tauri-action 으로 .dmg·.msi 초안 릴리스). 2026-12-01 푸시로 `ci.yml` 첫 실행
+- [x] GitHub Actions: `ci.yml`(lint·typecheck·test·build·deno check·DB 검사·Win/Mac cargo check), `release.yml`(태그 → tauri-action 으로 .dmg·.msi 초안 릴리스). 2026-12-01 푸시로 `ci.yml` 첫 실행 — web·db·functions·desktop(macOS·Windows) 5개 job 전부 통과(run 46659226618). `actions/*@v4` 가 Node 20 경고를 내는데 Dependabot 이 올려 줄 것
 
 ## 10. 보안
 
@@ -148,6 +149,16 @@
 - [x] 앱을 로컬 Supabase 에 붙여 브라우저 확인: 로그인 안 하면 /login 으로, 로그인 후 오늘 화면, 습관 체크 → checkins 저장·그날 알림 정리,
   DB 에 직접 넣은 할 일이 새로고침 없이 뜸(Realtime), 채팅 → 제안 카드 만들기 → items·reminders 저장, 카드 상태 applied, 콘솔 에러 없음
 - [x] 브라우저로 화면 확인 (데스크톱 1568px: 오늘·캘린더·채팅·설정 / 모바일 500px: 오늘·캘린더). 체크, 연속 기록, ⌘K 하이라이트, 드래그 이동, 제안 카드 저장, 가짜 Google 가져오기까지 직접 눌러 봄
+
+## 11-1. Storybook (2026-12-02)
+
+- [x] Storybook 10.6.10 (`@storybook/nextjs-vite`, addon-docs·a11y). 11.0.0 은 나온 지 하루라 10.x 최신으로 고정
+- [x] `.storybook/` — Tailwind v4 는 `@tailwindcss/vite`, `@`·`@shared` 별칭, Pretendard 는 `@font-face` 로 직접 선언
+- [x] 앱 Providers 와 같은 데코레이터(서비스 워커만 뺌). Supabase 환경 변수가 없으니 로컬 데모 저장소로 돈다. 툴바에서 라이트·다크 전환(next-themes `forcedTheme`)
+- [x] 스토리: 소개(mdx) · 공통(항목 종류·세그먼트·머리말·날짜/시간 입력) · UI(Button·입력 요소·레이아웃) · 오늘(체크·다음 일정 카드·한 줄 추가) · 채팅(제안 카드 5종) · 화면(앱 셸에 오늘·캘린더·목록·채팅·설정, 모바일)
+- [x] `pnpm storybook`(6006) · `pnpm build-storybook` → `storybook-static/`(gitignore, eslint 무시)
+- [x] 정적 빌드를 브라우저로 확인: 오늘·설정·제안 카드, 다크 캘린더, 콘솔 에러 없음
+- [x] `.github/workflows/storybook.yml` — main 푸시(관련 경로) 때 빌드해 GitHub Pages 로 배포. 주소 https://heesane.github.io/Agenda/
 
 ## 12. 다음에 할 것 (코드)
 
