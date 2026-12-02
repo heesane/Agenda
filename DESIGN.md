@@ -59,7 +59,7 @@ Agenda 화면을 만들 때 따르는 기준. anti-slop 스킬은 방향을 정�
 
 ## 랜딩 페이지
 
-`/` (`src/app/page.tsx`, 히어로 장면 `src/components/landing/hero-demo.tsx`). 로그인 없이 보이고, 로그인한 사람은 proxy 가 `/today` 로 보낸다.
+`/` (`src/app/page.tsx`, 히어로 장면 `src/components/landing/hero-demo.tsx`). 로그인 여부와 상관없이 보인다(처음엔 로그인한 사람을 `/today` 로 보냈는데, 그러면 Ted 가 랜딩을 못 봐서 뺐다). 로그인 버튼은 `/today` 로 간다.
 Google OAuth 앱 게시 심사가 "로그인 전에 앱 목적을 볼 수 있는 홈페이지"를 요구해서 2026-12-02 에 만들었다.
 
 - **hallmark**: theme `ink` (deal: manual), genre modern-minimal, macrostructure 14 narrative-workflow.

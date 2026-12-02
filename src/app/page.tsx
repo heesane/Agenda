@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 /*
-  로그인 없이 보이는 소개 페이지 (Google OAuth 홈페이지 URL). 로그인한 사람은 proxy 가 /today 로 보낸다.
+  로그인 없이 보이는 소개 페이지 (Google OAuth 홈페이지 URL). 로그인한 사람도 본다. 로그인 버튼은 /today 로 가서, 로그인돼 있으면 바로 앱, 아니면 proxy 가 /login 으로 보낸다.
   hallmark: theme ink (deal: manual) · macrostructure 14 narrative-workflow · genre modern-minimal.
   히어로 문구는 Codex(gpt-6.2-sol, high)가 쓴 것. 히어로 오른쪽은 ⌘K 빠른 추가 장면 애니메이션(components/landing/hero-demo).
   ink 는 "상태 변화 말고는 움직이지 않기"지만, 이 장면은 앱이 하는 일 자체라 예외로 둔다 (DESIGN.md).
@@ -26,7 +26,7 @@ export default function LandingPage() {
     <div className="landing flex min-h-dvh flex-col">
       <header className={`${C} flex h-16 items-center justify-between`}>
         <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">Agenda</span>
-        <Link href="/login" className={`${BTN} min-h-10 border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] px-4 text-[14px] text-[var(--ink-ink)] hover:bg-[var(--ink-paper-3)]`}>
+        <Link href="/today" className={`${BTN} min-h-10 border border-[var(--ink-rule)] bg-[var(--ink-paper-2)] px-4 text-[14px] text-[var(--ink-ink)] hover:bg-[var(--ink-paper-3)]`}>
           로그인
         </Link>
       </header>
@@ -44,7 +44,7 @@ export default function LandingPage() {
               일정, 할 일, 습관을 한곳에서 관리하고 필요한 때 알림을 받아요.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-3">
-              <Link href="/login" className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}>
+              <Link href="/today" className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}>
                 로그인
               </Link>
               <span className="text-[14px] text-[var(--ink-muted)]">초대받은 계정으로 이용할 수 있어요.</span>
@@ -113,7 +113,7 @@ export default function LandingPage() {
         {/* 끝 */}
         <section className={`${C} flex flex-col items-start gap-5 py-16 md:flex-row md:items-center md:justify-between md:py-20`}>
           <p className="text-[clamp(20px,2.6vw,24px)] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">계정이 있으면 로그인해서 이어서 써요.</p>
-          <Link href="/login" className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}>
+          <Link href="/today" className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}>
             로그인
           </Link>
         </section>

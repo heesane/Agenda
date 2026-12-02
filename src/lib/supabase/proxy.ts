@@ -27,13 +27,8 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // getClaims 는 JWT 서명을 검증한다 (getSession 은 쿠키를 그대로 믿으므로 쓰지 않는다)
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  // "/" 는 소개 페이지라 누구나 보지만, 로그인한 사람은 바로 오늘 화면으로 보낸다
-  if (path === "/") {
-    if (!data?.claims) return response;
-    const url = request.nextUrl.clone();
-    url.pathname = "/today";
-    return NextResponse.redirect(url);
-  }
+  // "/" 는 소개 페이지라 로그인 여부와 상관없이 누구나 본다. 앱은 /today 에서 시작한다 (PWA start_url 도 /today)
+  if (path === "/") return response;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
   if (!data?.claims && !isPublic) {
     const url = request.nextUrl.clone();
