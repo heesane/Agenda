@@ -21,8 +21,10 @@
 
 - 화면 내용은 브라우저에 붙은 뒤에 그린다(`ClientOnly`). 데이터·현재 시각이 전부 브라우저에서 정해지는 앱이라
   서버 프리렌더에는 내비게이션 셸과 뼈대만 넣는다. Next 16 cacheComponents 가 프리렌더 중 `new Date()` 를 막기 때문.
-- Supabase 세션 쿠키는 HttpOnly 가 아니다. 문서는 HttpOnly 를 원하지만, 브라우저에서 Realtime·쿼리를 직접 하려면
-  토큰을 JS 가 읽어야 한다. 바꾸려면 데이터 접근을 Route Handler 로 옮기고 Realtime 용 짧은 토큰만 내려 주는 구조로 가야 한다 (다음에 할 것).
+- Supabase 세션 쿠키는 HttpOnly (2026-12-02 바꿈). 데이터 접근을 전부 Route Handler 로 옮기지 않고 "토큰 중개"로 갔다:
+  세션(refresh token 포함)은 서버만 읽는 HttpOnly 쿠키, 브라우저는 `/auth/session` 에서 짧은 access token 만 받아 메모리에 두고
+  supabase-js `accessToken` 옵션으로 REST·RPC·함수·Realtime 을 그대로 부른다. XSS 가 나면 어느 쪽이든 같은 출처 요청은 할 수 있으니,
+  막아야 할 핵심은 오래 사는 refresh token 이 JS 에 안 보이는 것이고 그건 둘 다 같다. 쿼리를 다 옮기는 건 일이 크고 Realtime 은 어차피 토큰이 필요하다.
 - 문서의 "Vercel 에 Edge Functions" 대신 AI·푸시는 문서대로 Supabase Edge Functions 에 두었다. Next 쪽 서버 코드는 auth/callback 하나뿐.
 - PWA 서비스 워커: Serwist 대신 `public/sw.js` 를 직접 작성 (푸시·알림 클릭·오프라인 안내만).
   `@serwist/turbopack` 은 Next 16 기본값인 `cacheComponents` 와 같이 쓰는 경로가 아직 따로 있어 MVP 에선 뺐다.
@@ -173,10 +175,18 @@
   - 로컬 Supabase 로 확인: 06 두 번 적용, 클라이언트가 Google 열·토큰 함수 못 건드림, 함수 401/400/409/끊기/cron 경로, 화면. **실제 Google 왕복은 아직** (Ted 의 OAuth 설정 뒤)
 - [ ] Google 일정 수정·삭제 (Ted 가 나중에 원함): scope 를 `calendar.events` 로 바꾸고 다시 연결. Google Cloud 동의 화면엔 이미 등록해 둠
 
-- [ ] 세션 쿠키 HttpOnly 로 바꾸기: 쿼리를 Route Handler 로 옮기고 Realtime 에는 짧은 토큰만
+- [x] 세션 쿠키 HttpOnly (2026-12-02, 「결정」의 토큰 중개): `/auth/login`·`/auth/logout`·`/auth/session`·`/auth/google` 라우트,
+  브라우저 클라이언트는 `accessToken` 옵션(`lib/supabase/session.ts`). 예전 JS 쿠키는 proxy 가 한 번 HttpOnly 로 다시 씀(`agenda-auth-httponly` 표시).
+  /auth/* 는 cross-site Origin·Sec-Fetch-Site 면 403. 로컬에서 로그인·쿠키 플래그·`document.cookie` 빈 것·쓰기·Realtime·로그아웃·소개 페이지 버튼 확인.
+  **Google 연결 시작(`/auth/google`)은 로컬에 Google 제공자가 없어 끝까지는 못 봄** (PKCE 쿠키가 HttpOnly 로 남는 것까지만)
 - [x] 랜딩 페이지 `/` + 개인정보처리방침 `/privacy` (2026-12-02, Google OAuth 게시 심사용). Search Console 인증 파일 `public/google340a20b3ff8be833.html`
 - [x] 랜딩에 hallmark 테마 입히기 (ink, narrative-workflow, 히어로 ⌘K 장면 애니메이션, 히어로 문구 Codex)
 - [ ] anti-slop·hallmark 스킬 프로젝트 설치 (`npx antislop-ai`, `npx skills add nutlope/hallmark`) — 에이전트 자동 승인에서 막혀 Ted 가 직접. 설치 뒤 sloplint --render 로 다시 검사
+- [x] 랜딩 QA (2026-12-02, `fb01d10`): 사용 사례 카드 빼고 공유 일정 견본·어디서든 쓰기(웹·Mac·Windows·휴대폰, 제약까지)·펼친 Google 데이터 안내·FAQ. 초대제 베타 문구, 방해 금지 시간은 설정값, 하루 흐름 높이 꽉 채우기, 로그인 로고 → `/`
+- [x] 회원 탈퇴 (2026-12-02, `350f289`, Ted: 공유 일정 주인이면 노란 경고): 설정 → 계정 → 회원 탈퇴, "탈퇴"를 적어야 켜짐.
+  `delete-account` 함수(Google 권한 회수 → `db/09` `prepare_account_deletion` → auth 삭제 cascade). Vault 의 Claude 키·Google 토큰 삭제,
+  남의 여행에 넣은 세부 일정은 여행 주인에게 넘김. 검사 `db/check/account-deletion-assert.sql`. 운영에 09·함수 배포, Ted 가 운영에서 동작 확인
+- [ ] 회원가입: 지금은 초대제 문구만 솔직하게 (2026-12-02 Ted). 열게 되면 초대 코드 방식 검토 (AI 비용·악용·인증 메일)
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
 
 ## 13. Ted 손이 필요한 것 (M0 실기기 확인 등)
@@ -190,5 +200,5 @@
   Tauri `shell/config.js` 주소와 `capabilities/remote.json` 을 이 도메인으로 맞춤 (`*.vercel.app` 전체 허용 → 이 도메인만)
 - [x] Ted 계정 만들기 → 배포 앱 로그인 → 설정에서 Claude 키 (2026-12-02, 처음엔 키가 만료돼서 실패)
 - [ ] Google Calendar 연결: Cloud OAuth 클라이언트 → Supabase Google 제공자·Manual linking·Redirect URL → secrets `GOOGLE_CLIENT_ID/SECRET` → `db/06` → `gcal-sync` 배포
-- [ ] iPhone 홈 화면 PWA 테스트 푸시 (잠금 화면, 1시간·8시간 뒤, 집중 모드)
+- [x] iPhone 홈 화면 PWA 테스트 푸시 (2026-12-02 Ted 확인: 홈 화면 PWA 로 푸시 잘 옴)
 - [ ] Windows 에서 `pnpm tauri dev`

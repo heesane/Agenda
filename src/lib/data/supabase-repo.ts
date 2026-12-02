@@ -6,6 +6,7 @@ import type { ChatTurnResult } from "@shared/chat-core.ts";
 import type { Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, TripMember, UserSettings } from "@shared/types.ts";
 import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import type { ImportResult } from "../gcal/types";
+import { getSession, signOut } from "../supabase/session";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
 import { RepoError, VersionConflictError, keyError, type ChatResponse, type OwnedSharedTrip, type Repository, type Snapshot, type TripChannel, type TripPresence } from "./repository";
 
@@ -24,10 +25,11 @@ export class SupabaseRepository implements Repository {
   readonly mode = "supabase" as const;
   constructor(private readonly db: SupabaseClient) {}
 
+  // 세션은 HttpOnly 쿠키라 db.auth 를 못 쓴다. /auth/session 이 서명을 확인하고 준 사용자 id 를 쓴다
   private async userId(): Promise<string> {
-    const { data } = await this.db.auth.getUser();
-    if (!data.user) throw new RepoError("로그인이 필요해요", "unauthorized");
-    return data.user.id;
+    const s = await getSession();
+    if (!s) throw new RepoError("로그인이 필요해요", "unauthorized");
+    return s.userId;
   }
 
   async loadSnapshot(): Promise<Snapshot> {
@@ -42,7 +44,7 @@ export class SupabaseRepository implements Repository {
       this.db.from("reminders").select("*").gte("fire_at", sinceReminder).order("fire_at"),
       this.db.from("event_members").select("*").is("removed_at", null),
       this.db.from("event_locks").select("*").gt("expires_at", new Date().toISOString()),
-      this.db.auth.getUser(),
+      getSession(),
     ]);
     return {
       items: must(items, "항목 불러오기") as Item[],
@@ -52,7 +54,7 @@ export class SupabaseRepository implements Repository {
       // 08 을 아직 안 돌린 DB 면 공유 테이블이 없다. 앱은 공유 없이 그대로 돈다
       members: (members.error ? [] : members.data) as TripMember[],
       locks: (locks.error ? [] : locks.data) as ItemLock[],
-      userId: me.data.user?.id ?? null,
+      userId: me?.userId ?? null,
     };
   }
 
@@ -239,8 +241,8 @@ export class SupabaseRepository implements Repository {
       const body = res ? ((await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null) : null;
       throw new RepoError(body?.error?.message ?? "탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요", body?.error?.code ?? "delete_failed");
     }
-    // 서버에서 계정이 지워졌으니 이 기기의 세션도 지운다
-    await this.db.auth.signOut({ scope: "local" });
+    // 서버에서 계정이 지워졌으니 이 기기의 세션 쿠키도 지운다
+    await signOut();
   }
 
   // ── 공유 일정 ──

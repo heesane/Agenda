@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isSupabaseConfigured } from "@/lib/env";
-import { getBrowserSupabase } from "@/lib/supabase/client";
+import { signInWithPassword } from "@/lib/supabase/session";
 
 export function LoginForm() {
   const router = useRouter();
@@ -41,9 +41,9 @@ export function LoginForm() {
         e.preventDefault();
         setBusy(true);
         setError(null);
-        const { error: err } = await getBrowserSupabase().auth.signInWithPassword({ email: email.trim(), password });
+        const ok = await signInWithPassword(email.trim(), password);
         setBusy(false);
-        if (err) return setError("이메일이나 비밀번호가 맞지 않아요");
+        if (!ok) return setError("이메일이나 비밀번호가 맞지 않아요");
         router.replace(safeNext);
         router.refresh();
       }}

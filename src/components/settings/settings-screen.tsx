@@ -21,7 +21,7 @@ import { GoogleMark } from "@/components/common/google-mark";
 import { AppUpdateRow } from "@/components/settings/app-update";
 import { DeleteAccountButton } from "@/components/settings/delete-account";
 import { currentPushSubscription, pushSupport, showLocalTestNotification, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
-import { getBrowserSupabase } from "@/lib/supabase/client";
+import { signOut } from "@/lib/supabase/session";
 import { isTauri } from "@/lib/tauri/env";
 import { cn } from "@/lib/utils";
 import { isDesktopNotifyOn, setDesktopNotifyOn } from "@/lib/tauri/notify-pref";
@@ -127,7 +127,7 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
               variant="outline"
               size="sm"
               onClick={async () => {
-                await getBrowserSupabase().auth.signOut();
+                await signOut();
                 qc.clear();
                 router.replace("/login");
               }}

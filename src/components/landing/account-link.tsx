@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { isSupabaseConfigured } from "@/lib/env";
-import { getBrowserSupabase } from "@/lib/supabase/client";
+import { getSession, signOut as signOutServer } from "@/lib/supabase/session";
 
 // ── 세션 여부를 페이지 안 여러 버튼이 함께 본다 ──────────────────────────────
 let signedIn = false;
@@ -23,16 +23,14 @@ function useSignedIn(): [boolean, () => Promise<void>] {
   useEffect(() => {
     if (!isSupabaseConfigured || loaded) return;
     loaded = true;
-    // getSession 은 쿠키만 읽는다 (네트워크 없음). 문구용이라 서명 검증까지는 필요 없다
-    void getBrowserSupabase()
-      .auth.getSession()
-      .then(({ data }) => {
-        signedIn = Boolean(data.session);
-        emit();
-      });
+    // 세션 쿠키는 HttpOnly 라 JS 가 못 읽는다. /auth/session 에 물어본다 (서버가 서명까지 확인)
+    void getSession().then((s) => {
+      signedIn = Boolean(s);
+      emit();
+    });
   }, []);
   const signOut = async () => {
-    await getBrowserSupabase().auth.signOut();
+    await signOutServer();
     signedIn = false;
     emit();
   };

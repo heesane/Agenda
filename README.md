@@ -101,7 +101,7 @@ pnpm tauri build   # 배포 주소를 띄우는 앱을 만든다
 ### Google 연결 (데스크톱)
 
 v0.0.4 부터 데스크톱 앱의 "연결하기"는 앱 창이 아니라 사용자 기본 브라우저에서 Google 로그인을 연다(저장된 Google 로그인을 그대로 쓰고, Google 이 웹뷰 로그인을 막는 문제도 피한다).
-흐름: 앱이 `skipBrowserRedirect` 로 인증 주소만 받아 브라우저로 연다 → Google → Supabase → 웹 `/auth/callback?desktop=1` 이 code 를 바꾸지 않고 `agenda://auth/callback?code=…` 로 앱을 부른다 → 앱(Rust, deep-link)이 메인 창을 `/auth/callback?code=…` 로 보내고, 앱 창의 PKCE 쿠키로 세션을 마무리한다.
+흐름: 서버 `/auth/google` 이 `skipBrowserRedirect` 로 인증 주소만 만들어 주고(PKCE 쿠키는 앱 창에 HttpOnly 로), 앱이 그 주소를 브라우저로 연다 → Google → Supabase → 웹 `/auth/callback?desktop=1` 이 code 를 바꾸지 않고 `agenda://auth/callback?code=…` 로 앱을 부른다 → 앱(Rust, deep-link)이 메인 창을 `/auth/callback?code=…` 로 보내고, 앱 창의 PKCE 쿠키로 세션을 마무리한다.
 Supabase → Authentication → URL Configuration 의 Redirect URLs 에 `https://agenda-one-tau-42.vercel.app/**` 가 있어야 한다(쿼리에 `desktop=1` 이 붙는다).
 
 ### 앱 업데이트
@@ -121,7 +121,7 @@ TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/agenda-updater.key)" TAURI_SIGNING_PRI
 
 ## 알려진 한계
 
-- Supabase 세션은 `@supabase/ssr` 기본 쿠키에 있다. 브라우저 쪽 Realtime·쿼리가 토큰을 읽어야 해서 HttpOnly 가 아니다
-  (PROGRESS.md 「결정」 참고).
+- Supabase 세션 쿠키는 HttpOnly 다. 브라우저는 `/auth/session` 에서 받은 짧은 access token 만 메모리에 두고 쓴다.
+  XSS 가 나면 그 토큰(1시간)은 쓸 수 있지만 refresh token 은 못 가져간다 (PROGRESS.md 「결정」 참고).
 - 오프라인에서는 열리지 않는다 (연결 없음 화면만).
 - 로컬 Supabase 로 함수·DB·cron 왕복은 확인했지만(PROGRESS.md 11), 실제 Claude 키 호출과 기기 푸시 수신은 아직 확인하지 않았다.
