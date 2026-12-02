@@ -162,7 +162,8 @@
 - [ ] Google 일정 수정·삭제 (Ted 가 나중에 원함): scope 를 `calendar.events` 로 바꾸고 다시 연결. Google Cloud 동의 화면엔 이미 등록해 둠
 
 - [ ] 세션 쿠키 HttpOnly 로 바꾸기: 쿼리를 Route Handler 로 옮기고 Realtime 에는 짧은 토큰만
-- [ ] `/welcome` 랜딩 페이지 (hallmark 테마 골라서)
+- [x] 랜딩 페이지 `/` + 개인정보처리방침 `/privacy` (2026-12-02, Google OAuth 게시 심사용). Search Console 인증 파일 `public/google340a20b3ff8be833.html`
+- [ ] 랜딩에 hallmark 테마 입히기
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
 
 ## 13. Ted 손이 필요한 것 (M0 실기기 확인 등)

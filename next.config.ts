@@ -43,9 +43,6 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  async redirects() {
-    return [{ source: "/", destination: "/today", permanent: false }];
-  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
