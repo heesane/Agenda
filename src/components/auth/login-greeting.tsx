@@ -1,5 +1,6 @@
 "use client";
 // 시간대에 따라 바뀌는 인사. 현재 시각은 브라우저에서만 정한다 (서버 프리렌더에는 기본 문구).
+// 누가 로그인할지 모르는 화면이라 이름은 넣지 않는다 (2026-12-03, 예전엔 "Ted" 가 박혀 있었다).
 import { formatKoDate, toDateKey, zonedParts } from "@shared/time.ts";
 import { useMounted } from "@/hooks/use-mounted";
 
@@ -31,7 +32,7 @@ export function LoginGreeting() {
         )}
       </p>
       <h1 className="text-[26px] font-semibold tracking-tight animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500">
-        {now ? greeting(zonedParts(now).hour) : "다시 왔네요"}, Ted
+        {now ? greeting(zonedParts(now).hour) : "어서 오세요"}
       </h1>
       <p className="mt-1.5 text-sm text-muted-foreground animate-in fade-in slide-in-from-bottom-2 fill-mode-both delay-100 duration-500">
         로그인하면 오늘 하루로 바로 넘어가요.
