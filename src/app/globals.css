@@ -282,3 +282,50 @@ body {
     animation: none;
   }
 }
+
+/* 로그인 화면 하루 흐름 애니메이션 (login-day-preview.tsx) */
+@keyframes login-sweep {
+  from {
+    transform: translateY(var(--sweep-from, 0px));
+  }
+}
+@keyframes login-dim {
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes login-fill {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes login-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes login-pulse {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+/* 동작 줄이기: 움직임 없이 마지막 모습만 보여 준다 */
+@media (prefers-reduced-motion: reduce) {
+  .login-motion,
+  .login-motion * {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}
