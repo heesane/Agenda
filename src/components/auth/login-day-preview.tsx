@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 const MAX_MS = 2 * 60_000; // 이만큼 머물면 멈춘다
 
 const HOURS = 7; // 하루 흐름에 보여 줄 시간 폭
-const HOUR_PX = 50;
+const HOUR_PX = 60;
 const STAGE_H = HOURS * HOUR_PX; // 네 장면 높이를 같게 해서 바꿀 때 흔들리지 않게
 
 type Kind = "event" | "task" | "habit" | "ai";
@@ -76,7 +76,7 @@ type Built = ReturnType<typeof buildScenes>;
 
 export function LoginDayPreview() {
   const mounted = useMounted();
-  return <div className="login-motion relative flex h-full flex-col px-10 py-12 lg:px-14">{mounted ? <Demo built={buildScenes(new Date())} /> : null}</div>;
+  return <div className="login-motion relative flex h-full flex-col px-10 py-12 lg:px-14 xl:px-20">{mounted ? <Demo built={buildScenes(new Date())} /> : null}</div>;
 }
 
 function Demo({ built: initial }: { built: Built }) {
@@ -227,16 +227,16 @@ function Demo({ built: initial }: { built: Built }) {
     <div ref={rootRef} className="relative flex flex-1 flex-col">
       <div className="animate-in fade-in slide-in-from-bottom-1 duration-500">
         <p className="text-[13px] font-semibold text-now">오늘</p>
-        <p className="mt-1 text-[28px] font-semibold tracking-tight">
+        <p className="mt-1 text-[28px] font-semibold tracking-tight xl:text-[34px]">
           {month}월 {day}일 <span className="text-muted-foreground">{koWeekday(todayKey)}요일</span>
         </p>
       </div>
 
-      <div className="mt-8 flex max-w-md flex-1 flex-col" aria-hidden>
+      <div className="my-auto flex w-full max-w-xl flex-col py-10 xl:max-w-2xl 2xl:max-w-3xl" aria-hidden>
         {/* ⌘K 빠른 추가 입력창 */}
-        <div className="flex h-12 items-center gap-2.5 rounded-[10px] border bg-background px-3 shadow-xs">
-          <kbd className="shrink-0 rounded border px-1.5 font-sans text-[12px] text-muted-foreground">⌘K</kbd>
-          <span className="relative min-w-0 flex-1 truncate text-[15px]">
+        <div className="flex h-14 items-center gap-3 rounded-xl border bg-background px-4 shadow-xs">
+          <kbd className="shrink-0 rounded border px-1.5 font-sans text-[13px] text-muted-foreground">⌘K</kbd>
+          <span className="relative min-w-0 flex-1 truncate text-[17px]">
             {phase === "thinking" ? (
               <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                 <Sparkles className="hero-pulse size-4" /> AI가 정리하는 중
@@ -253,7 +253,7 @@ function Demo({ built: initial }: { built: Built }) {
           </span>
           <span
             className={cn(
-              "shrink-0 rounded-md border px-1.5 py-0.5 text-[12px] font-semibold transition-[transform,background-color,color] duration-150",
+              "shrink-0 rounded-md border px-2 py-0.5 text-[13px] font-semibold transition-[transform,background-color,color] duration-150",
               phase === "enter" ? "translate-y-px border-foreground bg-foreground text-background" : phase === "ready" ? "border-foreground text-foreground" : "text-muted-foreground",
             )}
           >
@@ -262,7 +262,7 @@ function Demo({ built: initial }: { built: Built }) {
         </div>
 
         {/* 장면마다 바뀌는 화면 */}
-        <div className="relative mt-4" style={{ height: STAGE_H }}>
+        <div className="relative mt-6" style={{ height: STAGE_H }}>
           <div key={`${cur.kind}`} className="hero-fade absolute inset-0">
             {cur.kind === "event" && <EventView built={built} scene={cur} slotRef={slotRef} landed={landed} stopped={stopped} />}
             {cur.kind === "task" && <TaskView scene={cur} slotRef={slotRef} landed={landed} done={phase === "done"} />}
@@ -272,7 +272,7 @@ function Demo({ built: initial }: { built: Built }) {
         </div>
 
         {/* 지금 어떤 쓰임새인지 */}
-        <ul className="mt-6 flex gap-5 text-xs">
+        <ul className="mt-8 flex gap-6 text-[13px]">
           {TABS.map((t) => (
             <li key={t.kind} className={cn("flex items-center gap-1.5 transition-colors duration-300", t.kind === cur.kind ? "font-semibold text-foreground" : "text-muted-foreground/70")}>
               <span className={cn("size-2 rounded-full transition-opacity duration-300", t.dot, t.kind !== cur.kind && "opacity-40")} />
@@ -286,7 +286,7 @@ function Demo({ built: initial }: { built: Built }) {
       <div
         ref={ghostRef}
         aria-hidden
-        className={cn("pointer-events-none absolute z-20 flex origin-top-left items-center overflow-hidden rounded-lg px-3 text-[13px] font-medium", ghostTone, phase === "flying" ? "" : "invisible")}
+        className={cn("pointer-events-none absolute z-20 flex origin-top-left items-center overflow-hidden rounded-lg px-3.5 text-[15px] font-medium", ghostTone, phase === "flying" ? "" : "invisible")}
       >
         <span className="truncate">{cur.title}</span>
       </div>
@@ -321,28 +321,28 @@ function EventView({ built, scene, slotRef, landed, stopped }: { built: Built; s
     <div className="relative h-full overflow-hidden [mask-image:linear-gradient(to_bottom,black_88%,transparent)]">
       {Array.from({ length: HOURS + 1 }, (_, i) => (
         <div key={i} className="absolute inset-x-0 flex items-center gap-3" style={{ top: i * HOUR_PX }}>
-          <span className="w-10 -translate-y-px text-right text-xs text-muted-foreground/70 tabular">{pad(start + i)}:00</span>
+          <span className="w-12 -translate-y-px text-right text-[13px] text-muted-foreground/70 tabular">{pad(start + i)}:00</span>
           <span className="h-px flex-1 bg-border" />
         </div>
       ))}
 
-      <div className="absolute inset-y-0 right-0 left-[3.25rem]">
+      <div className="absolute inset-y-0 right-0 left-[3.75rem]">
         {shapes.map((s, i) => {
           const past = (s.at + (s.dur ?? 0.7)) * HOUR_PX < nowTop;
           return <Shape key={i} {...s} delay={i * 60} past={past} />;
         })}
         <div ref={slotRef} className="absolute right-0 left-1" style={{ top: slotAt * HOUR_PX + 2, height: HOUR_PX - 4 }}>
           {landed && (
-            <div className="hero-settle flex h-full items-center gap-2 rounded-lg border-l-[3px] border-event bg-event-soft px-3 shadow-xs">
-              <span className="truncate text-[13px] font-medium">{scene.title}</span>
-              <span className="ml-auto shrink-0 text-xs text-event tabular">{scene.meta}</span>
+            <div className="hero-settle flex h-full items-center gap-2 rounded-lg border-l-[3px] border-event bg-event-soft px-3.5 shadow-xs">
+              <span className="truncate text-[15px] font-medium">{scene.title}</span>
+              <span className="ml-auto shrink-0 text-[13px] text-event tabular">{scene.meta}</span>
             </div>
           )}
         </div>
       </div>
 
       <div className="absolute inset-x-0 z-10 flex items-center gap-3" style={{ top: nowTop }}>
-        <span className="w-10 -translate-y-px text-right text-[11px] font-semibold text-now tabular">
+        <span className="w-12 -translate-y-px text-right text-[12px] font-semibold text-now tabular">
           {pad(hour)}:{pad(minute)}
         </span>
         <span className="relative h-px flex-1 bg-now">
@@ -366,8 +366,8 @@ function Shape({ kind, at, dur, width, delay, past }: { kind: "event" | "task" |
   }
   const task = kind === "task";
   return (
-    <div className={cn(outer, "flex h-8 items-center gap-2.5 rounded-lg px-2.5", task ? "bg-task-soft" : "bg-habit-soft")} style={style}>
-      <span className={cn("size-3.5 shrink-0 border-2", task ? "rounded-[4px] border-task/60" : "rounded-full border-habit/60")} />
+    <div className={cn(outer, "flex h-10 items-center gap-3 rounded-lg px-3", task ? "bg-task-soft" : "bg-habit-soft")} style={style}>
+      <span className={cn("size-4 shrink-0 border-2", task ? "rounded-[4px] border-task/60" : "rounded-full border-habit/60")} />
       <span className={cn("block h-2 flex-1 rounded-full", task ? "bg-task/25" : "bg-habit/25")} />
     </div>
   );
@@ -379,16 +379,16 @@ function TaskView({ scene, slotRef, landed, done }: { scene: Scene; slotRef: Ref
     <ListCard title="할 일">
       <GhostRow tone="task" width="62%" />
       <GhostRow tone="task" width="45%" checked />
-      <div ref={slotRef} className="h-12">
+      <div ref={slotRef} className="h-14">
         {landed && (
-          <div className="hero-settle flex h-full items-center gap-3 rounded-lg bg-task-soft/60 px-3">
+          <div className="hero-settle flex h-full items-center gap-3.5 rounded-xl bg-task-soft/60 px-4">
             <CheckBox tone="task" checked={done} />
-            <span className={cn("truncate text-[14px] transition-colors duration-300", done && "text-muted-foreground line-through")}>{scene.title}</span>
-            <span className="ml-auto shrink-0 rounded-md bg-task-soft px-1.5 py-0.5 text-[11px] font-semibold text-task">{scene.meta}</span>
+            <span className={cn("truncate text-[16px] transition-colors duration-300", done && "text-muted-foreground line-through")}>{scene.title}</span>
+            <span className="ml-auto shrink-0 rounded-md bg-task-soft px-2 py-0.5 text-[12px] font-semibold text-task">{scene.meta}</span>
           </div>
         )}
       </div>
-      {done && <p className="hero-fade pt-1 text-xs text-muted-foreground">끝낸 일은 아래로 접어 둬요</p>}
+      {done && <p className="hero-fade pt-1 text-[13px] text-muted-foreground">끝낸 일은 아래로 접어 둬요</p>}
     </ListCard>
   );
 }
@@ -398,19 +398,19 @@ function HabitView({ scene, slotRef, landed, done }: { scene: Scene; slotRef: Re
   return (
     <ListCard title="습관">
       <GhostRow tone="habit" width="50%" checked />
-      <div ref={slotRef} className="h-14">
+      <div ref={slotRef} className="h-[4.5rem]">
         {landed && (
-          <div className="hero-settle flex h-full items-center gap-3 rounded-lg bg-habit-soft/60 px-3">
+          <div className="hero-settle flex h-full items-center gap-3.5 rounded-xl bg-habit-soft/60 px-4">
             <CheckBox tone="habit" checked={done} big />
             <span className="min-w-0">
-              <span className="block truncate text-[14px] font-medium">{scene.title}</span>
-              <span className="block text-xs text-muted-foreground tabular">{scene.meta}</span>
+              <span className="block truncate text-[16px] font-medium">{scene.title}</span>
+              <span className="block text-[13px] text-muted-foreground tabular">{scene.meta}</span>
             </span>
             <span className="ml-auto flex shrink-0 items-baseline gap-0.5 text-habit">
-              <span key={done ? 1 : 0} className="inline-block text-[20px] font-semibold tabular animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <span key={done ? 1 : 0} className="inline-block text-[24px] font-semibold tabular animate-in fade-in slide-in-from-bottom-2 duration-300">
                 {done ? 1 : 0}
               </span>
-              <span className="text-xs">일 연속</span>
+              <span className="text-[13px]">일 연속</span>
             </span>
           </div>
         )}
@@ -429,42 +429,42 @@ function AiView({ scene, phase }: { scene: Scene; phase: Phase }) {
     <div className="h-full">
       {sent ? (
         <div className="hero-fade flex justify-end">
-          <p className="max-w-[80%] rounded-2xl rounded-br-md bg-muted px-3.5 py-2 text-[14px]">{scene.text}</p>
+          <p className="max-w-[80%] rounded-2xl rounded-br-md bg-muted px-4 py-2.5 text-[16px]">{scene.text}</p>
         </div>
       ) : (
-        <p className="pt-2 text-[13px] text-muted-foreground">애매하게 적어도 AI가 정리해 줘요</p>
+        <p className="pt-2 text-[14px] text-muted-foreground">애매하게 적어도 AI가 정리해 줘요</p>
       )}
       {phase === "thinking" && (
-        <p className="hero-fade mt-4 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        <p className="hero-fade mt-5 inline-flex items-center gap-1.5 text-[14px] text-muted-foreground">
           <Sparkles className="hero-pulse size-3.5" /> 정리하는 중
         </p>
       )}
       {showCard && (
-        <div className="hero-fade mt-4 max-w-[88%] rounded-xl border bg-background p-3.5 shadow-sm">
+        <div className="hero-fade mt-5 max-w-[85%] rounded-xl border bg-background p-5 shadow-sm">
           <div className="flex items-center gap-2">
             <span className="inline-flex h-5 items-center rounded-md bg-task-soft px-1.5 text-[12px] font-semibold text-task">할 일</span>
             <span className="inline-flex items-center gap-1 text-[12px] text-muted-foreground">
               <Sparkles className="size-3" /> AI 제안
             </span>
           </div>
-          <p className="mt-2 text-[15px] font-semibold">{scene.title}</p>
-          <p className="mt-0.5 text-[13px] text-muted-foreground tabular">{scene.meta}</p>
-          <div className="mt-3 flex h-8 items-center gap-2">
+          <p className="mt-2.5 text-[18px] font-semibold">{scene.title}</p>
+          <p className="mt-0.5 text-[14px] text-muted-foreground tabular">{scene.meta}</p>
+          <div className="mt-4 flex h-9 items-center gap-2">
             {added ? (
-              <span className="hero-settle inline-flex items-center gap-1.5 text-[13px] font-medium text-habit">
+              <span className="hero-settle inline-flex items-center gap-1.5 text-[14px] font-medium text-habit">
                 <Check className="size-4" /> 할 일에 추가했어요
               </span>
             ) : (
               <>
                 <span
                   className={cn(
-                    "inline-flex h-8 items-center rounded-lg bg-foreground px-3 text-[13px] font-semibold text-background transition-[transform,opacity] duration-150",
+                    "inline-flex h-9 items-center rounded-lg bg-foreground px-4 text-[14px] font-semibold text-background transition-[transform,opacity] duration-150",
                     phase === "confirm" && "translate-y-px opacity-80",
                   )}
                 >
                   만들기
                 </span>
-                <span className="inline-flex h-8 items-center rounded-lg border px-3 text-[13px]">고치기</span>
+                <span className="inline-flex h-9 items-center rounded-lg border px-4 text-[14px]">고치기</span>
               </>
             )}
           </div>
@@ -477,8 +477,8 @@ function AiView({ scene, phase }: { scene: Scene; phase: Phase }) {
 // ── 목록 공용 조각 ───────────────────────────────────────────────────────
 function ListCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="mb-1 text-[13px] font-semibold text-muted-foreground">{title}</h3>
+    <div className="flex flex-col gap-2.5">
+      <h3 className="mb-1 text-[14px] font-semibold text-muted-foreground">{title}</h3>
       {children}
     </div>
   );
@@ -486,9 +486,9 @@ function ListCard({ title, children }: { title: string; children: React.ReactNod
 
 function GhostRow({ tone, width, checked }: { tone: "task" | "habit"; width: string; checked?: boolean }) {
   return (
-    <div className={cn("flex h-12 items-center gap-3 px-3", checked && "opacity-50")}>
+    <div className={cn("flex h-14 items-center gap-3.5 px-4", checked && "opacity-50")}>
       <CheckBox tone={tone} checked={!!checked} still />
-      <span className={cn("block h-2 rounded-full", tone === "task" ? "bg-task/25" : "bg-habit/25")} style={{ width }} />
+      <span className={cn("block h-2.5 rounded-full", tone === "task" ? "bg-task/25" : "bg-habit/25")} style={{ width }} />
     </div>
   );
 }
@@ -497,7 +497,7 @@ function GhostRow({ tone, width, checked }: { tone: "task" | "habit"; width: str
 function CheckBox({ tone, checked, big, still }: { tone: "task" | "habit"; checked: boolean; big?: boolean; still?: boolean }) {
   const task = tone === "task";
   return (
-    <span className={cn("relative shrink-0 border-2", big ? "size-6" : "size-[18px]", task ? "rounded-[5px] border-task/70" : "rounded-full border-habit/70")}>
+    <span className={cn("relative shrink-0 border-2", big ? "size-7" : "size-5", task ? "rounded-[5px] border-task/70" : "rounded-full border-habit/70")}>
       {checked && (
         <>
           <span className={cn("absolute -inset-[2px]", task ? "rounded-[5px] bg-task" : "rounded-full bg-habit")} style={still ? undefined : { animation: "login-fill 320ms cubic-bezier(0.3,1.4,0.5,1) both" }} />
