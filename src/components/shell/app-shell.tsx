@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Download, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -12,6 +12,26 @@ import { useSettings } from "@/lib/data/hooks";
 import { useMounted } from "@/hooks/use-mounted";
 import { NAV_ITEMS } from "./nav-items";
 import { ThemeToggle } from "./theme-toggle";
+
+const MAIN_ITEMS = NAV_ITEMS.filter((i) => i.href !== "/settings");
+const SETTINGS_ITEM = NAV_ITEMS.find((i) => i.href === "/settings")!;
+const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+function SideLink({ href, label, icon: Icon, active }: { href: string; label: string; icon: ComponentType<{ className?: string }>; active: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
+        active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+      )}
+    >
+      <Icon className="size-4" />
+      {label}
+    </Link>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -49,41 +69,22 @@ export function AppShell({ children }: { children: ReactNode }) {
           <kbd className="rounded border bg-muted px-1.5 font-mono text-[11px]">⌘K</kbd>
         </button>
         <nav className="flex flex-col gap-0.5" aria-label="주 메뉴">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href || pathname.startsWith(`${href}/`);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
-                  active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
-                )}
-              >
-                <Icon className="size-4" />
-                {label}
-              </Link>
-            );
-          })}
+          {MAIN_ITEMS.map((item) => (
+            <SideLink key={item.href} {...item} active={isActive(pathname, item.href)} />
+          ))}
         </nav>
+        {/* 설정은 사람들이 흔히 찾는 왼쪽 아래에 둔다 (모바일 하단 탭에는 그대로) */}
         <div className="mt-auto flex flex-col gap-3">
-          {/* 데스크톱 앱 안에서는 숨긴다 (이미 앱). 서버 렌더와 맞추려고 마운트 뒤에 판단 */}
-          {mounted && !isTauri() && (
-            <Link
-              href="/downloads"
-              aria-current={pathname === "/downloads" ? "page" : undefined}
-              className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground"
-            >
-              <Download className="size-4" />
-              앱 내려받기
-            </Link>
-          )}
           {!isSupabaseConfigured && (
             <div className="px-2">
               <DemoBadge />
             </div>
           )}
+          <div className="flex flex-col gap-0.5">
+            {/* 데스크톱 앱 안에서는 숨긴다 (이미 앱). 서버 렌더와 맞추려고 마운트 뒤에 판단 */}
+            {mounted && !isTauri() && <SideLink href="/downloads" label="앱 내려받기" icon={Download} active={pathname === "/downloads"} />}
+            <SideLink href={SETTINGS_ITEM.href} label={SETTINGS_ITEM.label} icon={SETTINGS_ITEM.icon} active={isActive(pathname, SETTINGS_ITEM.href)} />
+          </div>
         </div>
       </aside>
 
