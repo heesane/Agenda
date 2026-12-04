@@ -78,6 +78,8 @@ export function googleDayUrl(dateKey: string): string {
 }
 
 export class GoogleAuthError extends Error {}
+/** 토큰은 살아 있는데 Calendar 권한이 없다. 동의 화면에서 캘린더 체크박스를 빼고 넘어간 경우 */
+export class GoogleScopeError extends Error {}
 
 /** primary 캘린더의 기간 안 이벤트를 전부 읽는다 (페이지 10장까지) */
 export async function fetchGoogleEvents(accessToken: string, from: Date, to: Date, fetchImpl: typeof fetch = fetch): Promise<ExternalEvent[]> {
@@ -99,6 +101,10 @@ export async function fetchGoogleEvents(accessToken: string, from: Date, to: Dat
     if (res.status === 401) throw new GoogleAuthError("Google Calendar 권한 없음 (401)");
     if (!res.ok) {
       const reason = await res.text().then((t) => t.match(/"reason":\s*"([^"]+)"/)?.[1] ?? "").catch(() => "");
+      // 403 중 권한 부족만 따로 본다. 다른 403(API 꺼짐·쿼터)은 다시 연결해도 안 낫는다
+      if (res.status === 403 && (reason === "insufficientPermissions" || reason === "ACCESS_TOKEN_SCOPE_INSUFFICIENT")) {
+        throw new GoogleScopeError("Google Calendar 읽기 권한이 없음 (403)");
+      }
       throw new Error(`Google Calendar 오류 (${res.status}${reason ? ` ${reason}` : ""})`);
     }
     const body = googleEventsResponse.parse(await res.json());

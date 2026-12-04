@@ -343,6 +343,16 @@ function PushRow() {
   );
 }
 
+/** /auth/callback 이 붙여 보낸 ?google= 결과를 토스트로. 값은 route.ts 의 GoogleResult 와 맞춘다 */
+function showGoogleResult(result: string) {
+  if (result === "connected") toast.success("Google Calendar를 연결했어요. 일정을 가져왔어요");
+  else if (result === "pending") toast.success("Google Calendar를 연결했어요. 일정은 몇 분 안에 가져올게요");
+  else if (result === "scope") toast.error("캘린더 읽기 권한이 빠졌어요. 다시 연결하고 Google 화면에서 캘린더 항목에 체크해 주세요", { duration: 10000 });
+  else if (result === "denied") toast("Google 연결을 취소했어요. 언제든 다시 연결할 수 있어요");
+  else if (result === "taken") toast.error("이 Google 계정은 이미 다른 Agenda 계정에 연결돼 있어요");
+  else toast.error("Google 연결을 저장하지 못했어요. 다시 시도해 주세요");
+}
+
 function GoogleRow({ settings }: { settings: UserSettings }) {
   const repo = useRepo();
   const qc = useQueryClient();
@@ -354,8 +364,7 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
     const params = new URLSearchParams(location.search);
     const result = params.get("google");
     if (!result) return;
-    if (result === "connected") toast.success("Google Calendar를 연결했어요. 일정을 가져왔어요");
-    else toast.error("Google 연결을 저장하지 못했어요. 다시 시도해 주세요");
+    showGoogleResult(result);
     params.delete("google");
     history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}`);
     void qc.invalidateQueries();
@@ -386,7 +395,7 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
         toast.success(`${res.added}개 추가, ${res.updated}개 갱신, ${res.removed}개 정리`);
         await qc.invalidateQueries();
       } catch (err) {
-        if (err instanceof RepoError && (err.code === "not_connected" || err.code === "revoked")) return startConnect();
+        if (err instanceof RepoError && (err.code === "not_connected" || err.code === "revoked" || err.code === "scope_missing")) return startConnect();
         throw err;
       }
     });
@@ -411,7 +420,12 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
   }
 
   if (!connected) {
-    const hint = settings.google_error === "revoked" ? "Google 쪽에서 권한이 끊겼어요. 다시 연결해 주세요" : "읽기 권한만 받아요. 연결하면 5분마다 지난 1주 ~ 앞으로 60일을 맞춰요";
+    const hint =
+      settings.google_error === "revoked"
+        ? "Google 쪽에서 권한이 끊겼어요. 다시 연결해 주세요"
+        : settings.google_error === "scope_missing"
+          ? "캘린더 읽기 권한이 빠져 있었어요. 다시 연결할 때 Google 화면에서 캘린더 항목에 체크해 주세요"
+          : "읽기 권한만 받아요. 연결하면 5분마다 지난 1주 ~ 앞으로 60일을 맞춰요";
     return (
       <Row label="Google Calendar 연결" hint={hint}>
         <Button size="sm" onClick={() => void run(startConnect)} disabled={busy}>

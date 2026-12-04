@@ -4,7 +4,7 @@
 // refresh token 은 Vault 에만 있고, 응답·로그에 남기지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchGoogleEvents, GCAL_FUTURE_DAYS, GCAL_PAST_DAYS, GoogleAuthError, itemFieldsFromEvent, planImport } from "../_shared/gcal.ts";
+import { fetchGoogleEvents, GCAL_FUTURE_DAYS, GCAL_PAST_DAYS, GoogleAuthError, GoogleScopeError, itemFieldsFromEvent, planImport } from "../_shared/gcal.ts";
 import { buildFixedReminders } from "../_shared/reminders.ts";
 import { gcalSyncRequest } from "../_shared/schemas.ts";
 import { addDaysToKey, dayRangeUtc, toDateKey } from "../_shared/time.ts";
@@ -17,6 +17,7 @@ type SyncResult =
   | { status: "ok"; added: number; updated: number; removed: number }
   | { status: "not_connected" }
   | { status: "revoked" }
+  | { status: "scope_missing" }
   | { status: "error" };
 
 Deno.serve(async (req) => {
@@ -36,7 +37,7 @@ Deno.serve(async (req) => {
         summary.added += r.added;
         summary.updated += r.updated;
         summary.removed += r.removed;
-      } else if (r.status === "revoked") summary.revoked++;
+      } else if (r.status === "revoked" || r.status === "scope_missing") summary.revoked++;
       else if (r.status === "error") summary.errors++;
     }
     return json(req, summary);
@@ -63,6 +64,7 @@ Deno.serve(async (req) => {
   const result = await syncUser(admin, user.id, now);
   if (result.status === "not_connected") return fail(req, 409, "not_connected", "Google을 먼저 연결해 주세요");
   if (result.status === "revoked") return fail(req, 409, "revoked", "Google 연결이 끊겼어요. 다시 연결해 주세요");
+  if (result.status === "scope_missing") return fail(req, 409, "scope_missing", "Google 캘린더 읽기 권한에 체크하고 다시 연결해 주세요");
   if (result.status === "error") return fail(req, 502, "google_failed", "Google 일정을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요");
   return json(req, result);
 });
@@ -109,6 +111,11 @@ async function syncUser(admin: SupabaseClient, userId: string, now: Date): Promi
       // 권한을 취소했거나 refresh token 이 죽었다. 토큰을 지우고 이유를 남긴다 (가져온 일정은 둔다)
       await admin.rpc("delete_user_google_token", { p_user_id: userId, p_error: "revoked" });
       return { status: "revoked" };
+    }
+    if (err instanceof GoogleScopeError) {
+      // 캘린더 권한 없이 동의했다. 이 토큰으론 영영 못 읽으니 지우고, 다시 연결할 때 체크하라고 알린다
+      await admin.rpc("delete_user_google_token", { p_user_id: userId, p_error: "scope_missing" });
+      return { status: "scope_missing" };
     }
     console.error("gcal-sync failed", err instanceof Error ? err.message : "unknown");
     await admin.from("user_settings").update({ google_error: "sync_failed" }).eq("user_id", userId);

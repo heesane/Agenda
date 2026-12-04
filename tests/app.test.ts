@@ -6,7 +6,7 @@ import { LocalRepository } from "@/lib/data/local-repo";
 import { eventDays, isSharedItem, layoutDay, selectEvents, selectLists, selectToday } from "@/lib/data/selectors";
 import { VersionConflictError } from "@/lib/data/repository";
 import { subjectOf } from "@/components/shared-events/shared-event-screen";
-import { googleDayUrl, mapGoogleEvent, planImport } from "@shared/gcal.ts";
+import { fetchGoogleEvents, GoogleAuthError, GoogleScopeError, googleDayUrl, mapGoogleEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "@/lib/gcal/fake";
 import { normalizeTime } from "@/components/common/time-field";
 import { convertKind } from "@/components/chat/proposal-card";
@@ -188,6 +188,17 @@ describe("Google Calendar 매핑", () => {
     expect(mapGoogleEvent({ ...base, htmlLink: "javascript:alert(1)" })?.url).toBeNull();
     expect(mapGoogleEvent({ ...base, htmlLink: "https://evil.example/calendar" })?.url).toBeNull();
     expect(mapGoogleEvent(base)?.url).toBeNull();
+  });
+  it("Google 오류를 이유별로 나눈다 (401 끊김 · 403 권한 부족 · 그 밖의 403)", async () => {
+    const reply = (status: number, reason: string) => (async () => new Response(JSON.stringify({ error: { errors: [{ reason }] } }), { status })) as typeof fetch;
+    const to = new Date("2026-12-31T00:00:00Z");
+    await expect(fetchGoogleEvents("t", NOW, to, reply(401, "authError"))).rejects.toBeInstanceOf(GoogleAuthError);
+    await expect(fetchGoogleEvents("t", NOW, to, reply(403, "insufficientPermissions"))).rejects.toBeInstanceOf(GoogleScopeError);
+    await expect(fetchGoogleEvents("t", NOW, to, reply(403, "ACCESS_TOKEN_SCOPE_INSUFFICIENT"))).rejects.toBeInstanceOf(GoogleScopeError);
+    // API 를 안 켰거나 쿼터면 다시 연결해도 안 낫는다 → 토큰을 지우는 쪽으로 보내지 않는다
+    const other = fetchGoogleEvents("t", NOW, to, reply(403, "accessNotConfigured"));
+    await expect(other).rejects.toThrow("403 accessNotConfigured");
+    await expect(fetchGoogleEvents("t", NOW, to, reply(403, "accessNotConfigured"))).rejects.not.toBeInstanceOf(GoogleScopeError);
   });
   it("주소가 아직 없으면 그날 보기로", () => {
     expect(googleDayUrl("2026-12-04")).toBe("https://calendar.google.com/calendar/r/day/2026/12/4");

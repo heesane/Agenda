@@ -16,7 +16,8 @@ export async function POST(request: NextRequest) {
 
   const options = {
     scopes: GOOGLE_SCOPE,
-    redirectTo: `${request.nextUrl.origin}/auth/callback?next=/settings${desktop ? "&desktop=1" : ""}`,
+    // google=1: 취소·실패로 code 없이 돌아와도 콜백이 Google 연결이었다는 걸 알고 안내한다
+    redirectTo: `${request.nextUrl.origin}/auth/callback?next=/settings&google=1${desktop ? "&desktop=1" : ""}`,
     queryParams: { access_type: "offline", prompt: "consent" },
     skipBrowserRedirect: true,
   };
