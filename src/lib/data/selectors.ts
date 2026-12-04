@@ -127,12 +127,20 @@ export interface PositionedEvent {
 export function layoutDay(events: Item[], dateKey: string): PositionedEvent[] {
   const { start, end } = dayRangeUtc(dateKey);
   const dayStart = start.getTime();
+  const dayEnd = end.getTime();
   const raw = events
     .filter((e) => !e.all_day && e.starts_at)
+    // 이 날에 걸친 일정만. 주간 뷰는 한 주 일정을 날마다 넘기므로, 전날 끝난 일정을 거르지 않으면
+    // 시작을 00:00 으로 당긴 30분짜리로 다음 날 맨 위에 쌓인다. 끝이 없거나 0분이면 시작 시각으로 판단한다
+    .filter((e) => {
+      const sRaw = new Date(e.starts_at!).getTime();
+      const eRaw = new Date(e.ends_at ?? e.starts_at!).getTime();
+      return sRaw < dayEnd && (eRaw > dayStart || sRaw >= dayStart);
+    })
     .map((item) => {
       const s = Math.max(new Date(item.starts_at!).getTime(), dayStart);
       const eRaw = new Date(item.ends_at ?? item.starts_at!).getTime();
-      const e = Math.min(Math.max(eRaw, s + 30 * 60000), end.getTime());
+      const e = Math.min(Math.max(eRaw, s + 30 * 60000), dayEnd);
       return { item, startMin: Math.round((s - dayStart) / 60000), endMin: Math.round((e - dayStart) / 60000) };
     })
     .filter((x) => x.startMin < 1440)

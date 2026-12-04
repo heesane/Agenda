@@ -277,6 +277,25 @@ describe("Google 일정 보호", () => {
   });
 });
 
+describe("주간 뷰 하루 배치 (layoutDay)", () => {
+  it("전날 끝난 일정은 다음 날 0시에 쌓이지 않는다", () => {
+    const evening = event("a", at("2026-12-02", "21:00"), at("2026-12-02", "21:30"));
+    const noEnd = { ...event("b", at("2026-12-02", "12:30"), at("2026-12-02", "12:30")), ends_at: null };
+    expect(layoutDay([evening, noEnd], "2026-12-03")).toEqual([]);
+    expect(layoutDay([evening, noEnd], "2026-12-02").map((p) => p.item.id).sort()).toEqual(["a", "b"]);
+  });
+  it("자정을 넘는 일정은 다음 날 0시부터 이어서 보인다", () => {
+    const late = event("c", at("2026-12-02", "23:00"), at("2026-12-03", "01:00"));
+    expect(layoutDay([late], "2026-12-03")).toMatchObject([{ startMin: 0, endMin: 60 }]);
+    expect(layoutDay([late], "2026-12-02")).toMatchObject([{ startMin: 23 * 60, endMin: 1440 }]);
+  });
+  it("정확히 자정에 끝나는 일정은 다음 날에 안 보이고, 자정에 시작하는 일정은 보인다", () => {
+    const untilMidnight = event("d", at("2026-12-02", "23:00"), at("2026-12-03", "00:00"));
+    const atMidnight = { ...event("e", at("2026-12-03", "00:00"), at("2026-12-03", "00:00")), ends_at: null };
+    expect(layoutDay([untilMidnight, atMidnight], "2026-12-03").map((p) => p.item.id)).toEqual(["e"]);
+  });
+});
+
 describe("Google 일정 쓰기", () => {
   const base = { id: "g1", etag: '"1"', summary: "회의", start: { dateTime: "2026-12-04T10:00:00+09:00", timeZone: "Asia/Seoul" }, end: { dateTime: "2026-12-04T11:00:00+09:00", timeZone: "Asia/Seoul" } };
   const edit = { title: "회의", notes: null, starts_at: at("2026-12-04", "10:00"), ends_at: at("2026-12-04", "11:00"), all_day: false };
