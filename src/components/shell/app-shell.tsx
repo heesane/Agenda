@@ -12,6 +12,7 @@ import { useSettings } from "@/lib/data/hooks";
 import { useMounted } from "@/hooks/use-mounted";
 import { NAV_ITEMS } from "./nav-items";
 import { ThemeToggle } from "./theme-toggle";
+import { CoachMarks } from "./coach-marks";
 
 const MAIN_ITEMS = NAV_ITEMS.filter((i) => i.href !== "/settings");
 const SETTINGS_ITEM = NAV_ITEMS.find((i) => i.href === "/settings")!;
@@ -48,6 +49,7 @@ function SideLink({ href, label, icon: Icon, active, collapsed = false }: { href
   return (
     <Link
       href={href}
+      data-tour={`nav-${href.slice(1)}`}
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? label : undefined}
       title={collapsed ? label : undefined}
@@ -109,6 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setQuickAddOpen(true)}
+          data-tour="quick-add"
           aria-label={collapsed ? "빠른 추가 (⌘K)" : undefined}
           title={collapsed ? "빠른 추가 (⌘K)" : undefined}
           className={cn(
@@ -169,6 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={href}
                 href={href}
+                data-tour={`nav-${href.slice(1)}`}
                 aria-current={active ? "page" : undefined}
                 className={cn("flex flex-1 flex-col items-center justify-center gap-1 text-[11px]", active ? "text-foreground" : "text-muted-foreground")}
               >
@@ -185,6 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           aria-label="빠른 추가"
+          data-tour="quick-add"
           onClick={() => setQuickAddOpen(true)}
           className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95 md:hidden"
         >
@@ -197,6 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <QuickAddDialog open={quickAddOpen} onOpenChange={setQuickAddOpen} />
           <DesktopNotifier />
           <SettingsWarmup />
+          <CoachMarks />
         </>
       )}
     </div>

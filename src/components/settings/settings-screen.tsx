@@ -1,6 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarSync, KeyRound, LogOut, RotateCcw } from "lucide-react";
+import { Bell, CalendarSync, CircleHelp, KeyRound, LogOut, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ import { useRepo } from "@/lib/data/provider";
 import { connectGoogle, isGoogleCalendarEnabled } from "@/lib/gcal/connect";
 import { RepoError } from "@/lib/data/repository";
 import { GoogleMark } from "@/components/common/google-mark";
+import { restartCoachMarks } from "@/components/shell/coach-marks";
 import { AppUpdateRow } from "@/components/settings/app-update";
 import { DeleteAccountButton } from "@/components/settings/delete-account";
 import { currentPushSubscription, pushSupport, showLocalTestNotification, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
@@ -104,6 +105,14 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
 
       <Group icon={CalendarSync} title="Google Calendar" description="Google 일정을 G 표시와 함께 보여 줘요. 앱에서 고치거나 옮기거나 지우면 Google Calendar에도 반영돼요.">
         <GoogleRow settings={settings} />
+      </Group>
+
+      <Group icon={CircleHelp} title="사용 가이드">
+        <Row label="다시 보기" hint="처음 들어왔을 때 나온 화면 안내를 다시 보여 줘요">
+          <Button variant="outline" size="sm" onClick={restartCoachMarks}>
+            다시 보기
+          </Button>
+        </Row>
       </Group>
 
       <Group icon={repo.mode === "local" ? RotateCcw : LogOut} title={repo.mode === "local" ? "데모 데이터" : "계정"}>
