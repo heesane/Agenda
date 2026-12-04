@@ -1,6 +1,6 @@
 "use client";
 // 항목 직접 추가·수정. AI 없이도 모든 걸 할 수 있어야 하므로 세 종류를 한 폼에서 다룬다.
-import { ExternalLink, Trash2, X } from "lucide-react";
+import { CircleHelp, ExternalLink, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { isoWithOffset } from "@shared/chat-core.ts";
@@ -18,6 +18,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
@@ -269,8 +270,8 @@ export function whenLabel(item: Item): string {
   return `${day(first)} ${toTimeKey(start)}${item.ends_at ? ` – ${toTimeKey(new Date(item.ends_at))}` : ""}`;
 }
 
-/** Google 일정을 고칠 때 위에 붙는 안내. 저장·지우기가 Google Calendar 에 바로 반영된다는 것과 원본 바로가기 */
-function GoogleNote({ item }: { item: Item }) {
+/** Google 일정 제목 옆 ? 도움말. 호버하거나 누르면 저장·지우기가 Google Calendar 에 바로 반영된다는 안내와 원본 바로가기를 띄운다 */
+function GoogleHelp({ item }: { item: Item }) {
   const href = item.external_url ?? googleDayUrl(toDateKey(new Date(item.starts_at!)));
   // 데스크톱 앱 창은 새 탭을 못 여니 기본 브라우저로 넘긴다 (v0.0.4+)
   const openLink = (e: React.MouseEvent) => {
@@ -279,16 +280,26 @@ function GoogleNote({ item }: { item: Item }) {
     void openInSystemBrowser(href).then((ok) => ok || toast.error("브라우저를 열지 못했어요. 앱을 최신 버전으로 업데이트해 주세요"));
   };
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">
-      <p>
-        Google Calendar 일정이에요. 저장하거나 지우면 Google Calendar에도 바로 반영돼요.
-        {isRecurringInstanceId(item.external_id) && " 반복 일정은 이 회차만 바뀌어요."}
-      </p>
-      <a href={href} target="_blank" rel="noreferrer" onClick={openLink} className="inline-flex items-center gap-1 self-start font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground">
-        Google Calendar에서 열기
-        <ExternalLink className="size-3.5" aria-hidden />
-      </a>
-    </div>
+    <Popover>
+      <PopoverTrigger
+        openOnHover
+        delay={100}
+        aria-label="Google 일정 수정 안내"
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <CircleHelp className="size-4" aria-hidden />
+      </PopoverTrigger>
+      <PopoverContent side="bottom" align="start" className="w-72 gap-2 text-xs leading-relaxed text-muted-foreground">
+        <p>
+          Google Calendar 일정이에요. 저장하거나 지우면 Google Calendar에도 바로 반영돼요.
+          {isRecurringInstanceId(item.external_id) && " 반복 일정은 이 회차만 바뀌어요."}
+        </p>
+        <a href={href} target="_blank" rel="noreferrer" onClick={openLink} className="inline-flex items-center gap-1 self-start font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground">
+          Google Calendar에서 열기
+          <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -377,11 +388,10 @@ function EditorForm({
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           {isGoogle && <GoogleMark className="size-4" title="Google" />}
-          {isGoogle ? "Google 일정 고치기" : item ? "항목 고치기" : "새 항목"}
+          {isGoogle ? "Google 일정 수정" : item ? "항목 고치기" : "새 항목"}
+          {isGoogle && item && <GoogleHelp item={item} />}
         </DialogTitle>
       </DialogHeader>
-
-      {isGoogle && item && <GoogleNote item={item} />}
 
       {conflict && (
         <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-sm">
