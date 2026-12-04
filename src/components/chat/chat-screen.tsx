@@ -16,6 +16,7 @@ import { useChatSessions, useMessages, useSendChat, useSettings, useSnapshot } f
 import { RepoError } from "@/lib/data/repository";
 import { cn } from "@/lib/utils";
 import { ProposalCard } from "./proposal-card";
+import { ProposalCarousel } from "./proposal-carousel";
 import { SessionList } from "./session-list";
 
 const EXAMPLES = ["내일 3시 치과", "영양제 언제 먹는 게 좋아? 오메가3랑 비타민D", "금요일까지 보고서 초안", "월수금 저녁 7시 운동", "내일 뭐 있어?"];
@@ -240,9 +241,12 @@ function MessageRow({ message, items }: { message: Message; items: import("@shar
           {message.content}
         </ReactMarkdown>
       </div>
-      {proposals.map((call) => (
-        <ProposalCard key={call.id} messageId={message.id} call={call} items={items} />
-      ))}
+      {/* 여러 장이면 가로로 넘기며 하나씩 정한다 */}
+      {proposals.length >= 2 ? (
+        <ProposalCarousel messageId={message.id} calls={proposals} items={items} />
+      ) : (
+        proposals.map((call) => <ProposalCard key={call.id} messageId={message.id} call={call} items={items} />)
+      )}
     </div>
   );
 }

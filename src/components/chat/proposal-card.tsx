@@ -2,7 +2,7 @@
 // AI 가 고른 도구 호출을 "제안 카드"로 보여 준다. 저장은 Ted 가 탭해야 된다.
 // 분류가 틀렸으면 카드에서 종류를 바꾸거나, 고치기로 폼을 열어 다듬은 뒤 저장한다.
 import { Check, Pencil, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { isoWithOffset } from "@shared/chat-core.ts";
 import { describeRRule } from "@shared/recurrence.ts";
@@ -38,7 +38,20 @@ function whenLabel(input: CreateItemInput, today: string): string {
   return `${input.rrule ? describeRRule(input.rrule) : "매일"} · ${(input.times ?? []).join(", ")}`;
 }
 
-export function ProposalCard({ messageId, call, items }: { messageId: string; call: StoredToolCall; items: Item[] }) {
+export function ProposalCard({
+  messageId,
+  call,
+  items,
+  className,
+  onInput,
+}: {
+  messageId: string;
+  call: StoredToolCall;
+  items: Item[];
+  className?: string;
+  /** 카드에서 종류를 바꾸면 바뀐 입력을 알려 준다 (캐러셀의 "모두 만들기"가 이 값으로 저장한다) */
+  onInput?: (callId: string, input: unknown) => void;
+}) {
   const resolve = useResolveProposal();
   const [kindOverride, setKindOverride] = useState<ItemKind | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -54,6 +67,12 @@ export function ProposalCard({ messageId, call, items }: { messageId: string; ca
     }
   };
   const dismiss = () => resolve.mutate({ messageId, call, accept: false });
+
+  useEffect(() => {
+    if (!onInput || call.name !== "create_item") return;
+    const parsed = createItemInput.safeParse(call.input);
+    if (parsed.success) onInput(call.id, kindOverride ? convertKind(parsed.data, kindOverride) : parsed.data);
+  }, [onInput, call, kindOverride]);
 
   let body: React.ReactNode;
   let currentInput: unknown = call.input;
@@ -106,7 +125,7 @@ export function ProposalCard({ messageId, call, items }: { messageId: string; ca
   }
 
   return (
-    <div className={cn("mt-2 w-full max-w-sm rounded-xl border bg-card p-3 shadow-xs", settled && "opacity-70")}>
+    <div className={cn("mt-2 w-full max-w-sm rounded-xl border bg-card p-3 shadow-xs", settled && "opacity-70", className)}>
       {body}
       <div className="mt-3 flex items-center gap-2">
         {call.status === "applied" ? (
