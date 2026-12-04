@@ -1,6 +1,7 @@
 "use client";
-import { ArrowUp, Loader2, Trash2 } from "lucide-react";
+import { ArrowUp, Loader2, PanelLeft, SquarePen } from "lucide-react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
@@ -9,22 +10,36 @@ import { toast } from "sonner";
 import type { Message } from "@shared/types.ts";
 import { CHAT_DRAFT_KEY } from "@/components/items/quick-add-dialog";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useRepo } from "@/lib/data/provider";
-import { useMessages, useSendChat, useSettings, useSnapshot } from "@/lib/data/hooks";
+import { useChatSessions, useMessages, useSendChat, useSettings, useSnapshot } from "@/lib/data/hooks";
+import { RepoError } from "@/lib/data/repository";
 import { cn } from "@/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import { ProposalCard } from "./proposal-card";
+import { SessionList } from "./session-list";
 
 const EXAMPLES = ["내일 3시 치과", "영양제 언제 먹는 게 좋아? 오메가3랑 비타민D", "금요일까지 보고서 초안", "월수금 저녁 7시 운동", "내일 뭐 있어?"];
 
 export function ChatScreen() {
-  const { data: messages = [], isLoading } = useMessages();
+  // 지금 보는 대화는 주소(?s=)에 둔다: 새로 고쳐도, 뒤로 가기를 해도 같은 대화로 돌아온다. 없으면 새 대화
+  const router = useRouter();
+  const sessionId = useSearchParams().get("s");
+  const { data: messages = [], isLoading } = useMessages(sessionId);
+  const { data: sessions = [] } = useChatSessions();
   const { snapshot } = useSnapshot();
   const { data: settings } = useSettings();
-  const send = useSendChat();
+  const send = useSendChat(sessionId);
   const repo = useRepo();
-  const qc = useQueryClient();
   const [text, setText] = useState("");
+  const [listOpen, setListOpen] = useState(false);
+  const title = sessionId ? (sessions.find((s) => s.id === sessionId)?.title ?? "대화") : "새 대화";
+
+  const openSession = (id: string | null) => {
+    setListOpen(false);
+    if (id === sessionId) return;
+    router.push(id ? `/chat?s=${id}` : "/chat");
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const draftHandled = useRef(false);
@@ -34,9 +49,16 @@ export function ChatScreen() {
     if (!message || send.isPending) return;
     setText("");
     try {
-      await send.mutateAsync(message);
+      const res = await send.mutateAsync(message);
+      // 새 대화로 보냈으면 방금 생긴 대화로 주소를 바꾼다 (기록에 남기지 않고)
+      if (!sessionId && res.sessionId) router.replace(`/chat?s=${res.sessionId}`);
     } catch (err) {
       setText(message);
+      if (err instanceof RepoError && err.code === "session_not_found") {
+        toast.error("이 대화가 지워졌어요. 새 대화로 다시 보내 주세요");
+        router.replace("/chat");
+        return;
+      }
       toast.error(err instanceof Error ? err.message : "보내지 못했어요");
     }
   };
@@ -73,24 +95,34 @@ export function ChatScreen() {
 
   const noKey = repo.mode === "supabase" && settings && !settings.key_last4;
 
+  const list = <SessionList activeId={sessionId} onSelect={(id) => openSession(id)} onNew={() => openSession(null)} onDeleted={(id) => id === sessionId && router.replace("/chat")} />;
+
   return (
-    <div className="flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] flex-col md:h-dvh">
-      <header className="flex items-center justify-between border-b px-4 py-3 md:px-6">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight">채팅</h1>
+    <div className="flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] md:h-dvh">
+      {/* 데스크톱: 왼쪽 대화 목록 */}
+      <aside aria-label="대화" className="hidden w-64 shrink-0 flex-col border-r bg-sidebar/40 md:flex">
+        {list}
+      </aside>
+      {/* 모바일: 머리의 목록 버튼으로 여는 시트 */}
+      <Sheet open={listOpen} onOpenChange={setListOpen}>
+        <SheetContent side="left" className="w-[85vw] max-w-xs gap-0 p-0 pt-3">
+          <SheetTitle className="px-4 pb-1 text-base">대화</SheetTitle>
+          {list}
+        </SheetContent>
+      </Sheet>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+      <header className="flex items-center gap-2 border-b px-4 py-3 md:px-6">
+        <Button variant="ghost" size="icon-sm" className="-ml-1 md:hidden" aria-label="대화 목록 열기" onClick={() => setListOpen(true)}>
+          <PanelLeft />
+        </Button>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-semibold tracking-tight">{title}</h1>
           <p className="text-xs text-muted-foreground">{repo.mode === "local" ? "데모 · 규칙 기반 응답" : settings?.chat_model ?? ""}</p>
         </div>
-        {messages.length > 0 && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="대화 지우기"
-            onClick={async () => {
-              await repo.clearMessages();
-              await qc.invalidateQueries({ queryKey: ["messages"] });
-            }}
-          >
-            <Trash2 />
+        {sessionId && (
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => openSession(null)}>
+            <SquarePen /> <span className="hidden sm:inline">새 대화</span>
           </Button>
         )}
       </header>
@@ -154,6 +186,7 @@ export function ChatScreen() {
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 }

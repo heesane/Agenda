@@ -2,7 +2,7 @@
 import type { ChatTurnResult } from "@shared/chat-core.ts";
 import type { ImportResult } from "../gcal/types";
 import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
-import type { Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, TripMember, UserSettings } from "@shared/types.ts";
+import type { ChatSession, Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, TripMember, UserSettings } from "@shared/types.ts";
 
 export interface Snapshot {
   items: Item[];
@@ -36,6 +36,9 @@ export interface TripChannel {
 export interface ChatResponse extends ChatTurnResult {
   messageId: string | null;
   createdAt: string;
+  /** 이 답이 들어간 대화. 새 대화로 보냈으면 방금 만든 대화 */
+  sessionId: string | null;
+  sessionTitle?: string | null;
 }
 
 export type RepoMode = "local" | "supabase";
@@ -59,10 +62,16 @@ export interface Repository {
   setCheckin(itemId: string, date: string, done: boolean): Promise<void>;
   dismissReminder(id: string): Promise<void>;
 
-  listMessages(limit?: number): Promise<Message[]>;
-  sendChat(message: string, snapshot: Snapshot): Promise<ChatResponse>;
+  /** 채팅 대화 목록. 마지막 메시지 최근순 */
+  listSessions(): Promise<ChatSession[]>;
+  /** 그 대화의 메시지 (오래된 것부터) */
+  listMessages(sessionId: string, limit?: number): Promise<Message[]>;
+  /** sessionId 가 없으면 새 대화를 만들고 첫 메시지로 제목을 붙인다. 돌려준 sessionId 로 이어 간다 */
+  sendChat(message: string, snapshot: Snapshot, sessionId?: string | null): Promise<ChatResponse>;
   setToolCallStatus(messageId: string, callId: string, status: StoredToolCall["status"]): Promise<void>;
-  clearMessages(): Promise<void>;
+  renameSession(sessionId: string, title: string): Promise<void>;
+  /** 대화와 그 안의 메시지를 지운다. 대화로 만든 일정·할 일은 남는다 */
+  deleteSession(sessionId: string): Promise<void>;
 
   getSettings(): Promise<UserSettings>;
   saveSettings(input: SettingsInput): Promise<UserSettings>;

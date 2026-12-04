@@ -1,9 +1,9 @@
 // 로컬 데모 저장소. Supabase 설정이 없을 때 브라우저 localStorage 에 저장한다.
 // 다른 탭에서 바꾸면 storage 이벤트로 바로 반영돼 "기기 간 동기화"를 흉내 낸다.
 import { mockChat, type ChatTurnResult } from "@shared/chat-core.ts";
-import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
+import { sessionTitleFrom, type CreateItemInput, type SettingsInput, type UpdateItemInput } from "@shared/schemas.ts";
 import { addDaysToKey, dayRangeUtc, toDateKey, zonedToUtc } from "@shared/time.ts";
-import type { Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, UserSettings } from "@shared/types.ts";
+import type { ChatSession, Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, UserSettings } from "@shared/types.ts";
 import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import type { ExternalEvent, ImportResult } from "../gcal/types";
 import { GCAL_FUTURE_DAYS, GCAL_PAST_DAYS, itemFieldsFromEvent, planImport } from "@shared/gcal.ts";
@@ -20,8 +20,20 @@ interface LocalState {
   checkins: Checkin[];
   reminders: Reminder[];
   messages: Message[];
+  /** 채팅 대화. 예전 데모 데이터에는 없어서 읽을 때 채운다 */
+  sessions?: ChatSession[];
   settings: UserSettings;
   seeded: boolean;
+}
+
+/** 대화가 생기기 전 데모 데이터: 대화 없는 메시지를 "이전 대화" 하나로 묶는다 (db/10 과 같은 규칙) */
+function migrateSessions(state: LocalState) {
+  state.sessions ??= [];
+  const loose = state.messages.filter((m) => !m.session_id);
+  if (!loose.length) return;
+  const session: ChatSession = { id: uid(), user_id: LOCAL_USER, title: "이전 대화", created_at: loose[0].created_at, updated_at: loose[loose.length - 1].created_at };
+  state.sessions.push(session);
+  for (const m of loose) m.session_id = session.id;
 }
 
 function defaultSettings(): UserSettings {
@@ -61,6 +73,7 @@ export class LocalRepository implements Repository {
       seedDemo(state, this.now());
       state.seeded = true;
     }
+    migrateSessions(state);
     this.memory = state;
     this.write(state);
     return state;
@@ -168,26 +181,53 @@ export class LocalRepository implements Repository {
     });
   }
 
-  async listMessages(limit = 50): Promise<Message[]> {
-    return this.read().messages.slice(-limit);
+  async listSessions(): Promise<ChatSession[]> {
+    return [...(this.read().sessions ?? [])].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   }
 
-  async sendChat(message: string, snapshot: Snapshot): Promise<ChatResponse> {
+  async listMessages(sessionId: string, limit = 60): Promise<Message[]> {
+    return this.read().messages.filter((m) => m.session_id === sessionId).slice(-limit);
+  }
+
+  async sendChat(message: string, snapshot: Snapshot, sessionId?: string | null): Promise<ChatResponse> {
     const now = this.now();
     const result = mockChat(message, { now, items: snapshot.items, habitRules: snapshot.habitRules });
     return this.mutate((s) => {
-      s.messages.push({ id: uid(), user_id: LOCAL_USER, role: "user", content: message, tool_calls: null, created_at: now.toISOString() });
+      const sessions = (s.sessions ??= []);
+      let session = sessionId ? sessions.find((x) => x.id === sessionId) : undefined;
+      if (sessionId && !session) throw new RepoError("대화를 찾지 못했어요. 새 대화로 다시 보내 주세요", "session_not_found");
+      if (!session) {
+        session = { id: uid(), user_id: LOCAL_USER, title: sessionTitleFrom(message), created_at: now.toISOString(), updated_at: now.toISOString() };
+        sessions.push(session);
+      }
+      s.messages.push({ id: uid(), user_id: LOCAL_USER, session_id: session.id, role: "user", content: message, tool_calls: null, created_at: now.toISOString() });
       const assistant: Message = {
         id: uid(),
         user_id: LOCAL_USER,
+        session_id: session.id,
         role: "assistant",
         content: result.reply,
         tool_calls: result.toolCalls.length ? result.toolCalls : null,
         created_at: new Date(now.getTime() + 1).toISOString(),
       };
       s.messages.push(assistant);
-      s.messages = s.messages.slice(-200);
-      return { ...result, messageId: assistant.id, createdAt: assistant.created_at };
+      s.messages = s.messages.slice(-500);
+      session.updated_at = assistant.created_at;
+      return { ...result, messageId: assistant.id, createdAt: assistant.created_at, sessionId: session.id, sessionTitle: session.title };
+    });
+  }
+
+  async renameSession(sessionId: string, title: string): Promise<void> {
+    this.mutate((s) => {
+      const session = s.sessions?.find((x) => x.id === sessionId);
+      if (session) session.title = title;
+    });
+  }
+
+  async deleteSession(sessionId: string): Promise<void> {
+    this.mutate((s) => {
+      s.sessions = (s.sessions ?? []).filter((x) => x.id !== sessionId);
+      s.messages = s.messages.filter((m) => m.session_id !== sessionId);
     });
   }
 
@@ -197,10 +237,6 @@ export class LocalRepository implements Repository {
       const call = m?.tool_calls?.find((c) => c.id === callId);
       if (call) call.status = status;
     });
-  }
-
-  async clearMessages(): Promise<void> {
-    this.mutate((s) => { s.messages = []; });
   }
 
   async getSettings(): Promise<UserSettings> {
@@ -260,8 +296,9 @@ export class LocalRepository implements Repository {
 
   /** 테스트용: 모든 데이터를 지우고 처음 상태로 */
   async reset(seed = true): Promise<void> {
-    const state: LocalState = { items: [], habitRules: [], checkins: [], reminders: [], messages: [], settings: defaultSettings(), seeded: seed };
+    const state: LocalState = { items: [], habitRules: [], checkins: [], reminders: [], messages: [], sessions: [], settings: defaultSettings(), seeded: seed };
     if (seed) seedDemo(state, this.now());
+    migrateSessions(state);
     this.write(state);
   }
 

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DELETE_ACCOUNT_WORD, type CreateItemInput, type SettingsInput, type UpdateItemInput } from "@shared/schemas.ts";
 import { addDaysToKey, toDateKey } from "@shared/time.ts";
 import type { ChatTurnResult } from "@shared/chat-core.ts";
-import type { Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, TripMember, UserSettings } from "@shared/types.ts";
+import type { ChatSession, Checkin, HabitRule, Item, ItemLock, ItemSource, Message, Reminder, StoredToolCall, TripMember, UserSettings } from "@shared/types.ts";
 import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import type { ImportResult } from "../gcal/types";
 import { getSession, signOut } from "../supabase/session";
@@ -153,26 +153,38 @@ export class SupabaseRepository implements Repository {
     must(await this.db.from("reminders").update({ status: "dismissed" }).eq("id", id), "알림 끄기");
   }
 
-  async listMessages(limit = 50): Promise<Message[]> {
-    const rows = must(await this.db.from("messages").select("*").order("created_at", { ascending: false }).limit(limit), "대화 불러오기") as Message[];
+  async listSessions(): Promise<ChatSession[]> {
+    return must(await this.db.from("chat_sessions").select("*").order("updated_at", { ascending: false }).limit(200), "대화 목록 불러오기") as ChatSession[];
+  }
+
+  async listMessages(sessionId: string, limit = 60): Promise<Message[]> {
+    const rows = must(await this.db.from("messages").select("*").eq("session_id", sessionId).order("created_at", { ascending: false }).limit(limit), "대화 불러오기") as Message[];
     return rows.reverse();
   }
 
-  async sendChat(message: string): Promise<ChatResponse> {
-    const { data, error } = await this.db.functions.invoke<ChatResponse>("chat", { body: { message } });
-    if (error || !data) throw new RepoError("AI 응답을 못 받았어요. 잠시 뒤 다시 시도해 주세요", "ai_error");
+  async sendChat(message: string, _snapshot?: Snapshot, sessionId?: string | null): Promise<ChatResponse> {
+    const { data, error } = await this.db.functions.invoke<ChatResponse>("chat", { body: sessionId ? { message, session_id: sessionId } : { message } });
+    if (error || !data) {
+      const res = (error as { context?: Response } | null)?.context;
+      const body = res ? ((await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null) : null;
+      if (body?.error?.code === "session_not_found") throw new RepoError(body.error.message ?? "대화를 찾지 못했어요", "session_not_found");
+      throw new RepoError("AI 응답을 못 받았어요. 잠시 뒤 다시 시도해 주세요", "ai_error");
+    }
     return data;
+  }
+
+  async renameSession(sessionId: string, title: string): Promise<void> {
+    must(await this.db.from("chat_sessions").update({ title }).eq("id", sessionId), "대화 이름 바꾸기");
+  }
+
+  async deleteSession(sessionId: string): Promise<void> {
+    must(await this.db.from("chat_sessions").delete().eq("id", sessionId), "대화 지우기");
   }
 
   async setToolCallStatus(messageId: string, callId: string, status: StoredToolCall["status"]): Promise<void> {
     const row = must(await this.db.from("messages").select("tool_calls").eq("id", messageId).single(), "제안 찾기") as { tool_calls: StoredToolCall[] | null };
     const calls = (row.tool_calls ?? []).map((c) => (c.id === callId ? { ...c, status } : c));
     must(await this.db.from("messages").update({ tool_calls: calls }).eq("id", messageId), "제안 상태 저장");
-  }
-
-  async clearMessages(): Promise<void> {
-    const userId = await this.userId();
-    must(await this.db.from("messages").delete().eq("user_id", userId), "대화 지우기");
   }
 
   async getSettings(): Promise<UserSettings> {

@@ -14,8 +14,9 @@ sleep 2
 P=("$PGBIN/psql" -h 127.0.0.1 -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q)
 "${P[@]}" -f "$ROOT/db/check/supabase-stubs.sql"
 for pass in 1 2; do
-  for f in "$ROOT"/db/0[1-47-9]-*.sql; do "${P[@]}" -f "$f" 2>/dev/null; done
+  for f in "$ROOT"/db/0[1-47-9]-*.sql "$ROOT"/db/1[0-9]-*.sql; do "${P[@]}" -f "$f" 2>/dev/null; done
   echo "pass $pass OK"
 done
 "${P[@]}" -f "$ROOT/db/check/rls-assert.sql"
 "${P[@]}" -f "$ROOT/db/check/trip-rls-assert.sql"
+"${P[@]}" -f "$ROOT/db/check/chat-session-assert.sql"

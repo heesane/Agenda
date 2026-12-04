@@ -10,7 +10,10 @@ import { selectLists, selectToday } from "./selectors";
 
 export const qk = {
   snapshot: ["snapshot"] as const,
+  /** ["messages"] 로 무효화하면 모든 대화의 메시지가 다시 읽힌다 */
   messages: ["messages"] as const,
+  sessionMessages: (sessionId: string | null) => ["messages", sessionId ?? "new"] as const,
+  sessions: ["chat-sessions"] as const,
   settings: ["settings"] as const,
 };
 
@@ -149,30 +152,67 @@ export function useUpdateItem() {
   });
 }
 
-export function useMessages() {
+export function useChatSessions() {
   const repo = useRepo();
-  return useQuery({ queryKey: qk.messages, queryFn: () => repo.listMessages(60) });
+  return useQuery({ queryKey: qk.sessions, queryFn: () => repo.listSessions() });
 }
 
-export function useSendChat() {
+/** 그 대화의 메시지. 새 대화(null)는 아직 메시지가 없다 (보내는 동안 낙관적 메시지만 잠깐 보인다) */
+export function useMessages(sessionId: string | null) {
+  const repo = useRepo();
+  return useQuery({ queryKey: qk.sessionMessages(sessionId), queryFn: () => (sessionId ? repo.listMessages(sessionId, 60) : Promise.resolve<Message[]>([])) });
+}
+
+/** 메시지 보내기. 새 대화로 보냈으면 응답의 sessionId 가 새 대화다 (부르는 쪽이 그 대화로 옮긴다) */
+export function useSendChat(sessionId: string | null) {
   const repo = useRepo();
   const qc = useQueryClient();
+  const key = qk.sessionMessages(sessionId);
   return useMutation({
     mutationFn: async (message: string): Promise<ChatResponse> => {
       const snapshot = qc.getQueryData<Snapshot>(qk.snapshot) ?? (await repo.loadSnapshot());
-      return repo.sendChat(message, snapshot);
+      return repo.sendChat(message, snapshot, sessionId);
     },
     onMutate: async (message: string) => {
-      await qc.cancelQueries({ queryKey: qk.messages });
-      const prev = qc.getQueryData<Message[]>(qk.messages) ?? [];
-      const pending: Message = { id: `pending-${Date.now()}`, user_id: "", role: "user", content: message, tool_calls: null, created_at: new Date().toISOString() };
-      qc.setQueryData<Message[]>(qk.messages, [...prev, pending]);
+      await qc.cancelQueries({ queryKey: key });
+      const prev = qc.getQueryData<Message[]>(key) ?? [];
+      const pending: Message = { id: `pending-${Date.now()}`, user_id: "", session_id: sessionId, role: "user", content: message, tool_calls: null, created_at: new Date().toISOString() };
+      qc.setQueryData<Message[]>(key, [...prev, pending]);
       return { prev };
     },
     onError: (_e, _v, ctx) => {
-      if (ctx?.prev) qc.setQueryData(qk.messages, ctx.prev);
+      if (ctx?.prev) qc.setQueryData(key, ctx.prev);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.messages }),
+    onSuccess: (res) => {
+      // 새 대화였으면 보낸 메시지를 그 대화 쪽으로 옮겨 두고, 새 대화 칸은 비운다 (화면이 옮겨 가는 동안 깜빡이지 않게)
+      if (!sessionId && res.sessionId) {
+        qc.setQueryData(qk.sessionMessages(res.sessionId), qc.getQueryData<Message[]>(key) ?? []);
+        qc.setQueryData<Message[]>(key, []);
+      }
+    },
+    onSettled: (res) => {
+      void qc.invalidateQueries({ queryKey: qk.sessionMessages(res?.sessionId ?? sessionId) });
+      void qc.invalidateQueries({ queryKey: qk.sessions });
+    },
+  });
+}
+
+export function useRenameSession() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, title }: { id: string; title: string }) => repo.renameSession(id, title),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.sessions }),
+  });
+}
+
+export function useDeleteSession() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => repo.deleteSession(id),
+    onSuccess: (_r, id) => qc.removeQueries({ queryKey: qk.sessionMessages(id) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.sessions }),
   });
 }
 

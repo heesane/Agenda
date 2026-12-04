@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { zonedToUtc } from "@shared/time.ts";
+import { sessionTitleFrom } from "@shared/schemas.ts";
 import type { Item } from "@shared/types.ts";
 import { applyToolCall } from "@/lib/chat/apply";
 import { LocalRepository } from "@/lib/data/local-repo";
@@ -133,8 +134,34 @@ describe("LocalRepository (데모 저장소)", () => {
     await repo.setToolCallStatus(res2.messageId!, call.id, "applied");
     const after = await repo.loadSnapshot();
     expect(selectToday(after, new Date()).habits.length).toBeGreaterThan(0);
-    const messages = await repo.listMessages();
+    const messages = await repo.listMessages(res2.sessionId!);
     expect(messages.at(-1)?.tool_calls?.[0].status).toBe("applied");
+  });
+
+  it("채팅 대화: 새 대화는 첫 메시지로 제목이 붙고, 이어 보내면 같은 대화에 쌓인다", async () => {
+    const repo = new LocalRepository(() => NOW);
+    await repo.reset(false);
+    const snap = await repo.loadSnapshot();
+    const first = await repo.sendChat("내일 3시 치과", snap);
+    expect(first.sessionId).toBeTruthy();
+    await repo.sendChat("그리고 금요일까지 보고서", snap, first.sessionId);
+    const other = await repo.sendChat("다른 얘기", snap);
+    expect(other.sessionId).not.toBe(first.sessionId);
+    const sessions = await repo.listSessions();
+    expect(sessions.map((x) => x.title)).toEqual(expect.arrayContaining(["내일 3시 치과", "다른 얘기"]));
+    expect(await repo.listMessages(first.sessionId!)).toHaveLength(4);
+    expect(await repo.listMessages(other.sessionId!)).toHaveLength(2);
+    await repo.renameSession(first.sessionId!, "치과·보고서");
+    expect((await repo.listSessions()).find((x) => x.id === first.sessionId)?.title).toBe("치과·보고서");
+    await repo.deleteSession(first.sessionId!);
+    expect(await repo.listMessages(first.sessionId!)).toHaveLength(0);
+    expect((await repo.listSessions()).map((x) => x.id)).toEqual([other.sessionId]);
+    await expect(repo.sendChat("이어서", snap, first.sessionId)).rejects.toThrow(/대화/);
+  });
+
+  it("대화 제목은 첫 메시지 한 줄을 40자까지", () => {
+    expect(sessionTitleFrom("  내일\n 3시   치과  ")).toBe("내일 3시 치과");
+    expect(sessionTitleFrom("가".repeat(50))).toBe(`${"가".repeat(40)}…`);
   });
 
   it("외부 캘린더를 가져오고 다시 가져와도 중복되지 않는다", async () => {

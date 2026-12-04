@@ -19,6 +19,7 @@ select * from schema_history order by filename;
 | `07-add-google-event-link.sql` | `items.external_url`: Google 일정을 Google Calendar 에서 여는 주소. 실행한 뒤 `gcal-sync` 를 다시 올린다 |
 | `08-add-shared-trips.sql` | 공유 일정: `items.parent_id`·`version`, `event_members`·`event_shares`·`event_locks`·`share_join_attempts`, items RLS 를 "내 것 + 내가 멤버인 공유 일정"으로 바꿈, 공유·참가·멤버·잠금 RPC. 앱보다 먼저 실행한다 |
 | `09-add-account-deletion.sql` | 회원 탈퇴: 탈퇴 전 경고용 `owned_shared_trips()`, `delete-account` 함수가 부르는 `prepare_account_deletion`(Vault 의 Claude 키·Google 토큰 삭제, 남의 여행에 넣은 세부 일정은 여행 주인에게 넘기기). 나머지는 `auth.users` cascade |
+| `10-add-chat-sessions.sql` | 채팅 대화(세션): `chat_sessions`(제목, 최근순), `messages.session_id`, 남의 대화에 메시지 붙이기 금지, 메시지가 오면 대화를 맨 위로. 이미 있던 메시지는 사람마다 "이전 대화" 하나로 묶는다. 앱·`chat` 함수보다 먼저 실행한다 |
 
 ## 규칙
 

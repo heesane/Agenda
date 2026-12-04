@@ -116,10 +116,21 @@ export interface StoredToolCall {
 export interface Message {
   id: string;
   user_id: string;
+  /** 대화(세션). db/10 전에 쌓인 메시지는 마이그레이션이 "이전 대화"로 묶는다 */
+  session_id?: string | null;
   role: "user" | "assistant";
   content: string;
   tool_calls: StoredToolCall[] | null;
   created_at: string;
+}
+
+/** 채팅 대화 하나. 목록은 updated_at(마지막 메시지) 최근순 */
+export interface ChatSession {
+  id: string;
+  user_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface UserSettings {

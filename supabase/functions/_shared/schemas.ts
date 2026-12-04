@@ -98,7 +98,15 @@ export const chatRequest = z.object({
   message: z.string().trim().min(1).max(MESSAGE_MAX),
   /** 공유 일정 화면에서 부르면 그 공유 일정 id. 세부 일정 제안만 하고 대화 기록에 남기지 않는다 */
   trip_id: z.uuid().optional(),
+  /** 이어 갈 대화. 없으면 새 대화를 만들고 첫 메시지로 제목을 붙인다 */
+  session_id: z.uuid().optional(),
 });
+
+/** 대화 제목: 첫 메시지 한 줄을 40자까지. 줄바꿈·여러 칸 띄어쓰기는 하나로 */
+export function sessionTitleFrom(message: string): string {
+  const line = message.replace(/\s+/g, " ").trim();
+  return (line.length > 40 ? `${line.slice(0, 40)}…` : line) || "새 대화";
+}
 
 export const settingsInput = z.object({
   chat_model: z.string().min(1).max(64),

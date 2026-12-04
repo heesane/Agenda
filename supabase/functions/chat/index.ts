@@ -4,7 +4,7 @@
 
 import type Anthropic from "@anthropic-ai/sdk";
 import { buildContextNote, mockChat, validateToolCall, type ChatTurnResult } from "../_shared/chat-core.ts";
-import { chatRequest, listItemsInput } from "../_shared/schemas.ts";
+import { chatRequest, listItemsInput, sessionTitleFrom } from "../_shared/schemas.ts";
 import { addDaysToKey, dayRangeUtc, formatTime, toDateKey } from "../_shared/time.ts";
 import { CHAT_SYSTEM_PROMPT, CHAT_TOOL_NAMES, READ_TOOLS, TRIP_SYSTEM_PROMPT, toolDefs } from "../_shared/tools.ts";
 import type { HabitRule, Item, Message, StoredToolCall, ToolName } from "../_shared/types.ts";
@@ -31,7 +31,21 @@ Deno.serve(async (req) => {
   const now = new Date();
   if (parsed.data.trip_id) return tripChat(req, admin, user.id, parsed.data.trip_id, message, now);
 
-  // 맥락: 습관 전부, 남은 할 일, 어제~2주 뒤 일정, 최근 대화 20개
+  // 대화: 받은 session_id 가 내 대화인지 보고, 없으면 새로 만든다 (제목은 첫 메시지)
+  let sessionId = parsed.data.session_id ?? null;
+  let sessionTitle: string | null = null;
+  if (sessionId) {
+    const { data: own } = await admin.from("chat_sessions").select("id, title").eq("id", sessionId).eq("user_id", user.id).maybeSingle();
+    if (!own) return fail(req, 404, "session_not_found", "대화를 찾지 못했어요. 새 대화로 다시 보내 주세요");
+    sessionTitle = (own as { title: string }).title;
+  } else {
+    const { data: created, error } = await admin.from("chat_sessions").insert({ user_id: user.id, title: sessionTitleFrom(message) }).select("id, title").single();
+    if (error || !created) return fail(req, 500, "session_failed", "대화를 만들지 못했어요");
+    sessionId = (created as { id: string }).id;
+    sessionTitle = (created as { title: string }).title;
+  }
+
+  // 맥락: 습관 전부, 남은 할 일, 어제~2주 뒤 일정, 이 대화의 최근 메시지 20개
   const today = toDateKey(now);
   const from = dayRangeUtc(addDaysToKey(today, -1)).start.toISOString();
   const to = dayRangeUtc(addDaysToKey(today, 14)).end.toISOString();
@@ -43,7 +57,7 @@ Deno.serve(async (req) => {
       .or(`kind.eq.habit,and(kind.eq.task,done_at.is.null),and(kind.eq.event,starts_at.gte."${from}",starts_at.lt."${to}")`)
       .limit(300),
     admin.from("habit_rules").select("*").eq("user_id", user.id),
-    admin.from("messages").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(HISTORY_LIMIT),
+    admin.from("messages").select("*").eq("user_id", user.id).eq("session_id", sessionId).order("created_at", { ascending: false }).limit(HISTORY_LIMIT),
     admin.from("user_settings").select("chat_model, ai_enabled").eq("user_id", user.id).maybeSingle(),
   ]);
   const items = (itemsRes.data ?? []) as Item[];
@@ -51,7 +65,7 @@ Deno.serve(async (req) => {
   const history = ((historyRes.data ?? []) as Message[]).reverse();
   const ctx = { now, items, habitRules };
 
-  await admin.from("messages").insert({ user_id: user.id, role: "user", content: message });
+  await admin.from("messages").insert({ user_id: user.id, session_id: sessionId, role: "user", content: message });
 
   let result: ChatTurnResult;
   const key = settingsRes.data?.ai_enabled === false ? null : await getUserKey(admin, user.id);
@@ -76,11 +90,11 @@ Deno.serve(async (req) => {
 
   const { data: saved } = await admin
     .from("messages")
-    .insert({ user_id: user.id, role: "assistant", content: result.reply, tool_calls: result.toolCalls.length ? result.toolCalls : null })
+    .insert({ user_id: user.id, session_id: sessionId, role: "assistant", content: result.reply, tool_calls: result.toolCalls.length ? result.toolCalls : null })
     .select("id, created_at")
     .single();
 
-  return json(req, { ...result, messageId: saved?.id ?? null, createdAt: saved?.created_at ?? now.toISOString() });
+  return json(req, { ...result, messageId: saved?.id ?? null, createdAt: saved?.created_at ?? now.toISOString(), sessionId, sessionTitle });
 });
 
 interface RunArgs {
