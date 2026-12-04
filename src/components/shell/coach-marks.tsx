@@ -67,7 +67,7 @@ const STEPS: Step[] = [
   },
   { route: "/calendar", target: "calendar-view", title: "보기 바꾸기", body: ({ mobile }) => `${mobile ? "3일" : "주"} 보기와 월 보기를 오가요. Google을 연결했다면 옆의 새로고침으로 바로 가져올 수 있어요.` },
   { route: "/chat", target: "chat-input", title: "AI에게 부탁하기", body: () => `«이번 주에 운동 세 번 넣어 줘»처럼 적으면 AI가 제안 카드를 만들어요. 저장은 내가 눌러야 돼요.` },
-  { route: "/settings", target: "settings-google", title: "Google Calendar 연결", body: () => "연결하면 Google 일정을 같이 보고, 여기서 고친 내용이 Google에도 반영돼요." },
+  { route: "/settings", target: "settings-google", title: "외부 캘린더 연동", body: () => "Google Calendar를 연동하면 그 일정을 같이 보고, 여기서 고친 내용이 Google에도 반영돼요." },
   { route: "/settings", target: "settings-alerts", title: "알림", body: () => "푸시 알림을 켜고, 방해받기 싫은 시간을 정해요. 일정 전에 알려 드려요." },
 ];
 

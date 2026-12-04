@@ -60,7 +60,7 @@ export default function PrivacyPage() {
 
       <Section title="지우기">
         <ul className="list-disc space-y-1 pl-5">
-          <li>설정 → Google Calendar → 끊기를 누르면 저장된 Google 토큰을 바로 지워요. Google 계정 설정에서 앱 권한을 직접 회수할 수도 있어요.</li>
+          <li>설정 → 외부 캘린더 연동 → Google Calendar → 연동 해제를 누르면 저장된 Google 토큰을 바로 지워요. Google 계정 설정에서 앱 권한을 직접 회수할 수도 있어요.</li>
           <li>설정에서 Claude 키를 지울 수 있고, 항목과 대화는 화면에서 지울 수 있어요.</li>
           <li>
             설정 → 계정 → 회원 탈퇴에서 계정과 모든 데이터를 바로 지울 수 있어요. 할 일, 습관과 체크 기록, 일정, 채팅, 알림 설정, 푸시 구독, Claude 키, Google 토큰이 함께 지워지고 Google 쪽 앱 권한도 회수해요. 되돌릴 수 없어요.

@@ -6,6 +6,20 @@ import { GOOGLE_SCOPE } from "@/lib/gcal/scope";
 import { jsonResponse, isSameOrigin } from "@/lib/supabase/route";
 import { getServerSupabase } from "@/lib/supabase/server";
 
+/**
+ * 이 Agenda 계정에 붙은 Google 계정의 이메일 (설정의 "연동된 계정" 표시용). 세션이 HttpOnly 라 브라우저는 identities 를 못 읽는다.
+ * Calendar 토큰은 이 Google 계정으로 받은 것이다 (다시 연결도 같은 Google 계정으로만 된다: 다른 계정이면 다른 Agenda 사용자로 로그인된다).
+ */
+export async function GET(request: NextRequest) {
+  if (!isSameOrigin(request)) return jsonResponse({ error: "cross_site" }, 403);
+  const supabase = await getServerSupabase();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return jsonResponse({ error: "unauthorized" }, 401);
+  const google = data.user.identities?.find((i) => i.provider === "google");
+  const email = typeof google?.identity_data?.email === "string" ? google.identity_data.email : null;
+  return jsonResponse({ email });
+}
+
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return jsonResponse({ error: "cross_site" }, 403);
   const body = (await request.json().catch(() => null)) as { desktop?: unknown } | null;

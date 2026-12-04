@@ -1,5 +1,5 @@
 "use client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarSync, CircleHelp, KeyRound, LogOut, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -48,6 +48,51 @@ function Group({ icon: Icon, title, description, tour, children }: { icon: React
       {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       <div className="mt-4 divide-y rounded-xl border">{children}</div>
     </section>
+  );
+}
+
+/** 외부 캘린더 한 줄: 서비스 로고, 이름과 연동 상태, 연동된 계정, 안내 */
+function ProviderRow({
+  logo,
+  name,
+  status,
+  account,
+  hint,
+  children,
+}: {
+  logo: React.ReactNode;
+  name: string;
+  status?: "on" | "off";
+  account?: string | null;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background" aria-hidden>
+          {logo}
+        </span>
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
+            {name}
+            {status && (
+              <span className={cn("inline-flex items-center gap-1.5 text-xs font-normal", status === "on" ? "text-foreground" : "text-muted-foreground")}>
+                <span className={cn("size-1.5 rounded-full", status === "on" ? "bg-habit" : "bg-muted-foreground/50")} aria-hidden />
+                {status === "on" ? "연동됨" : "연동 안 됨"}
+              </span>
+            )}
+          </p>
+          {account && (
+            <p className="truncate text-[13px] text-foreground/85" title={account}>
+              {account}
+            </p>
+          )}
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2 sm:pl-3">{children}</div>
+    </div>
   );
 }
 
@@ -103,7 +148,7 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
         <PushRow />
       </Group>
 
-      <Group icon={CalendarSync} tour="settings-google" title="Google Calendar" description="Google 일정을 G 표시와 함께 보여 줘요. 앱에서 고치거나 옮기거나 지우면 Google Calendar에도 반영돼요.">
+      <Group icon={CalendarSync} tour="settings-google" title="외부 캘린더 연동" description="다른 캘린더의 일정을 Agenda에서 함께 봐요. 여기서 고치거나 옮기거나 지우면 그 캘린더에도 반영돼요.">
         <GoogleRow settings={settings} />
       </Group>
 
@@ -367,6 +412,18 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const connected = !isGoogleCalendarEnabled || Boolean(settings.google_secret_id);
+  // 연동된 Google 계정 이메일. 세션이 HttpOnly 라 서버 라우트가 알려 준다 (/auth/google GET)
+  const { data: account } = useQuery({
+    queryKey: ["google-account"],
+    enabled: isGoogleCalendarEnabled && repo.mode === "supabase" && Boolean(settings.google_secret_id),
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const res = await fetch("/auth/google", { headers: { Accept: "application/json" } });
+      if (!res.ok) return null;
+      const body = (await res.json().catch(() => null)) as { email?: string | null } | null;
+      return body?.email ?? null;
+    },
+  });
 
   // /auth/callback 이 ?google=connected|failed 를 붙여 돌려보낸다
   useEffect(() => {
@@ -412,48 +469,51 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
   const disconnect = () =>
     run(async () => {
       await repo.disconnectGoogle();
-      toast.success("Google 연결을 끊었어요. 가져온 일정은 남아 있어요");
+      toast.success("Google Calendar 연동을 해제했어요. 가져온 일정은 남아 있어요");
       await qc.invalidateQueries({ queryKey: ["settings"] });
+      qc.removeQueries({ queryKey: ["google-account"] });
     });
+
+  const logo = <GoogleMark className="size-4" title="Google" />;
 
   if (!isGoogleCalendarEnabled) {
     // Supabase 를 쓰는데 Google 이 꺼져 있으면 진짜 DB 에 가짜 일정을 넣지 않는다
-    if (repo.mode !== "local") return <Row label="Google Calendar" hint="아직 준비 중이에요. 곧 연결할 수 있게 할게요">{null}</Row>;
+    if (repo.mode !== "local") return <ProviderRow logo={logo} name="Google Calendar" hint="아직 준비 중이에요. 곧 연동할 수 있게 할게요">{null}</ProviderRow>;
     return (
-      <Row label="일정 가져오기 (가짜 데이터)" hint="데모 모드라 예시 일정을 넣어 봐요">
+      <ProviderRow logo={logo} name="Google Calendar" hint="데모 모드라 예시 일정을 넣어 봐요">
         <Button size="sm" variant="outline" onClick={() => void sync()} disabled={busy}>
-          {busy ? "가져오는 중" : "가져오기"}
+          {busy ? "가져오는 중" : "예시 가져오기"}
         </Button>
-      </Row>
+      </ProviderRow>
     );
   }
 
   if (!connected) {
     const hint =
       settings.google_error === "revoked"
-        ? "Google 쪽에서 권한이 끊겼어요. 다시 연결해 주세요"
+        ? "Google 쪽에서 권한이 끊겼어요. 다시 연동해 주세요"
         : settings.google_error === "scope_missing"
-          ? "캘린더 권한이 빠져 있었어요. 다시 연결할 때 Google 화면에서 캘린더 항목에 체크해 주세요"
-          : "연결하면 5분마다 지난 1주 ~ 앞으로 60일을 맞춰요. 달력 위 새로고침으로 바로 가져올 수도 있어요";
+          ? "캘린더 권한이 빠져 있었어요. 다시 연동할 때 Google 화면에서 캘린더 항목에 체크해 주세요"
+          : "연동하면 5분마다 지난 1주 ~ 앞으로 60일을 맞춰요. 달력 위 새로고침으로 바로 가져올 수도 있어요";
     return (
-      <Row label="Google Calendar 연결" hint={hint}>
+      <ProviderRow logo={logo} name="Google Calendar" status="off" hint={hint}>
         <Button size="sm" onClick={() => void run(startConnect)} disabled={busy}>
-          <GoogleMark className="mr-1" title="Google" /> 연결하기
+          연동하기
         </Button>
-      </Row>
+      </ProviderRow>
     );
   }
 
   const synced = settings.google_synced_at ? `마지막으로 맞춘 시각 ${formatTime(settings.google_synced_at)}` : "아직 맞추기 전이에요";
   const hint = settings.google_error === "sync_failed" ? `지난번 가져오기가 실패했어요 · ${synced}` : `5분마다 자동으로 맞춰요 · ${synced}`;
   return (
-    <Row label="Google Calendar 연결됨" hint={hint}>
+    <ProviderRow logo={logo} name="Google Calendar" status="on" account={account} hint={hint}>
       <Button size="sm" variant="outline" onClick={() => void sync()} disabled={busy}>
         {busy ? "가져오는 중" : "지금 가져오기"}
       </Button>
       <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => void disconnect()} disabled={busy}>
-        끊기
+        연동 해제
       </Button>
-    </Row>
+    </ProviderRow>
   );
 }
