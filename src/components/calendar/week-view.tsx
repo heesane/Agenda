@@ -146,7 +146,7 @@ export function WeekView({
   const cols = `3.25rem repeat(${days}, minmax(0, 1fr))`;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div data-tour="calendar-grid" className="flex min-h-0 flex-1 flex-col">
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {/* 요일 머리는 스크롤 영역 안에 sticky 로 둬서, 스크롤바 폭이 있는 Windows 에서도 열이 어긋나지 않게 한다 */}
         <div className="sticky top-0 z-30 bg-background">

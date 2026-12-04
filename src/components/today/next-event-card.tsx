@@ -22,6 +22,7 @@ export function NextEventCard({ event, now, onOpen }: { event: Item | null; now:
   return (
     <button
       type="button"
+      data-tour="today-next"
       onClick={() => onOpen(event)}
       className="flex w-full items-center gap-4 rounded-xl bg-event-soft/70 px-4 py-3 text-left transition-colors hover:bg-event-soft"
     >

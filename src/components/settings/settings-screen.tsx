@@ -39,9 +39,9 @@ export function SettingsScreen() {
   );
 }
 
-function Group({ icon: Icon, title, description, children }: { icon: React.ComponentType<{ className?: string }>; title: string; description?: string; children: React.ReactNode }) {
+function Group({ icon: Icon, title, description, tour, children }: { icon: React.ComponentType<{ className?: string }>; title: string; description?: string; tour?: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title}>
+    <section aria-label={title} data-tour={tour}>
       <h2 className="flex items-center gap-2 text-[15px] font-semibold">
         <Icon className="size-4 text-muted-foreground" /> {title}
       </h2>
@@ -94,7 +94,7 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
         </Row>
       </Group>
 
-      <Group icon={Bell} title="알림">
+      <Group icon={Bell} title="알림" tour="settings-alerts">
         <Row label="방해 금지 시간" hint="이 시간에는 AI 준비 알림을 잡지 않아요">
           <TimeField aria-label="방해 금지 시작" className="w-28" value={settings.quiet_from} onChange={(v) => patch({ quiet_from: v })} />
           <span className="text-muted-foreground">~</span>
@@ -103,7 +103,7 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
         <PushRow />
       </Group>
 
-      <Group icon={CalendarSync} title="Google Calendar" description="Google 일정을 G 표시와 함께 보여 줘요. 앱에서 고치거나 옮기거나 지우면 Google Calendar에도 반영돼요.">
+      <Group icon={CalendarSync} tour="settings-google" title="Google Calendar" description="Google 일정을 G 표시와 함께 보여 줘요. 앱에서 고치거나 옮기거나 지우면 Google Calendar에도 반영돼요.">
         <GoogleRow settings={settings} />
       </Group>
 

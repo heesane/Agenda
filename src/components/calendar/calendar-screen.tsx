@@ -64,6 +64,7 @@ export function CalendarScreen() {
             <ChevronRight />
           </Button>
         </div>
+        <div data-tour="calendar-view" className="flex items-center gap-3">
         <GoogleSyncButton />
         <Segmented
           label="보기"
@@ -75,6 +76,7 @@ export function CalendarScreen() {
           ]}
           onChange={setMode}
         />
+        </div>
       </header>
 
       {mode === "week" ? (

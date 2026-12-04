@@ -45,7 +45,7 @@ export function MonthView({
   }, [snapshot, cells]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div data-tour="calendar-grid" className="flex min-h-0 flex-1 flex-col">
       <div className="grid grid-cols-7 border-b">
         {WEEK_HEAD.map((d, i) => (
           <div key={d} className={cn("py-2 text-center text-[11px] text-muted-foreground", i === 6 && "text-now/80")}>

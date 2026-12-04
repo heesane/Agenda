@@ -71,12 +71,12 @@ export function TodayScreen() {
               <NextEventCard event={view.nextEvent} now={now} onOpen={(item) => setEditing({ item })} />
 
               <Section title="습관" count={view.habits.length} empty="오늘 할 습관이 없어요" onAdd={() => setEditing({ item: null, seed: { kind: "habit" } })}>
-                {view.habits.map((entry) => (
-                  <HabitRow key={entry.item.id} entry={entry} rule={rules.get(entry.item.id)} onToggle={() => onHabit(entry)} onOpen={() => setEditing({ item: entry.item })} />
+                {view.habits.map((entry, i) => (
+                  <HabitRow key={entry.item.id} tour={i === 0 ? "today-habit" : undefined} entry={entry} rule={rules.get(entry.item.id)} onToggle={() => onHabit(entry)} onOpen={() => setEditing({ item: entry.item })} />
                 ))}
               </Section>
 
-              <Section title="할 일" count={view.tasks.length} empty={view.doneTasks.length ? "남은 할 일이 없어요" : "오늘은 할 일이 없어요"}>
+              <Section tour="today-tasks" title="할 일" count={view.tasks.length} empty={view.doneTasks.length ? "남은 할 일이 없어요" : "오늘은 할 일이 없어요"}>
                 {view.tasks.map((entry) => (
                   <TaskRow key={entry.item.id} entry={entry} today={view.dateKey} onToggle={() => onTask(entry)} onOpen={() => setEditing({ item: entry.item })} />
                 ))}
@@ -105,7 +105,7 @@ export function TodayScreen() {
         </div>
       </div>
 
-      <aside className="hidden w-72 shrink-0 pt-10 lg:block">
+      <aside data-tour="today-timeline" className="hidden w-72 shrink-0 pt-10 lg:block">
         <div className="sticky top-6 h-[calc(100dvh-5rem)]">
           <DayTimeline view={view} rules={rules} now={now} onOpen={(item) => setEditing({ item })} onCreateAt={(time) => setEditing({ item: null, seed: { kind: "event", dateKey: view.dateKey, time } })} />
         </div>
@@ -122,9 +122,9 @@ export function TodayScreen() {
   );
 }
 
-function Section({ title, count, empty, onAdd, children }: { title: string; count: number; empty: string; onAdd?: () => void; children: React.ReactNode }) {
+function Section({ title, count, empty, onAdd, tour, children }: { title: string; count: number; empty: string; onAdd?: () => void; tour?: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title}>
+    <section aria-label={title} data-tour={tour}>
       <div className="mb-1 flex items-center justify-between">
         <h2 className="text-[13px] font-semibold text-muted-foreground">
           {title} {count > 0 && <span className="ml-1 font-normal tabular">{count}</span>}
@@ -143,9 +143,9 @@ function Section({ title, count, empty, onAdd, children }: { title: string; coun
   );
 }
 
-function HabitRow({ entry, rule, onToggle, onOpen }: { entry: TodayEntry; rule?: HabitRule; onToggle: () => void; onOpen: () => void }) {
+function HabitRow({ entry, rule, onToggle, onOpen, tour }: { entry: TodayEntry; rule?: HabitRule; onToggle: () => void; onOpen: () => void; tour?: string }) {
   return (
-    <li className="group flex min-h-12 items-center gap-3 border-b border-border/60 last:border-b-0">
+    <li data-tour={tour} className="group flex min-h-12 items-center gap-3 border-b border-border/60 last:border-b-0">
       <StreakCheck done={entry.done} onToggle={onToggle} label={`${entry.item.title} ${entry.done ? "체크 해제" : "체크"}`} />
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-baseline gap-2 py-3 text-left">
         <span className={cn("truncate text-[15px] transition-colors", entry.done && "text-muted-foreground")}>{entry.item.title}</span>

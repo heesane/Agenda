@@ -127,7 +127,7 @@ export function ChatScreen() {
           void submit();
         }}
       >
-        <div className="mx-auto flex max-w-2xl items-end gap-2 rounded-2xl border bg-card px-3 py-2 shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
+        <div data-tour="chat-input" className="mx-auto flex max-w-2xl items-end gap-2 rounded-2xl border bg-card px-3 py-2 shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
           <textarea
             ref={inputRef}
             rows={1}
