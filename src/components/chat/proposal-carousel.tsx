@@ -3,6 +3,8 @@
 // - 스크롤 스냅이라 모바일은 손가락으로, 데스크톱은 트랙패드나 이전·다음 버튼으로 넘긴다. 다음 카드가 옆에 살짝 보여 더 있다는 걸 안다.
 // - 지금 보는 카드를 만들거나 취소하면 다음 남은 카드로 넘어간다.
 // - 남은 카드가 둘 이상이면 "모두 만들기"로 한 번에 저장한다 (카드에서 종류를 바꿨으면 바꾼 값으로).
+// - 데스크톱 마우스로도 카드를 잡고 끌어 넘긴다 (터치는 원래 스크롤로 넘어간다). 끈 거리·속도로 한 장 넘길지 제자리로 돌아올지 정하고,
+//   끌기로 끝난 동작은 카드 안 버튼 클릭으로 치지 않는다.
 // 채팅 자체가 세로로 스크롤되므로 카드까지 세로로 넘기면 스크롤이 겹친다. 그래서 가로로 넘긴다.
 import { ChevronLeft, ChevronRight, ListChecks } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -62,6 +64,61 @@ export function ProposalCarousel({ messageId, calls, items }: { messageId: strin
     if (target >= 0) window.setTimeout(() => goTo(target), 350);
   }, [statuses, calls, goTo]);
 
+  // 마우스로 끌어 넘기기. 끄는 동안은 스냅을 끄고 손을 따라 움직이다가, 놓으면 한 장 단위로 맞춘다
+  const drag = useRef<{ pointerId: number; startX: number; startLeft: number; startIndex: number; startTime: number; moved: boolean } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const suppressClick = useRef(false);
+  const stepWidth = () => {
+    const scroller = scrollerRef.current;
+    const first = scroller?.children[0] as HTMLElement | undefined;
+    const second = scroller?.children[1] as HTMLElement | undefined;
+    return first ? (second ? second.offsetLeft - first.offsetLeft : first.offsetWidth) : 1;
+  };
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // 터치·펜은 브라우저 스크롤에 맡긴다. 입력칸에서 시작한 건 끌기가 아니다
+    if (e.pointerType !== "mouse" || e.button !== 0 || (e.target as HTMLElement).closest("input, textarea, select")) return;
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    drag.current = { pointerId: e.pointerId, startX: e.clientX, startLeft: scroller.scrollLeft, startIndex: active, startTime: performance.now(), moved: false };
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    const scroller = scrollerRef.current;
+    if (!d || d.pointerId !== e.pointerId || !scroller) return;
+    const dx = e.clientX - d.startX;
+    if (!d.moved) {
+      if (Math.abs(dx) < 6) return;
+      d.moved = true;
+      scroller.setPointerCapture(e.pointerId);
+      setDragging(true);
+    }
+    scroller.scrollLeft = d.startLeft - dx;
+  };
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || d.pointerId !== e.pointerId || !d.moved) return;
+    setDragging(false);
+    // 바로 뒤따르는 click 만 막는다 (click 은 pointerup 직후 같은 입력 처리 안에서 온다)
+    suppressClick.current = true;
+    window.setTimeout(() => {
+      suppressClick.current = false;
+    }, 0);
+    const dx = e.clientX - d.startX;
+    const speed = Math.abs(dx) / Math.max(1, performance.now() - d.startTime);
+    // 카드 폭의 1/5 넘게 끌었거나, 40px 넘게 휙 넘겼으면 그쪽으로 한 장. 아니면 제자리 (살짝 밀린 건 넘기지 않는다)
+    const flick = speed > 0.5 && Math.abs(dx) > 40;
+    const shift = Math.abs(dx) > stepWidth() / 5 || flick ? (dx < 0 ? 1 : -1) : 0;
+    goTo(d.startIndex + shift);
+  };
+  // 끌기로 끝난 동작 뒤에 따라오는 click 은 카드 버튼에 닿지 않게 막는다
+  const onClickCapture = (e: React.MouseEvent) => {
+    if (!suppressClick.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    suppressClick.current = false;
+  };
+
   const onInput = useCallback((callId: string, input: unknown) => {
     inputs.current.set(callId, input);
   }, []);
@@ -106,7 +163,15 @@ export function ProposalCarousel({ messageId, calls, items }: { messageId: strin
       </div>
       <div
         ref={scrollerRef}
-        className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={onClickCapture}
+        className={cn(
+          "-mx-1 flex gap-3 overflow-x-auto overscroll-x-contain px-1 pb-1 [scrollbar-width:none] md:cursor-grab md:select-none [&::-webkit-scrollbar]:hidden",
+          dragging ? "cursor-grabbing snap-none select-none" : "snap-x snap-mandatory",
+        )}
       >
         {calls.map((call, i) => (
           <div
