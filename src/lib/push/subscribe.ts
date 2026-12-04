@@ -51,12 +51,3 @@ export async function currentPushSubscription(): Promise<PushSubscription | null
   const reg = await navigator.serviceWorker.getRegistration();
   return (await reg?.pushManager.getSubscription()) ?? null;
 }
-
-/** 서버 없이 이 기기에서 알림이 뜨는지만 확인 (데모·M0 점검용) */
-export async function showLocalTestNotification(body: string) {
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") throw new Error("알림 권한이 없어요");
-  const reg = await navigator.serviceWorker.getRegistration();
-  if (reg) await reg.showNotification("Agenda 테스트", { body, tag: "agenda-test" });
-  else new Notification("Agenda 테스트", { body, tag: "agenda-test" });
-}

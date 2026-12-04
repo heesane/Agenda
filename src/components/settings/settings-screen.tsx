@@ -21,7 +21,7 @@ import { GoogleMark } from "@/components/common/google-mark";
 import { restartCoachMarks } from "@/components/shell/coach-marks";
 import { AppUpdateRow } from "@/components/settings/app-update";
 import { DeleteAccountButton } from "@/components/settings/delete-account";
-import { currentPushSubscription, pushSupport, showLocalTestNotification, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
+import { currentPushSubscription, pushSupport, subscribeToPush, type PushSupport } from "@/lib/push/subscribe";
 import { signOut } from "@/lib/supabase/session";
 import { isTauri } from "@/lib/tauri/env";
 import { cn } from "@/lib/utils";
@@ -377,21 +377,6 @@ function PushRow() {
             켜기
           </Button>
         )}
-      </Row>
-      <Row label="테스트 알림" hint="잠금 화면이나 집중 모드에서도 알림이 뜨는지 확인해 보세요">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={async () => {
-            try {
-              await showLocalTestNotification("알림이 잘 와요. 잠금 화면에서도 보이는지 확인해 봐.");
-            } catch (err) {
-              toast.error(err instanceof Error ? err.message : "알림을 띄우지 못했어요");
-            }
-          }}
-        >
-          보내기
-        </Button>
       </Row>
     </>
   );
