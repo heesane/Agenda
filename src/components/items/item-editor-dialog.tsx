@@ -4,10 +4,10 @@ import { ExternalLink, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { isoWithOffset } from "@shared/chat-core.ts";
-import { googleDayUrl } from "@shared/gcal.ts";
+import { googleDayUrl, isRecurringInstanceId } from "@shared/gcal.ts";
 import { parseRRule } from "@shared/recurrence.ts";
 import { createItemInput, type CreateItemInput } from "@shared/schemas.ts";
-import { addDaysToKey, formatKoDate, koWeekday, toDateKey, toTimeKey, zonedToUtc } from "@shared/time.ts";
+import { addDaysToKey, formatKoDate, toDateKey, toTimeKey, zonedToUtc } from "@shared/time.ts";
 import type { HabitRule, Item, ItemKind } from "@shared/types.ts";
 import { DateField } from "@/components/common/date-field";
 import { GoogleMark } from "@/components/common/google-mark";
@@ -23,7 +23,8 @@ import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
 import { SharedMark } from "@/components/common/shared-mark";
 import { useCreateItem, useDeleteItem, useSnapshot, useUpdateItem } from "@/lib/data/hooks";
-import { VersionConflictError } from "@/lib/data/repository";
+import { RepoError, VersionConflictError } from "@/lib/data/repository";
+import { connectGoogle } from "@/lib/gcal/connect";
 import { isTauri } from "@/lib/tauri/env";
 import { openInSystemBrowser } from "@/lib/tauri/external";
 import { cn } from "@/lib/utils";
@@ -221,9 +222,7 @@ export function ItemEditorDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         {/* 열 때마다 새 상태로 시작하도록 key 를 준다 */}
         {open &&
-          (item?.source === "gcal" ? (
-            <GoogleEventView item={item} onDone={() => onOpenChange(false)} />
-          ) : item && tripId ? (
+          (item && tripId ? (
             <TripLinkView item={item} tripId={tripId} onDone={() => onOpenChange(false)} />
           ) : (
             <EditorForm key={`${item?.id ?? "new"}-${item?.version ?? 0}`} item={item} rule={rule} seed={seed} trip={trip} onSaved={onSaved} onDone={() => onOpenChange(false)} />
@@ -270,13 +269,9 @@ export function whenLabel(item: Item): string {
   return `${day(first)} ${toTimeKey(start)}${item.ends_at ? ` – ${toTimeKey(new Date(item.ends_at))}` : ""}`;
 }
 
-/** Google 에서 가져온 일정은 보기만. 고쳐도 다음 동기화(5분) 때 Google 값으로 돌아가므로 폼을 열지 않는다 */
-function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
-  const start = new Date(item.starts_at!);
-  const day = `${toDateKey(start).replaceAll("-", ".")} (${koWeekday(toDateKey(start))})`;
-  const when = item.all_day ? `${day} · 종일` : `${day} ${toTimeKey(start)}${item.ends_at ? ` – ${toTimeKey(new Date(item.ends_at))}` : ""}`;
-  // 예전에 가져와서 주소가 아직 없으면 그날의 Google Calendar 로 보낸다 (다음 동기화 때 채워진다)
-  const href = item.external_url ?? googleDayUrl(toDateKey(start));
+/** Google 일정을 고칠 때 위에 붙는 안내. 저장·지우기가 Google Calendar 에 바로 반영된다는 것과 원본 바로가기 */
+function GoogleNote({ item }: { item: Item }) {
+  const href = item.external_url ?? googleDayUrl(toDateKey(new Date(item.starts_at!)));
   // 데스크톱 앱 창은 새 탭을 못 여니 기본 브라우저로 넘긴다 (v0.0.4+)
   const openLink = (e: React.MouseEvent) => {
     if (!isTauri()) return;
@@ -284,50 +279,15 @@ function GoogleEventView({ item, onDone }: { item: Item; onDone: () => void }) {
     void openInSystemBrowser(href).then((ok) => ok || toast.error("브라우저를 열지 못했어요. 앱을 최신 버전으로 업데이트해 주세요"));
   };
   return (
-    <div className="flex flex-col gap-5">
-      <DialogHeader>
-        <DialogTitle className="flex items-center gap-2">
-          <a
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            onClick={openLink}
-            aria-label="Google Calendar에서 열기"
-            title="Google Calendar에서 열기"
-            className="-m-1.5 inline-flex shrink-0 rounded-md p-1.5 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <GoogleMark className="size-4" />
-          </a>
-          <span className="min-w-0 break-words">{item.title}</span>
-        </DialogTitle>
-      </DialogHeader>
-      <dl className="flex flex-col gap-3 text-sm">
-        <div>
-          <dt className="text-xs text-muted-foreground">언제</dt>
-          <dd className="tabular">{when}</dd>
-        </div>
-        {item.notes && (
-          <div>
-            <dt className="text-xs text-muted-foreground">메모·장소</dt>
-            <dd className="whitespace-pre-wrap break-words">{item.notes}</dd>
-          </div>
-        )}
-        <div>
-          <dt className="text-xs text-muted-foreground">바로가기</dt>
-          <dd>
-            <a href={href} target="_blank" rel="noreferrer" onClick={openLink} className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground">
-              Google Calendar 에서 열기
-              <ExternalLink className="size-3.5" aria-hidden />
-            </a>
-          </dd>
-        </div>
-      </dl>
-      <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">Google Calendar에서 가져온 일정이에요. 고치거나 지우려면 Google Calendar에서 해 주세요. 5분 안에 여기도 바뀌어요.</p>
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          닫기
-        </Button>
-      </DialogFooter>
+    <div className="flex flex-col gap-1.5 rounded-lg bg-muted px-3 py-2.5 text-xs text-muted-foreground">
+      <p>
+        Google Calendar 일정이에요. 저장하거나 지우면 Google Calendar에도 바로 반영돼요.
+        {isRecurringInstanceId(item.external_id) && " 반복 일정은 이 회차만 바뀌어요."}
+      </p>
+      <a href={href} target="_blank" rel="noreferrer" onClick={openLink} className="inline-flex items-center gap-1 self-start font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground">
+        Google Calendar에서 열기
+        <ExternalLink className="size-3.5" aria-hidden />
+      </a>
     </div>
   );
 }
@@ -355,6 +315,11 @@ function EditorForm({
   const parentId = item?.parent_id ?? seed?.parentId ?? seed?.input?.parent_id;
   const inTrip = Boolean(parentId || trip);
   const readOnly = trip?.readOnlyReason;
+  const isGoogle = item?.source === "gcal";
+  // Google 일정 지우기는 Google 에서도 지워지니 한 번 더 누르게 한다
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  // 읽기 권한으로 연결해 둔 사람: 고치려면 다시 동의해야 한다
+  const [needsReconnect, setNeedsReconnect] = useState(false);
   const create = useCreateItem();
   const update = useUpdateItem();
   const remove = useDeleteItem();
@@ -389,20 +354,46 @@ function EditorForm({
       onSaved?.();
       onDone();
     } catch (err) {
-      if (err instanceof VersionConflictError) return setConflict({ latest: err.latest });
-      setError(err instanceof Error ? err.message : "저장하지 못했어요");
+      handleError(err, "저장하지 못했어요");
+    }
+  };
+
+  const handleError = (err: unknown, fallback: string) => {
+    if (err instanceof VersionConflictError) return setConflict({ latest: err.latest });
+    if (err instanceof RepoError && err.code === "write_scope_missing") setNeedsReconnect(true);
+    setError(err instanceof Error ? err.message : fallback);
+  };
+
+  const reconnect = async () => {
+    try {
+      if ((await connectGoogle()) === "browser") toast("브라우저에서 Google 연결을 마치면 앱으로 돌아와요");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google 연결을 시작하지 못했어요");
     }
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <DialogHeader>
-        <DialogTitle>{item ? "항목 고치기" : "새 항목"}</DialogTitle>
+        <DialogTitle className="flex items-center gap-2">
+          {isGoogle && <GoogleMark className="size-4" title="Google" />}
+          {isGoogle ? "Google 일정 고치기" : item ? "항목 고치기" : "새 항목"}
+        </DialogTitle>
       </DialogHeader>
+
+      {isGoogle && item && <GoogleNote item={item} />}
 
       {conflict && (
         <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-sm">
-          <p className="font-medium text-destructive">{conflict.latest ? "다른 사람이 먼저 고쳤어요" : "다른 사람이 이 일정을 지웠어요"}</p>
+          <p className="font-medium text-destructive">
+            {isGoogle
+              ? conflict.latest
+                ? "Google Calendar에서 먼저 바뀌었어요"
+                : "Google Calendar에서 이미 지운 일정이에요"
+              : conflict.latest
+                ? "다른 사람이 먼저 고쳤어요"
+                : "다른 사람이 이 일정을 지웠어요"}
+          </p>
           {conflict.latest ? (
             <>
               <p className="text-muted-foreground">
@@ -429,7 +420,7 @@ function EditorForm({
         </div>
       )}
 
-      {!inTrip && <Segmented label="종류" value={s.kind} options={KIND_OPTIONS} onChange={(v) => set("kind", v)} className="self-start" />}
+      {!inTrip && !isGoogle && <Segmented label="종류" value={s.kind} options={KIND_OPTIONS} onChange={(v) => set("kind", v)} className="self-start" />}
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="item-title">제목</Label>
@@ -570,6 +561,11 @@ function EditorForm({
 
       {readOnly && <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">{readOnly}</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {needsReconnect && (
+        <Button type="button" size="sm" variant="outline" className="self-start" onClick={() => void reconnect()}>
+          <GoogleMark className="mr-1" title="Google" /> Google 다시 연결
+        </Button>
+      )}
 
       <DialogFooter className="flex-row items-center sm:justify-between">
         {item && !readOnly ? (
@@ -577,17 +573,20 @@ function EditorForm({
             type="button"
             variant="ghost"
             className="text-destructive hover:text-destructive"
+            disabled={remove.isPending}
             onClick={async () => {
+              if (isGoogle && !confirmDelete) return setConfirmDelete(true);
               try {
                 await remove.mutateAsync(item.id);
-                toast(`${item.title} 지웠어요`);
+                toast(isGoogle ? `${item.title} Google Calendar에서도 지웠어요` : `${item.title} 지웠어요`);
                 onDone();
               } catch (err) {
-                setError(err instanceof Error ? err.message : "지우지 못했어요");
+                setConfirmDelete(false);
+                handleError(err, "지우지 못했어요");
               }
             }}
           >
-            <Trash2 /> 지우기
+            <Trash2 /> {isGoogle && confirmDelete ? "Google에서도 지우기" : "지우기"}
           </Button>
         ) : (
           <span />

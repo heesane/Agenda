@@ -114,6 +114,17 @@ export const gcalSyncRequest = z.discriminatedUnion("action", [
   z.object({ action: z.literal("connect"), refresh_token: z.string().min(10).max(2048) }),
   z.object({ action: z.literal("sync") }),
   z.object({ action: z.literal("disconnect") }),
+  // 앱에서 Google 일정을 고치고 지운다 (calendar.events 권한). 반복 일정은 그 회차만
+  z.object({
+    action: z.literal("update"),
+    item_id: z.uuid(),
+    title: z.string().trim().min(1).max(TITLE_MAX),
+    notes: z.string().max(NOTES_MAX).nullable(),
+    starts_at: isoDateTime,
+    ends_at: isoDateTime.nullable(),
+    all_day: z.boolean(),
+  }),
+  z.object({ action: z.literal("delete"), item_id: z.uuid() }),
 ]);
 
 export const saveKeyRequest = z.discriminatedUnion("action", [

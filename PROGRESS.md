@@ -173,7 +173,13 @@
   - 비교 버그 수정: DB 시각 `…+00:00` 과 Google 변환값 `….000Z` 를 문자열로 비교해 매번 전부 "바뀜" 처리하던 것 → 실제 시각 비교
   - 화면: 캘린더(주·월)·하루 흐름·다음 일정에 G 마크, Google 일정은 눌러도 읽기 전용 보기·드래그 안 됨, AI `update_item` 도 막음
   - 로컬 Supabase 로 확인: 06 두 번 적용, 클라이언트가 Google 열·토큰 함수 못 건드림, 함수 401/400/409/끊기/cron 경로, 화면. **실제 Google 왕복은 아직** (Ted 의 OAuth 설정 뒤)
-- [ ] Google 일정 수정·삭제 (Ted 가 나중에 원함): scope 를 `calendar.events` 로 바꾸고 다시 연결. Google Cloud 동의 화면엔 이미 등록해 둠
+- [x] Google 일정 수정·삭제 (2026-12-04, Ted: "여기서 바로 수정 가능하게"):
+  - scope `calendar.readonly` → `calendar.events`. 예전 토큰은 읽기만 되고, 고치면 `write_scope_missing` → 편집기·드래그에서 "다시 연결"
+  - `gcal-sync` 에 `update`·`delete`: Google 지금 값을 읽어 저장된 값과 다르면 쓰지 않고 최신 값으로 맞춘 뒤 충돌로 알림, 쓸 때도 `If-Match`(etag). Google 이 돌려준 값으로 앱 항목을 맞춘다
+  - 반복 일정은 펴서 가져온 회차 id 로 쓰므로 그 회차만 바뀐다. 남이 초대한 일정(403)은 "주최자만" 안내
+  - 편집기: Google 일정도 폼으로 열고(종류 전환 막음), 지우기는 한 번 더 확인. 주간 보기 드래그 허용
+  - 달력 머리 새로고침 버튼: 그 사용자만 `gcal-sync sync` (Google 연결했을 때만 보임)
+  - 개인정보처리방침·소개 안내·설정 문구를 쓰기 권한에 맞춤. **실제 Google 왕복은 배포 뒤 확인**
 
 - [x] 세션 쿠키 HttpOnly (2026-12-02, 「결정」의 토큰 중개): `/auth/login`·`/auth/logout`·`/auth/session`·`/auth/google` 라우트,
   브라우저 클라이언트는 `accessToken` 옵션(`lib/supabase/session.ts`). 예전 JS 쿠키는 proxy 가 한 번 HttpOnly 로 다시 씀(`agenda-auth-httponly` 표시).

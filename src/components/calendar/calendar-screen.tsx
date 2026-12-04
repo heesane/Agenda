@@ -1,13 +1,19 @@
 "use client";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { addDaysToKey, parseDateKey, startOfWeekKey, toDateKey } from "@shared/time.ts";
 import type { Item } from "@shared/types.ts";
 import { Segmented } from "@/components/common/segmented";
 import { ItemEditorDialog, type EditorSeed } from "@/components/items/item-editor-dialog";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { useNow, useSnapshot } from "@/lib/data/hooks";
+import { qk, useNow, useSettings, useSnapshot } from "@/lib/data/hooks";
+import { useRepo } from "@/lib/data/provider";
+import { RepoError } from "@/lib/data/repository";
+import { connectGoogle, isGoogleCalendarEnabled } from "@/lib/gcal/connect";
+import { cn } from "@/lib/utils";
 import { ruleMap } from "@/lib/data/selectors";
 import { MonthView } from "./month-view";
 import { WeekView } from "./week-view";
@@ -58,6 +64,7 @@ export function CalendarScreen() {
             <ChevronRight />
           </Button>
         </div>
+        <GoogleSyncButton />
         <Segmented
           label="보기"
           size="sm"
@@ -101,5 +108,42 @@ export function CalendarScreen() {
         seed={editing?.seed}
       />
     </div>
+  );
+}
+
+/**
+ * Google Calendar 를 지금 맞춘다 (gcal-sync sync: 이 사용자만). 5분 자동 동기화를 기다리지 않을 때.
+ * Google 을 연결해 둔 사람에게만 보인다.
+ */
+function GoogleSyncButton() {
+  const repo = useRepo();
+  const qc = useQueryClient();
+  const { data: settings } = useSettings();
+  const [busy, setBusy] = useState(false);
+  if (!isGoogleCalendarEnabled || !settings?.google_secret_id) return null;
+
+  const sync = async () => {
+    setBusy(true);
+    try {
+      const res = await repo.syncGoogle();
+      const changed = res.added + res.updated + res.removed;
+      toast.success(changed ? `Google Calendar를 맞췄어요 · ${res.added}개 추가, ${res.updated}개 갱신, ${res.removed}개 정리` : "Google Calendar와 이미 같아요");
+    } catch (err) {
+      if (err instanceof RepoError && (err.code === "revoked" || err.code === "scope_missing" || err.code === "not_connected")) {
+        toast.error(err.message, { action: { label: "다시 연결", onClick: () => void connectGoogle().catch(() => toast.error("Google 연결을 시작하지 못했어요")) } });
+      } else {
+        toast.error(err instanceof Error ? err.message : "Google 일정을 가져오지 못했어요");
+      }
+    } finally {
+      setBusy(false);
+      void qc.invalidateQueries({ queryKey: qk.snapshot });
+      void qc.invalidateQueries({ queryKey: qk.settings });
+    }
+  };
+
+  return (
+    <Button variant="ghost" size="icon-sm" aria-label="Google Calendar 지금 가져오기" title="Google Calendar 지금 가져오기" onClick={() => void sync()} disabled={busy}>
+      <RefreshCw className={cn(busy && "animate-spin motion-reduce:animate-none")} />
+    </Button>
   );
 }

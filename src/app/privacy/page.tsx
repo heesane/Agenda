@@ -31,8 +31,9 @@ export default function PrivacyPage() {
         <p>Google Calendar 연결은 선택이에요. 연결하면 앱은 Google 계정에 대해 다음만 다뤄요.</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            권한: <code className="text-sm">calendar.readonly</code> (캘린더 읽기). 앱은 Google 캘린더에 쓰거나 고치거나 지우지 않아요.
+            권한: <code className="text-sm">calendar.events</code> (캘린더 일정 읽기·고치기). 다른 캘린더 설정이나 공유 설정은 건드리지 않아요.
           </li>
+          <li>쓰기: 내가 앱에서 Google 일정을 직접 고치거나 옮기거나 지울 때만 그 일정 하나를 Google 캘린더에 반영해요. AI나 자동 작업이 Google 캘린더에 쓰지 않아요.</li>
           <li>읽는 범위: 기본 캘린더의 지난 1주 ~ 앞으로 60일 일정의 제목, 시작·끝 시각, 종일 여부, 장소, 설명</li>
           <li>쓰임: 앱의 캘린더·오늘 화면에 같이 보여 주고, 일정 전에 알림을 보내는 데만 써요. 5분마다 다시 읽어 Google 쪽 변경을 반영해요.</li>
           <li>보관: 읽어 온 일정은 내 계정 데이터로 저장돼요. 갱신 토큰(refresh token)은 암호화된 저장소에만 두고 브라우저로 내려보내지 않아요.</li>

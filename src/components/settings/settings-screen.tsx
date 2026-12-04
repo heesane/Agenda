@@ -102,7 +102,7 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
         <PushRow />
       </Group>
 
-      <Group icon={CalendarSync} title="Google Calendar" description="Google 일정을 읽어 와서 G 표시와 함께 보여 줘요. 이 앱에서 Google 쪽은 고치지 않아요.">
+      <Group icon={CalendarSync} title="Google Calendar" description="Google 일정을 G 표시와 함께 보여 줘요. 앱에서 고치거나 옮기거나 지우면 Google Calendar에도 반영돼요.">
         <GoogleRow settings={settings} />
       </Group>
 
@@ -347,7 +347,7 @@ function PushRow() {
 function showGoogleResult(result: string) {
   if (result === "connected") toast.success("Google Calendar를 연결했어요. 일정을 가져왔어요");
   else if (result === "pending") toast.success("Google Calendar를 연결했어요. 일정은 몇 분 안에 가져올게요");
-  else if (result === "scope") toast.error("캘린더 읽기 권한이 빠졌어요. 다시 연결하고 Google 화면에서 캘린더 항목에 체크해 주세요", { duration: 10000 });
+  else if (result === "scope") toast.error("캘린더 권한이 빠졌어요. 다시 연결하고 Google 화면에서 캘린더 항목에 체크해 주세요", { duration: 10000 });
   else if (result === "denied") toast("Google 연결을 취소했어요. 언제든 다시 연결할 수 있어요");
   else if (result === "taken") toast.error("이 Google 계정은 이미 다른 Agenda 계정에 연결돼 있어요");
   else toast.error("Google 연결을 저장하지 못했어요. 다시 시도해 주세요");
@@ -424,8 +424,8 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
       settings.google_error === "revoked"
         ? "Google 쪽에서 권한이 끊겼어요. 다시 연결해 주세요"
         : settings.google_error === "scope_missing"
-          ? "캘린더 읽기 권한이 빠져 있었어요. 다시 연결할 때 Google 화면에서 캘린더 항목에 체크해 주세요"
-          : "읽기 권한만 받아요. 연결하면 5분마다 지난 1주 ~ 앞으로 60일을 맞춰요";
+          ? "캘린더 권한이 빠져 있었어요. 다시 연결할 때 Google 화면에서 캘린더 항목에 체크해 주세요"
+          : "연결하면 5분마다 지난 1주 ~ 앞으로 60일을 맞춰요. 달력 위 새로고침으로 바로 가져올 수도 있어요";
     return (
       <Row label="Google Calendar 연결" hint={hint}>
         <Button size="sm" onClick={() => void run(startConnect)} disabled={busy}>

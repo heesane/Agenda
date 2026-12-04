@@ -117,8 +117,11 @@ export class RepoError extends Error {
 
 /** 저장하려는데 그사이 다른 사람이 먼저 고쳤다. latest 는 지금 DB 에 있는 내용 (지워졌으면 null) */
 export class VersionConflictError extends RepoError {
-  constructor(readonly latest: Item | null) {
-    super(latest ? "다른 사람이 먼저 고쳤어요" : "다른 사람이 이 일정을 지웠어요", "version_conflict");
+  constructor(
+    readonly latest: Item | null,
+    message = latest ? "다른 사람이 먼저 고쳤어요" : "다른 사람이 이 일정을 지웠어요",
+  ) {
+    super(message, "version_conflict");
   }
 }
 

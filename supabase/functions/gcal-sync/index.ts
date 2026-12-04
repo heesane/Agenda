@@ -1,14 +1,30 @@
-// gcal-sync: Google Calendar(primary) 일정을 읽어 source='gcal' 항목으로 맞춘다. 읽기 전용, 한 방향.
+// gcal-sync: Google Calendar(primary) 일정을 읽어 source='gcal' 항목으로 맞추고, 앱에서 고친 것은 Google 에 쓴다.
 // - pg_cron 이 5분마다 부른다 (x-cron-secret): Google 을 연결한 모든 사용자.
-// - 사용자가 부른다 (JWT): connect(로그인 콜백이 refresh token 저장) · sync(지금 가져오기) · disconnect.
+// - 사용자가 부른다 (JWT): connect(로그인 콜백이 refresh token 저장) · sync(지금 가져오기) · disconnect
+//   · update / delete(앱에서 Google 일정 고치기·지우기, calendar.events 권한. 반복 일정은 그 회차만).
 // refresh token 은 Vault 에만 있고, 응답·로그에 남기지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchGoogleEvents, GCAL_FUTURE_DAYS, GCAL_PAST_DAYS, GoogleAuthError, GoogleScopeError, itemFieldsFromEvent, planImport } from "../_shared/gcal.ts";
+import {
+  eventDiffers,
+  fetchGoogleEvents,
+  GCAL_FUTURE_DAYS,
+  GCAL_PAST_DAYS,
+  GoogleAuthError,
+  googleEvent,
+  type GoogleEvent,
+  type GoogleEdit,
+  googlePatchBody,
+  GoogleScopeError,
+  itemFieldsFromEvent,
+  mapGoogleEvent,
+  planImport,
+} from "../_shared/gcal.ts";
 import { buildFixedReminders } from "../_shared/reminders.ts";
 import { gcalSyncRequest } from "../_shared/schemas.ts";
 import { addDaysToKey, dayRangeUtc, toDateKey } from "../_shared/time.ts";
 import type { Item } from "../_shared/types.ts";
+import type { ExternalEvent } from "../_shared/gcal.ts";
 import { fail, isCronRequest, json, preflight } from "../_server/http.ts";
 import { revokeGoogleAccess } from "../_server/google.ts";
 import { adminClient, requireUser } from "../_server/supabase.ts";
@@ -56,6 +72,11 @@ Deno.serve(async (req) => {
     return json(req, { status: "disconnected" });
   }
 
+  if (parsed.data.action === "update" || parsed.data.action === "delete") {
+    const { action, item_id, ...edit } = parsed.data;
+    return writeEvent(req, admin, user.id, item_id, action === "update" ? (edit as GoogleEdit) : null, now);
+  }
+
   if (parsed.data.action === "connect") {
     const { error } = await admin.rpc("set_user_google_token", { p_user_id: user.id, p_token: parsed.data.refresh_token });
     if (error) return fail(req, 500, "save_failed", "Google 연결을 저장하지 못했어요");
@@ -64,7 +85,7 @@ Deno.serve(async (req) => {
   const result = await syncUser(admin, user.id, now);
   if (result.status === "not_connected") return fail(req, 409, "not_connected", "Google을 먼저 연결해 주세요");
   if (result.status === "revoked") return fail(req, 409, "revoked", "Google 연결이 끊겼어요. 다시 연결해 주세요");
-  if (result.status === "scope_missing") return fail(req, 409, "scope_missing", "Google 캘린더 읽기 권한에 체크하고 다시 연결해 주세요");
+  if (result.status === "scope_missing") return fail(req, 409, "scope_missing", "Google 캘린더 권한에 체크하고 다시 연결해 주세요");
   if (result.status === "error") return fail(req, 502, "google_failed", "Google 일정을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요");
   return json(req, result);
 });
@@ -74,7 +95,7 @@ async function syncUser(admin: SupabaseClient, userId: string, now: Date): Promi
   if (typeof refreshToken !== "string" || !refreshToken) return { status: "not_connected" };
 
   try {
-    const accessToken = await refreshAccessToken(refreshToken);
+    const { accessToken } = await refreshAccessToken(refreshToken);
     const today = toDateKey(now);
     const from = dayRangeUtc(addDaysToKey(today, -GCAL_PAST_DAYS)).start;
     const to = dayRangeUtc(addDaysToKey(today, GCAL_FUTURE_DAYS)).end;
@@ -92,13 +113,7 @@ async function syncUser(admin: SupabaseClient, userId: string, now: Date): Promi
       if (error) throw new Error("items insert failed");
       await addReminders(admin, (added ?? []) as Item[], now);
     }
-    for (const { item, event } of plan.toUpdate) {
-      const { data: saved, error } = await admin.from("items").update(itemFieldsFromEvent(event)).eq("id", item.id).select("*").single();
-      if (error) throw new Error("items update failed");
-      // 시각이 바뀌었을 수 있으니 아직 안 보낸 고정 알림만 다시 만든다
-      await admin.from("reminders").delete().eq("item_id", item.id).eq("kind", "fixed").eq("status", "pending");
-      await addReminders(admin, [saved as Item], now);
-    }
+    for (const { item, event } of plan.toUpdate) await saveFromGoogle(admin, item.id, event, now);
     if (plan.toRemove.length) {
       const { error } = await admin.from("items").delete().in("id", plan.toRemove.map((i) => i.id));
       if (error) throw new Error("items delete failed");
@@ -123,13 +138,112 @@ async function syncUser(admin: SupabaseClient, userId: string, now: Date): Promi
   }
 }
 
+/** Google 의 값을 그 항목에 저장한다. 시각이 바뀌었을 수 있으니 아직 안 보낸 고정 알림만 다시 만든다 */
+async function saveFromGoogle(admin: SupabaseClient, itemId: string, event: ExternalEvent, now: Date): Promise<Item> {
+  const { data: saved, error } = await admin.from("items").update(itemFieldsFromEvent(event)).eq("id", itemId).select("*").single();
+  if (error) throw new Error("items update failed");
+  await admin.from("reminders").delete().eq("item_id", itemId).eq("kind", "fixed").eq("status", "pending");
+  await addReminders(admin, [saved as Item], now);
+  return saved as Item;
+}
+
+const WRITE_SCOPES = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar"];
+
+/**
+ * 앱에서 고친 Google 일정을 Google 에 쓴다 (edit 가 null 이면 지우기).
+ * 1) 지금 Google 값을 읽어 앱에 저장된 값과 다르면(그사이 Google 에서 바뀜) 쓰지 않고 최신 값을 저장해 돌려준다.
+ * 2) 쓸 때도 If-Match(etag)로 읽은 뒤 바뀌지 않았을 때만 쓴다.
+ * 쓰기가 성공하면 Google 이 돌려준 값으로 앱 항목을 맞춘다. 앱 DB 만 먼저 바꾸지 않는다.
+ */
+async function writeEvent(req: Request, admin: SupabaseClient, userId: string, itemId: string, edit: GoogleEdit | null, now: Date): Promise<Response> {
+  const { data: row } = await admin.from("items").select("*").eq("id", itemId).eq("user_id", userId).eq("source", "gcal").maybeSingle();
+  const item = row as Item | null;
+  if (!item?.external_id) return fail(req, 404, "not_found", "Google 일정을 찾지 못했어요");
+  const { data: refreshToken } = await admin.rpc("get_user_google_token", { p_user_id: userId });
+  if (typeof refreshToken !== "string" || !refreshToken) return fail(req, 409, "not_connected", "Google을 먼저 연결해 주세요");
+
+  try {
+    const { accessToken, scope } = await refreshAccessToken(refreshToken);
+    // 읽기 권한(calendar.readonly)으로 연결한 사람은 다시 동의해야 쓸 수 있다. 토큰은 지우지 않는다 (읽기는 계속)
+    if (!WRITE_SCOPES.some((w) => scope.split(" ").includes(w))) {
+      return fail(req, 409, "write_scope_missing", "Google 일정을 고치려면 권한을 다시 받아야 해요. 설정에서 Google을 다시 연결해 주세요");
+    }
+    const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(item.external_id)}`;
+    const auth = { Authorization: `Bearer ${accessToken}` };
+
+    const gone = async () => {
+      await admin.from("items").delete().eq("id", item.id);
+      return json(req, { error: { code: "gone", message: "Google Calendar에서 이미 지운 일정이에요" } }, 409);
+    };
+    const conflict = (latest: Item) => json(req, { error: { code: "conflict", message: "Google Calendar에서 먼저 바뀌었어요" }, item: latest }, 409);
+    const current = async (): Promise<{ raw: GoogleEvent; mapped: ExternalEvent } | null> => {
+      const res = await fetch(url, { headers: auth });
+      if (res.status === 404 || res.status === 410) return null;
+      if (res.status === 401) throw new GoogleAuthError("401");
+      if (!res.ok) throw new Error(`event read failed (${res.status})`);
+      const raw = googleEvent.parse(await res.json());
+      const mapped = mapGoogleEvent(raw);
+      return mapped ? { raw, mapped } : null; // cancelled 도 지워진 것으로 본다
+    };
+
+    const before = await current();
+    if (!before) return edit ? gone() : (await admin.from("items").delete().eq("id", item.id), json(req, { status: "deleted" }));
+    if (eventDiffers(item, before.mapped)) return conflict(await saveFromGoogle(admin, item.id, before.mapped, now));
+    const ifMatch: Record<string, string> = before.raw.etag ? { "If-Match": before.raw.etag } : {};
+
+    if (!edit) {
+      const res = await fetch(url, { method: "DELETE", headers: { ...auth, ...ifMatch } });
+      if (res.status === 412) {
+        const latest = await current();
+        return latest ? conflict(await saveFromGoogle(admin, item.id, latest.mapped, now)) : gone();
+      }
+      if (res.status === 403) return writeForbidden(req, res);
+      if (!res.ok && res.status !== 404 && res.status !== 410) throw new Error(`event delete failed (${res.status})`);
+      await admin.from("items").delete().eq("id", item.id);
+      return json(req, { status: "deleted" });
+    }
+
+    const res = await fetch(url, {
+      method: "PATCH",
+      headers: { ...auth, ...ifMatch, "Content-Type": "application/json" },
+      body: JSON.stringify(googlePatchBody(before.raw, edit)),
+    });
+    if (res.status === 412) {
+      const latest = await current();
+      return latest ? conflict(await saveFromGoogle(admin, item.id, latest.mapped, now)) : gone();
+    }
+    if (res.status === 403) return writeForbidden(req, res);
+    if (res.status === 400) return fail(req, 400, "bad_request", "Google이 이 값을 받지 않았어요. 시각을 다시 확인해 주세요");
+    if (!res.ok) throw new Error(`event patch failed (${res.status})`);
+    const saved = mapGoogleEvent(googleEvent.parse(await res.json()));
+    if (!saved) return gone();
+    return json(req, { status: "updated", item: await saveFromGoogle(admin, item.id, saved, now) });
+  } catch (err) {
+    if (err instanceof GoogleAuthError) {
+      await admin.rpc("delete_user_google_token", { p_user_id: userId, p_error: "revoked" });
+      return fail(req, 409, "revoked", "Google 연결이 끊겼어요. 다시 연결해 주세요");
+    }
+    console.error("gcal-sync write failed", err instanceof Error ? err.message : "unknown");
+    return fail(req, 502, "google_failed", "Google Calendar에 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+  }
+}
+
+/** 쓰기 403: 권한이 모자라거나(읽기 전용 토큰), 내가 고칠 수 없는 일정(남이 초대한 일정 등) */
+async function writeForbidden(req: Request, res: Response): Promise<Response> {
+  const reason = await res.text().then((t) => t.match(/"reason":\s*"([^"]+)"/)?.[1] ?? "").catch(() => "");
+  if (reason === "insufficientPermissions" || reason === "ACCESS_TOKEN_SCOPE_INSUFFICIENT") {
+    return fail(req, 409, "write_scope_missing", "Google 일정을 고치려면 권한을 다시 받아야 해요. 설정에서 Google을 다시 연결해 주세요");
+  }
+  return fail(req, 403, "not_editable", "이 일정은 Google에서 고칠 수 없어요. 다른 사람이 초대한 일정은 주최자만 바꿀 수 있어요");
+}
+
 async function addReminders(admin: SupabaseClient, items: Item[], now: Date) {
   const rows = items.flatMap((i) => buildFixedReminders(i, null, { now }).map((r) => ({ ...r, user_id: i.user_id })));
   if (rows.length) await admin.from("reminders").upsert(rows, { onConflict: "item_id,fire_at,kind", ignoreDuplicates: true });
 }
 
-/** refresh token 으로 1시간짜리 access token 을 받는다. invalid_grant 면 연결이 끊긴 것 */
-async function refreshAccessToken(refreshToken: string): Promise<string> {
+/** refresh token 으로 1시간짜리 access token 과 받은 권한(scope, 공백 구분)을 얻는다. invalid_grant 면 연결이 끊긴 것 */
+async function refreshAccessToken(refreshToken: string): Promise<{ accessToken: string; scope: string }> {
   const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
   const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET");
   if (!clientId || !clientSecret) throw new Error("GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET 시크릿이 없습니다");
@@ -138,8 +252,8 @@ async function refreshAccessToken(refreshToken: string): Promise<string> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: "refresh_token" }),
   });
-  const body = (await res.json().catch(() => ({}))) as { access_token?: string; error?: string };
+  const body = (await res.json().catch(() => ({}))) as { access_token?: string; scope?: string; error?: string };
   if (res.status === 400 && body.error === "invalid_grant") throw new GoogleAuthError("invalid_grant");
   if (!res.ok || !body.access_token) throw new Error(`token refresh failed (${res.status} ${body.error ?? ""})`);
-  return body.access_token;
+  return { accessToken: body.access_token, scope: body.scope ?? "" };
 }

@@ -1,7 +1,7 @@
 // Google Calendar 단방향 읽기 — 웹(데모 모드 가짜 데이터)과 Edge Function(gcal-sync)이 같이 쓴다. zod 만 의존한다.
 // 응답 형식: https://developers.google.com/calendar/api/v3/reference/events/list
 import { z } from "zod";
-import { zonedToUtc } from "./time.ts";
+import { addDaysToKey, toDateKey, zonedToUtc } from "./time.ts";
 import type { Item } from "./types.ts";
 
 export interface ExternalEvent {
@@ -28,8 +28,9 @@ export const GCAL_PAST_DAYS = 7;
 export const GCAL_FUTURE_DAYS = 60;
 
 const eventTime = z.object({ dateTime: z.string().optional(), date: z.string().optional(), timeZone: z.string().optional() });
-const googleEvent = z.object({
+export const googleEvent = z.object({
   id: z.string(),
+  etag: z.string().optional(),
   status: z.string().optional(),
   summary: z.string().optional(),
   description: z.string().optional(),
@@ -127,6 +128,18 @@ export interface ImportPlan {
 /** 시각 비교는 문자열이 아니라 실제 시각으로. DB 는 "…+00:00", Google 변환값은 "….000Z" 로 와서 글자가 다르다 */
 const sameInstant = (a: string | null, b: string | null) => (a === null || b === null ? a === b : new Date(a).getTime() === new Date(b).getTime());
 
+/** 앱에 저장된 gcal 항목이 Google 의 지금 값과 다른가 (동기화 갱신 대상, 쓰기 전 충돌 확인) */
+export function eventDiffers(item: Item, e: ExternalEvent): boolean {
+  return (
+    item.title !== e.title ||
+    !sameInstant(item.starts_at, e.startsAt) ||
+    !sameInstant(item.ends_at, e.endsAt) ||
+    item.all_day !== e.allDay ||
+    (item.notes ?? null) !== e.notes ||
+    (item.external_url ?? null) !== e.url
+  );
+}
+
 /** 외부 일정과 앱의 gcal 항목을 비교해 무엇을 더하고 고치고 뺄지 정한다 (순수 함수) */
 export function planImport(existing: Item[], events: ExternalEvent[], from: Date, to: Date): ImportPlan {
   const mine = existing.filter((i) => i.source === "gcal" && i.external_id);
@@ -137,16 +150,7 @@ export function planImport(existing: Item[], events: ExternalEvent[], from: Date
     seen.add(e.id);
     const item = byExternal.get(e.id);
     if (!item) plan.toAdd.push(e);
-    else if (
-      item.title !== e.title ||
-      !sameInstant(item.starts_at, e.startsAt) ||
-      !sameInstant(item.ends_at, e.endsAt) ||
-      item.all_day !== e.allDay ||
-      (item.notes ?? null) !== e.notes ||
-      (item.external_url ?? null) !== e.url
-    ) {
-      plan.toUpdate.push({ item, event: e });
-    }
+    else if (eventDiffers(item, e)) plan.toUpdate.push({ item, event: e });
   }
   // 가져온 기간 안에 있었는데 이번 목록에 없으면 원본에서 지워진 것
   for (const item of mine) {
@@ -160,3 +164,43 @@ export function planImport(existing: Item[], events: ExternalEvent[], from: Date
 export function itemFieldsFromEvent(e: ExternalEvent) {
   return { kind: "event" as const, title: e.title, starts_at: e.startsAt, ends_at: e.endsAt, all_day: e.allDay, notes: e.notes, source: "gcal" as const, external_id: e.id, external_url: e.url };
 }
+
+/** 앱에서 고친 값. 시각은 ISO, 종일이면 starts_at 은 첫날 00:00, ends_at 은 마지막 날 23:59 (Asia/Seoul) */
+export interface GoogleEdit {
+  title: string;
+  notes: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  all_day: boolean;
+}
+
+/**
+ * Google events.patch 본문. 앱의 메모는 "장소\n설명"을 합친 것이라(mapGoogleEvent) 장소 줄은 떼고 설명만 보낸다.
+ * 메모를 안 고쳤으면 description 을 건드리지 않는다. 종일↔시각 전환은 반대쪽 필드를 null 로 비워야 Google 이 받는다.
+ */
+export function googlePatchBody(event: GoogleEvent, edit: GoogleEdit): Record<string, unknown> {
+  const body: Record<string, unknown> = { summary: edit.title };
+  const currentNotes = mapGoogleEvent(event)?.notes ?? null;
+  if ((edit.notes ?? null) !== currentNotes) {
+    const notes = edit.notes ?? "";
+    const loc = event.location;
+    body.description = loc && notes === loc ? "" : loc && notes.startsWith(`${loc}\n`) ? notes.slice(loc.length + 1) : notes;
+  }
+  const start = new Date(edit.starts_at);
+  if (edit.all_day) {
+    const first = toDateKey(start);
+    const last = edit.ends_at ? toDateKey(new Date(edit.ends_at)) : first;
+    // Google 종일 일정의 end.date 는 다음 날(배타)
+    body.start = { date: first, dateTime: null, timeZone: null };
+    body.end = { date: addDaysToKey(last < first ? first : last, 1), dateTime: null, timeZone: null };
+  } else {
+    const end = edit.ends_at ? new Date(edit.ends_at) : new Date(start.getTime() + 3600_000);
+    const tz = event.start.timeZone ?? "Asia/Seoul";
+    body.start = { dateTime: start.toISOString(), timeZone: tz, date: null };
+    body.end = { dateTime: end.toISOString(), timeZone: event.end?.timeZone ?? tz, date: null };
+  }
+  return body;
+}
+
+/** singleEvents=true 로 펴서 가져온 반복 일정의 한 회차 id 는 "원본id_20261204T033000Z" 꼴이다 */
+export const isRecurringInstanceId = (id: string | null | undefined) => Boolean(id && /_\d{8}(T\d{6}Z)?$/.test(id));

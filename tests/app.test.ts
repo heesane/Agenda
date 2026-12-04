@@ -6,7 +6,7 @@ import { LocalRepository } from "@/lib/data/local-repo";
 import { eventDays, isSharedItem, layoutDay, selectEvents, selectLists, selectToday } from "@/lib/data/selectors";
 import { VersionConflictError } from "@/lib/data/repository";
 import { subjectOf } from "@/components/shared-events/shared-event-screen";
-import { fetchGoogleEvents, GoogleAuthError, GoogleScopeError, googleDayUrl, mapGoogleEvent, planImport } from "@shared/gcal.ts";
+import { eventDiffers, fetchGoogleEvents, GoogleAuthError, googlePatchBody, GoogleScopeError, googleDayUrl, isRecurringInstanceId, mapGoogleEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "@/lib/gcal/fake";
 import { normalizeTime } from "@/components/common/time-field";
 import { convertKind } from "@/components/chat/proposal-card";
@@ -269,11 +269,51 @@ describe("keyError", () => {
 });
 
 describe("Google 일정 보호", () => {
-  it("gcal 항목은 앱에서 고칠 수 없다", async () => {
+  it("gcal 항목은 일정으로만 고친다 (종류는 못 바꾼다)", async () => {
     const { applyUpdate } = await import("@/lib/data/item-ops");
     const g = { ...event("g", at("2026-12-03", "10:00"), at("2026-12-03", "11:00")), source: "gcal" as const, external_id: "g1" };
-    expect(() => applyUpdate(g, null, { id: "g", title: "바꿈" }, NOW)).toThrow(/Google/);
-    expect(applyUpdate(event("m", at("2026-12-03", "10:00"), at("2026-12-03", "11:00")), null, { id: "m", title: "바꿈" }, NOW).item.title).toBe("바꿈");
+    expect(applyUpdate(g, null, { id: "g", title: "바꿈" }, NOW).item.title).toBe("바꿈");
+    expect(() => applyUpdate(g, null, { id: "g", kind: "task" }, NOW)).toThrow(/Google/);
+  });
+});
+
+describe("Google 일정 쓰기", () => {
+  const base = { id: "g1", etag: '"1"', summary: "회의", start: { dateTime: "2026-12-04T10:00:00+09:00", timeZone: "Asia/Seoul" }, end: { dateTime: "2026-12-04T11:00:00+09:00", timeZone: "Asia/Seoul" } };
+  const edit = { title: "회의", notes: null, starts_at: at("2026-12-04", "10:00"), ends_at: at("2026-12-04", "11:00"), all_day: false };
+
+  it("시각을 옮기면 dateTime 으로, 원래 시간대를 지킨다", () => {
+    const body = googlePatchBody({ ...base, start: { ...base.start, timeZone: "America/New_York" } }, { ...edit, starts_at: at("2026-12-05", "14:00"), ends_at: at("2026-12-05", "15:30") });
+    expect(body.start).toEqual({ dateTime: "2026-12-05T05:00:00.000Z", timeZone: "America/New_York", date: null });
+    expect(body.end).toEqual({ dateTime: "2026-12-05T06:30:00.000Z", timeZone: "Asia/Seoul", date: null });
+    expect(body.summary).toBe("회의");
+    expect("description" in body).toBe(false); // 메모를 안 고쳤으면 설명은 그대로
+  });
+  it("종일로 바꾸면 end.date 는 다음 날(배타)이고 dateTime 을 비운다", () => {
+    const body = googlePatchBody(base, { ...edit, all_day: true, starts_at: at("2026-12-04", "00:00"), ends_at: at("2026-12-06", "23:59") });
+    expect(body.start).toEqual({ date: "2026-12-04", dateTime: null, timeZone: null });
+    expect(body.end).toEqual({ date: "2026-12-07", dateTime: null, timeZone: null });
+  });
+  it("끝 시각이 없으면 1시간짜리로 보낸다", () => {
+    expect(googlePatchBody(base, { ...edit, ends_at: null }).end).toMatchObject({ dateTime: "2026-12-04T02:00:00.000Z" });
+  });
+  it("메모의 장소 줄은 떼고 설명만 보낸다", () => {
+    const withLoc = { ...base, location: "강남역", description: "자료 챙기기" };
+    expect(googlePatchBody(withLoc, { ...edit, notes: "강남역\n자료 두 부 챙기기" }).description).toBe("자료 두 부 챙기기");
+    expect(googlePatchBody(withLoc, { ...edit, notes: "강남역\n자료 챙기기" }).description).toBeUndefined();
+    expect(googlePatchBody(withLoc, { ...edit, notes: "강남역" }).description).toBe("");
+    expect(googlePatchBody(base, { ...edit, notes: "새 메모" }).description).toBe("새 메모");
+  });
+  it("반복 일정의 회차 id 를 알아본다", () => {
+    expect(isRecurringInstanceId("abc123_20261204T013000Z")).toBe(true);
+    expect(isRecurringInstanceId("abc123_20261204")).toBe(true);
+    expect(isRecurringInstanceId("abc123")).toBe(false);
+    expect(isRecurringInstanceId(null)).toBe(false);
+  });
+  it("쓰기 전 충돌 확인: Google 값이 저장된 값과 같으면 안 다르다", () => {
+    const g = mapGoogleEvent(base)!;
+    const item = { ...event("x", g.startsAt, g.endsAt!), source: "gcal" as const, external_id: "g1", title: "회의" };
+    expect(eventDiffers(item, g)).toBe(false);
+    expect(eventDiffers({ ...item, title: "다른 제목" }, g)).toBe(true);
   });
 });
 

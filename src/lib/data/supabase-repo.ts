@@ -93,6 +93,8 @@ export class SupabaseRepository implements Repository {
     const ruleRes = await this.db.from("habit_rules").select("*").eq("item_id", input.id).maybeSingle();
     const oldRule = ruleRes.data ? normalizeRule(ruleRes.data as HabitRule) : null;
     const { item, rule } = applyUpdate(current, oldRule, input, new Date());
+    // Google 일정은 Google 에 먼저 쓰고, Google 이 돌려준 값으로 서버가 항목을 맞춘다
+    if (current.source === "gcal") return this.writeGoogle({ action: "update", item_id: item.id, title: item.title, notes: item.notes, starts_at: item.starts_at!, ends_at: item.ends_at, all_day: item.all_day });
     // version 은 트리거가 올린다. 작성자·만든 시각은 보내지 않는다
     const { id, user_id: _u, created_at: _c, version: _v, ...patch } = item;
     let query = this.db.from("items").update(patch).eq("id", id);
@@ -112,7 +114,24 @@ export class SupabaseRepository implements Repository {
   }
 
   async deleteItem(id: string): Promise<void> {
+    const { data } = await this.db.from("items").select("source").eq("id", id).maybeSingle();
+    if ((data as { source?: string } | null)?.source === "gcal") {
+      await this.writeGoogle({ action: "delete", item_id: id });
+      return;
+    }
     must(await this.db.from("items").delete().eq("id", id), "항목 지우기");
+  }
+
+  /** gcal-sync update/delete. 그사이 Google 에서 바뀌었으면 VersionConflictError(최신 항목), 지워졌으면 VersionConflictError(null) */
+  private async writeGoogle(body: Record<string, unknown>): Promise<Item> {
+    const { data, error } = await this.db.functions.invoke<{ status: string; item?: Item }>("gcal-sync", { body });
+    if (!error && data) return data.item as Item;
+    const res = (error as { context?: Response } | null)?.context;
+    const payload = res ? ((await res.json().catch(() => null)) as { error?: { code?: string; message?: string }; item?: Item } | null) : null;
+    const code = payload?.error?.code ?? "google_failed";
+    if (code === "conflict") throw new VersionConflictError(payload?.item ?? null, "Google Calendar에서 먼저 바뀌었어요. 최신 내용을 불러왔어요");
+    if (code === "gone") throw new VersionConflictError(null, "Google Calendar에서 이미 지운 일정이에요");
+    throw new RepoError(payload?.error?.message ?? "Google Calendar에 저장하지 못했어요", code);
   }
 
   async setTaskDone(id: string, done: boolean): Promise<void> {

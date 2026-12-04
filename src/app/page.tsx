@@ -11,7 +11,7 @@ import { SharedTripSample } from "@/components/landing/shared-trip-sample";
 
 export const metadata: Metadata = {
   title: { absolute: "Agenda" },
-  description: "한 줄로 적으면 AI가 일정·할 일·습관 카드로 제안하고, 저장하면 알림을 보내 주는 개인용 앱이에요. 연결한 Google 캘린더 일정은 읽기 전용으로 가져와요.",
+  description: "한 줄로 적으면 AI가 일정·할 일·습관 카드로 제안하고, 저장하면 알림을 보내 주는 개인용 앱이에요. 연결한 Google 캘린더 일정도 같이 보고 고칠 수 있어요.",
 };
 
 /*
