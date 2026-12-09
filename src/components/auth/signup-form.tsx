@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SignupError } from "@/app/auth/signup/route";
 import { AuthSwitch } from "@/components/auth/auth-page";
 import { DemoNote } from "@/components/auth/demo-note";
+import { NewPasswordField } from "@/components/auth/password-field";
 import { ResendButton } from "@/components/auth/resend-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,6 @@ export function SignupForm() {
   const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<SignupError | null>(null);
   const [busy, setBusy] = useState(false);
   /** 확인 메일을 보낸 주소. 있으면 폼 대신 안내를 보여 준다 */
@@ -72,34 +72,7 @@ export function SignupForm() {
           <Label htmlFor="email">이메일</Label>
           <Input id="email" type="email" autoComplete="email" required className="h-11" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">비밀번호</Label>
-            <button
-              type="button"
-              aria-controls="password"
-              onClick={() => setShowPassword((v) => !v)}
-              className="-my-2 -mr-2 inline-flex min-h-11 cursor-pointer items-center rounded-md px-2 text-[13px] text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              {showPassword ? "숨기기" : "보기"}
-            </button>
-          </div>
-          <Input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            required
-            minLength={MIN_PASSWORD}
-            aria-describedby="password-hint"
-            aria-invalid={error === "weak_password" || undefined}
-            className="h-11"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <p id="password-hint" className="text-[13px] text-muted-foreground">
-            {MIN_PASSWORD}자 이상
-          </p>
-        </div>
+        <NewPasswordField label="비밀번호" value={password} onChange={setPassword} invalid={error === "weak_password"} />
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {ERROR_TEXT[error]}
@@ -137,7 +110,7 @@ function CheckInbox({ email, next, onRestart }: { email: string; next: string; o
       <p className="mt-2 text-sm text-muted-foreground">메일이 안 보이면 스팸함도 봐 주세요. 휴대폰에서 열어도 돼요.</p>
       <div className="mt-8 flex flex-col gap-3">
         <ResendButton email={email} next={next} />
-        <Button type="button" variant="ghost" className="h-11" onClick={onRestart}>
+        <Button type="button" variant="outline" className="h-11" onClick={onRestart}>
           다른 이메일로 가입
         </Button>
       </div>

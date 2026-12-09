@@ -200,6 +200,11 @@
   확인 전 로그인은 `email_not_confirmed` 로 다시 보내기 버튼, 이미 가입한 이메일은 로그인 링크. 메일 템플릿 `supabase/templates/confirmation.html`.
   로컬(Mailpit)에서 가입·쿠키 없이 링크 열기·이미 쓴 링크·확인 전 로그인·다시 보내기·새 계정 /today 확인.
   **운영 반영은 Ted 손**: Supabase 대시보드에서 가입 켜기·Confirm email 켜기·비밀번호 최소 8자·Site URL·Redirect URL(`https://<도메인>/**`)·Confirm signup 템플릿·커스텀 SMTP
+- [x] 비밀번호 찾기 (2026-12-09 Ted): 로그인 화면 "비밀번호를 잊었어요" → `/forgot-password` → `/auth/recover`(가입 여부는 안 알려 줌) → 재설정 메일
+  → `/auth/confirm?type=recovery`(세션 + 사용자 id 를 담은 `agenda-recovery` 쿠키 15분) → `/reset-password` → `/auth/update-password`(쿠키와 사용자가 같을 때만, 바꾸면 쿠키 삭제).
+  로그인만 한 상태로는 비밀번호를 못 바꾼다(403). 메일 템플릿 `supabase/templates/recovery.html`.
+  로컬에서 메일 요청·없는 이메일(메일 안 감)·링크·같은 비밀번호 거절·변경·예전 비밀번호 401·새 비밀번호 200·이미 쓴 링크 확인.
+  **운영 반영은 Ted 손**: Email Templates → Reset password 에 recovery.html, 제목 "Agenda 비밀번호 재설정"
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
 
 ## 13. Ted 손이 필요한 것 (M0 실기기 확인 등)

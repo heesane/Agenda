@@ -3,6 +3,7 @@
 // refresh token 은 서버 쿠키에만 있다. 만료 60초 전부터는 다시 받아 온다 (서버가 갱신하고 새 쿠키를 쓴다).
 import type { SessionResponse } from "@/app/auth/session/route";
 import type { SignupError } from "@/app/auth/signup/route";
+import type { UpdatePasswordError } from "@/app/auth/update-password/route";
 
 export type BrowserSession = NonNullable<SessionResponse["session"]>;
 
@@ -72,4 +73,22 @@ export async function resendConfirmation(email: string, next: string): Promise<"
   const res = await fetch("/auth/resend", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, next }) }).catch(() => null);
   if (res?.ok) return "ok";
   return res?.status === 429 ? "rate_limited" : "failed";
+}
+
+/** 비밀번호 재설정 메일 보내기. 가입 안 한 이메일이어도 "ok" 다 (서버가 가입 여부를 알려 주지 않는다) */
+export async function requestPasswordReset(email: string): Promise<"ok" | "rate_limited" | "failed"> {
+  const res = await fetch("/auth/recover", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email }) }).catch(() => null);
+  if (res?.ok) return "ok";
+  return res?.status === 429 ? "rate_limited" : "failed";
+}
+
+/** 재설정 메일의 링크로 들어온 뒤 새 비밀번호 정하기 */
+export async function updatePassword(password: string): Promise<{ ok: true } | { ok: false; error: UpdatePasswordError }> {
+  const res = await fetch("/auth/update-password", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ password }) }).catch(() => null);
+  if (res?.ok) {
+    await getSession(true);
+    return { ok: true };
+  }
+  const body = (await res?.json().catch(() => null)) as { error?: UpdatePasswordError } | null;
+  return { ok: false, error: body?.error ?? "failed" };
 }
