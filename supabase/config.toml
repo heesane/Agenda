@@ -10,16 +10,24 @@ major_version = 17
 
 [auth]
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000/auth/callback"]
-# 지금은 Ted 계정 하나만. 가입은 막는다.
-enable_signup = false
+additional_redirect_urls = ["http://localhost:3000/**"]
+# 누구나 이메일·비밀번호로 가입한다 (2026-12-09 Ted). 인증 메일의 링크를 눌러야 로그인된다.
+enable_signup = true
+minimum_password_length = 8
 # 기존 계정에 Google 을 붙이는 linkIdentity 에 필요 (Google Calendar 연결)
 enable_manual_linking = true
 
 [auth.email]
 # 이메일 로그인 제공자. 예전 이름 enable_signup 을 false 로 두면 가입뿐 아니라 이메일 로그인까지 꺼진다.
-# 가입 차단은 위 [auth] enable_signup = false 가 맡는다.
+# 가입을 열고 닫는 건 위 [auth] enable_signup 이 맡는다.
 enabled = true
+enable_confirmations = true
+
+# 인증 메일. 링크는 /auth/confirm 이 token_hash 로 확인한다 (메일을 다른 기기에서 열어도 된다).
+# 운영 대시보드(Authentication → Email Templates → Confirm signup)에도 같은 내용을 넣어야 한다.
+[auth.email.template.confirmation]
+subject = "Agenda 가입 확인"
+content_path = "./supabase/templates/confirmation.html"
 
 [functions.chat]
 verify_jwt = true

@@ -11,6 +11,8 @@ export async function POST(request: NextRequest) {
   if (!email || !password || email.length > 320 || password.length > 1024) return jsonResponse({ error: "bad_request" }, 400);
   const supabase = await getServerSupabase();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
+  // 가입은 했는데 인증 메일의 링크를 아직 안 눌렀다. 화면이 메일 다시 보내기를 보여 준다
+  if (error?.code === "email_not_confirmed") return jsonResponse({ error: "email_not_confirmed" }, 403);
   if (error) return jsonResponse({ error: "invalid_credentials" }, 401);
   return jsonResponse({ ok: true });
 }

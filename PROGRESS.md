@@ -195,7 +195,11 @@
 - [x] 앱 화면 손보기 (2026-12-03, Ted "Fix all five"): Google 끊기도 Google 쪽 권한 회수(`_server/google.ts`, 탈퇴와 같이 씀),
   설정의 개발용 문구(M0 점검·NEXT_PUBLIC·Vault·VAPID) 걷어내기, "알림 금지 시간대" → "방해 금지 시간", 띄어 쓴 조사 붙이기, iPhone 알림 안내 다듬기.
   운영 반영엔 `gcal-sync`·`delete-account` 함수 재배포 필요
-- [ ] 회원가입: 지금은 초대제 문구만 솔직하게 (2026-12-02 Ted). 열게 되면 초대 코드 방식 검토 (AI 비용·악용·인증 메일)
+- [x] 회원가입 (2026-12-09 Ted: Google 심사 대신 가입을 열고 쓸 사람만 쓰게. 누구나 가입, 인증 메일):
+  `/signup` → `/auth/signup`(signUp) → 확인 메일 → `/auth/confirm`(token_hash 로 verifyOtp, 다른 기기에서 열어도 됨) → next(공유 링크면 `/s/…`).
+  확인 전 로그인은 `email_not_confirmed` 로 다시 보내기 버튼, 이미 가입한 이메일은 로그인 링크. 메일 템플릿 `supabase/templates/confirmation.html`.
+  로컬(Mailpit)에서 가입·쿠키 없이 링크 열기·이미 쓴 링크·확인 전 로그인·다시 보내기·새 계정 /today 확인.
+  **운영 반영은 Ted 손**: Supabase 대시보드에서 가입 켜기·Confirm email 켜기·비밀번호 최소 8자·Site URL·Redirect URL(`https://<도메인>/**`)·Confirm signup 템플릿·커스텀 SMTP
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
 
 ## 13. Ted 손이 필요한 것 (M0 실기기 확인 등)

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import Link from "next/link";
 import { AccountCta } from "./account-link";
 import { Faq } from "./faq";
 import { GoogleDataNote } from "./google-data-note";
@@ -39,7 +40,11 @@ export const 계정버튼: Story = {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <AccountCta
           className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[var(--ink-ink)] px-5 text-[15px] font-semibold text-[var(--ink-paper)]"
-          signedOut={<span className="text-[14px] text-[var(--ink-muted)]">지금은 지인끼리 써 보는 베타라, 초대받은 계정만 로그인할 수 있어요.</span>}
+          signedOut={
+            <Link href="/signup" className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--ink-rule)] px-5 text-[15px] font-semibold text-[var(--ink-ink)]">
+              이메일로 가입하기
+            </Link>
+          }
           signedIn={<span className="text-[14px] text-[var(--ink-muted)]">로그인돼 있어요. 바로 오늘 화면으로 가요.</span>}
         />
       </div>
@@ -47,7 +52,7 @@ export const 계정버튼: Story = {
         <AccountCta
           layout="closing"
           className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[var(--ink-ink)] px-5 text-[15px] font-semibold text-[var(--ink-paper)]"
-          signedOut={<p className="text-[22px] font-bold text-[var(--ink-ink)]">계정이 있으면 로그인해서 이어서 써요.</p>}
+          signedOut={<p className="text-[22px] font-bold text-[var(--ink-ink)]">처음이면 가입부터, 계정이 있으면 로그인해서 이어서 써요.</p>}
           signedIn={<p className="text-[22px] font-bold text-[var(--ink-ink)]">오늘 할 일부터 이어서 봐요.</p>}
         />
       </div>

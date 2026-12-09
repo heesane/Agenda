@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { env, isSupabaseConfigured } from "../env";
 import { AUTH_COOKIE_MAX_AGE, HARDENED_MARKER, authCookieOptions, isAuthCookie } from "./cookies";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/offline", "/privacy", "/downloads", "/manifest.webmanifest", "/sw.js", "/welcome"];
+const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/offline", "/privacy", "/downloads", "/manifest.webmanifest", "/sw.js", "/welcome"];
 
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });

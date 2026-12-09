@@ -62,7 +62,11 @@ export default function LandingPage() {
             <div className="mt-9 flex flex-wrap items-center gap-x-4 gap-y-3">
               <AccountCta
                 className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}
-                signedOut={<span className="text-[14px] text-[var(--ink-muted)]">지금은 지인끼리 써 보는 베타라, 초대받은 계정만 로그인할 수 있어요.</span>}
+                signedOut={
+                  <Link href="/signup" className={`${BTN} border border-[var(--ink-rule)] text-[var(--ink-ink)] hover:bg-[var(--ink-paper-2)]`}>
+                    이메일로 가입하기
+                  </Link>
+                }
                 signedIn={<span className="text-[14px] text-[var(--ink-muted)]">로그인돼 있어요. 바로 오늘 화면으로 가요.</span>}
               />
             </div>
@@ -143,7 +147,15 @@ export default function LandingPage() {
             <AccountCta
               layout="closing"
               className={`${BTN} bg-[var(--ink-ink)] text-[var(--ink-paper)] hover:opacity-85`}
-              signedOut={<p className={CLOSING}>계정이 있으면 로그인해서 이어서 써요.</p>}
+              signedOut={
+                <p className={CLOSING}>
+                  처음이면{" "}
+                  <Link href="/signup" className="underline decoration-2 underline-offset-[6px] hover:opacity-70">
+                    가입
+                  </Link>
+                  부터, 계정이 있으면 로그인해서 이어서 써요.
+                </p>
+              }
               signedIn={<p className={CLOSING}>오늘 할 일부터 이어서 봐요.</p>}
             />
           </div>

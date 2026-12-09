@@ -2,6 +2,7 @@
 // 브라우저 쪽 세션. 세션 쿠키는 HttpOnly 라 JS 가 못 읽으니, 짧은 access token 만 /auth/session 에서 받아 메모리에 둔다.
 // refresh token 은 서버 쿠키에만 있다. 만료 60초 전부터는 다시 받아 온다 (서버가 갱신하고 새 쿠키를 쓴다).
 import type { SessionResponse } from "@/app/auth/session/route";
+import type { SignupError } from "@/app/auth/signup/route";
 
 export type BrowserSession = NonNullable<SessionResponse["session"]>;
 
@@ -42,10 +43,33 @@ export async function signOut(): Promise<void> {
   known = true;
 }
 
+export type SignInResult = "ok" | "invalid" | "unconfirmed";
+
 /** 이메일·비밀번호 로그인. 성공하면 세션을 다시 받는다 */
-export async function signInWithPassword(email: string, password: string): Promise<boolean> {
+export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
   const res = await fetch("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, password }) });
-  if (!res.ok) return false;
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    return body?.error === "email_not_confirmed" ? "unconfirmed" : "invalid";
+  }
   await getSession(true);
-  return true;
+  return "ok";
+}
+
+export type SignupResult = { ok: true; confirmed: boolean } | { ok: false; error: SignupError };
+
+/** 가입. 인증 메일을 쓰는 환경이면 confirmed 가 false 이고, 메일의 링크를 눌러야 로그인된다 */
+export async function signUpWithPassword(email: string, password: string, next: string): Promise<SignupResult> {
+  const res = await fetch("/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, password, next }) }).catch(() => null);
+  const body = (await res?.json().catch(() => null)) as { confirmed?: boolean; error?: SignupError } | null;
+  if (!res?.ok) return { ok: false, error: body?.error ?? "failed" };
+  if (body?.confirmed) await getSession(true);
+  return { ok: true, confirmed: Boolean(body?.confirmed) };
+}
+
+/** 가입 확인 메일 다시 보내기 */
+export async function resendConfirmation(email: string, next: string): Promise<"ok" | "rate_limited" | "failed"> {
+  const res = await fetch("/auth/resend", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, next }) }).catch(() => null);
+  if (res?.ok) return "ok";
+  return res?.status === 429 ? "rate_limited" : "failed";
 }
