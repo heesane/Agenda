@@ -16,6 +16,9 @@ enable_signup = true
 minimum_password_length = 8
 # 기존 계정에 Google 을 붙이는 linkIdentity 에 필요 (Google Calendar 연결)
 enable_manual_linking = true
+# 공유 링크로 들어온 사람은 로그인 없이 닉네임만 받고 게스트(익명 로그인)로 참가한다 (2026-12-09 Ted).
+# 운영 대시보드(Authentication → Sign In / Providers → Allow anonymous sign-ins)도 켜야 한다.
+enable_anonymous_sign_ins = true
 
 [auth.email]
 # 이메일 로그인 제공자. 예전 이름 enable_signup 을 false 로 두면 가입뿐 아니라 이메일 로그인까지 꺼진다.

@@ -2,6 +2,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env, isSupabaseConfigured } from "../env";
+import { isGuestPath } from "../guest";
 import { AUTH_COOKIE_MAX_AGE, HARDENED_MARKER, authCookieOptions, isAuthCookie } from "./cookies";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password", "/auth", "/offline", "/privacy", "/downloads", "/manifest.webmanifest", "/sw.js", "/welcome"];
@@ -32,7 +33,11 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   // "/" 는 소개 페이지라 로그인 여부와 상관없이 누구나 본다. 앱은 /today 에서 시작한다 (PWA start_url 도 /today)
   if (path === "/") return response;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
-  if (!data?.claims && !isPublic) {
+  // 공유 링크(/s/…)는 로그인 없이도 연다. 화면이 닉네임을 받아 게스트로 참가시키거나 로그인으로 보낸다
+  const isShareLink = path.startsWith("/s/");
+  // 게스트(익명 로그인)는 공유 링크·공유 일정만 쓴다. 다른 화면은 로그인(가입)으로 보낸다
+  const isGuest = data?.claims?.is_anonymous === true;
+  if ((!data?.claims && !isPublic && !isShareLink) || (isGuest && !isPublic && !isGuestPath(path))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", path);

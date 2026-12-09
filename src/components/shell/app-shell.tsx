@@ -10,9 +10,12 @@ import { DesktopNotifier } from "@/lib/tauri/notifier";
 import { isTauri } from "@/lib/tauri/env";
 import { useSettings } from "@/lib/data/hooks";
 import { useMounted } from "@/hooks/use-mounted";
+import { useBrowserSession } from "@/hooks/use-browser-session";
+import { isGuestPath } from "@/lib/guest";
 import { NAV_ITEMS } from "./nav-items";
 import { ThemeToggle } from "./theme-toggle";
 import { CoachMarks } from "./coach-marks";
+import { NavigationSpinner } from "./navigation-spinner";
 
 const MAIN_ITEMS = NAV_ITEMS.filter((i) => i.href !== "/settings");
 const SETTINGS_ITEM = NAV_ITEMS.find((i) => i.href === "/settings")!;
@@ -70,6 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const mounted = useMounted();
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
+  const session = useBrowserSession();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -81,6 +85,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // 게스트(닉네임으로 들어온 사람)나 로그인 안 한 사람이 공유 링크·공유 일정을 볼 때는 메뉴 없이 그린다.
+  // 게스트는 그 두 화면만 쓸 수 있어서 다른 메뉴는 눌러도 로그인으로 튕긴다. 세션을 확인하는 동안에도 메뉴를 그리지 않는다
+  if (isSupabaseConfigured && isGuestPath(pathname) && (session === undefined || session === null || session.guest)) {
+    return <GuestShell signedOut={session === null}>{children}</GuestShell>;
+  }
 
   return (
     <div className="flex min-h-dvh">
@@ -203,8 +213,33 @@ export function AppShell({ children }: { children: ReactNode }) {
           <DesktopNotifier />
           <SettingsWarmup />
           <CoachMarks />
+          <NavigationSpinner />
         </>
       )}
+    </div>
+  );
+}
+
+/** 게스트용 틀: 위에 이름·테마·가입만. 가입하면 내 캘린더도 쓸 수 있다 */
+function GuestShell({ children, signedOut }: { children: ReactNode; signedOut: boolean }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex h-14 items-center justify-between gap-2 border-b px-5 md:px-8">
+        <Link href="/" className="text-[15px] font-semibold tracking-tight">
+          Agenda
+        </Link>
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <Link
+            href={signedOut ? "/login" : "/signup"}
+            className="inline-flex h-9 items-center rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            {signedOut ? "로그인" : "가입하고 내 캘린더 쓰기"}
+          </Link>
+        </div>
+      </header>
+      <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+      <NavigationSpinner />
     </div>
   );
 }

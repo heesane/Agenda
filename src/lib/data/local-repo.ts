@@ -324,7 +324,7 @@ export class LocalRepository implements Repository {
   }
   async releaseLock(): Promise<void> {}
   openTripChannel(): TripChannel {
-    return { setEditing: () => {}, close: () => {} };
+    return { setEditing: () => {}, sendCursor: () => {}, close: () => {} };
   }
   async sendTripChat(_tripId: string, message: string): Promise<ChatTurnResult> {
     return mockChat(message, { now: this.now(), items: this.read().items, habitRules: this.read().habitRules });

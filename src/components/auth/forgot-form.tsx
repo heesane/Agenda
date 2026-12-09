@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AuthSwitch } from "@/components/auth/auth-page";
 import { DemoNote } from "@/components/auth/demo-note";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -49,6 +50,7 @@ export function ForgotForm() {
           </p>
         )}
         <Button type="submit" className="h-11" disabled={busy}>
+          {busy && <Spinner decorative />}
           {busy ? "보내는 중" : "링크 받기"}
         </Button>
       </form>

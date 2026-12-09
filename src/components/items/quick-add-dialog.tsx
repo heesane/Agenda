@@ -4,6 +4,7 @@
 // AI 를 쓸 수 있으면 Enter 도 채팅(AI)으로 넘겨 다듬게 한다.
 // AI 에게 맡기고 싶으면 언제든 ⌘Enter.
 import { ArrowUp, CalendarDays, CircleCheckBig, MessageCircle, Settings, Sparkles } from "lucide-react";
+import { startNavigation } from "@/components/shell/navigation-spinner";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -115,6 +116,7 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
       // 저장 못 해도 채팅 화면만 열린다
     }
     onDone();
+    startNavigation();
     router.push("/chat");
   };
 
@@ -138,7 +140,7 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); sendToChat(); }
             else if (e.key === "Enter") {
               e.preventDefault();
-              if (filteredJumps[0]) { router.push(filteredJumps[0].href); onDone(); }
+              if (filteredJumps[0]) { startNavigation(); router.push(filteredJumps[0].href); onDone(); }
               else if (askAi) sendToChat();
               else void submit();
             }
@@ -153,7 +155,7 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
         <ul className="p-2">
           {filteredJumps.map(({ href, label, icon: Icon }) => (
             <li key={href}>
-              <button type="button" className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted" onClick={() => { router.push(href); onDone(); }}>
+              <button type="button" className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted" onClick={() => { startNavigation(); router.push(href); onDone(); }}>
                 <Icon className="size-4 text-muted-foreground" /> {label}
               </button>
             </li>

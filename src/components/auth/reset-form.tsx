@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { UpdatePasswordError } from "@/app/auth/update-password/route";
 import { NewPasswordField } from "@/components/auth/password-field";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { MIN_PASSWORD } from "@/lib/password";
 import { updatePassword } from "@/lib/supabase/session";
 
@@ -36,8 +37,10 @@ export function ResetForm({ email }: { email: string | null }) {
           if (password.length < MIN_PASSWORD) return setError("weak_password");
           setBusy(true);
           const result = await updatePassword(password);
-          setBusy(false);
-          if (!result.ok) return setError(result.error);
+          if (!result.ok) {
+            setBusy(false);
+            return setError(result.error);
+          }
           router.replace("/today");
           router.refresh();
         }}
@@ -57,6 +60,7 @@ export function ResetForm({ email }: { email: string | null }) {
           </p>
         )}
         <Button type="submit" className="h-11" disabled={busy}>
+          {busy && <Spinner decorative />}
           {busy ? "바꾸는 중" : "비밀번호 바꾸기"}
         </Button>
       </form>

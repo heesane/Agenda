@@ -6,6 +6,7 @@ import { AuthSwitch } from "@/components/auth/auth-page";
 import { DemoNote } from "@/components/auth/demo-note";
 import { ResendButton } from "@/components/auth/resend-button";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -45,7 +46,8 @@ export function LoginForm() {
         setUnconfirmed(null);
         const trimmed = email.trim();
         const result = await signInWithPassword(trimmed, password);
-        setBusy(false);
+        // 성공하면 다음 화면이 뜰 때까지 버튼을 "들어가는 중"으로 둔다 (먼저 풀리면 실패한 것처럼 보인다)
+        if (result !== "ok") setBusy(false);
         if (result === "unconfirmed") {
           setUnconfirmed(trimmed);
           return setError("가입 확인 메일의 링크를 아직 누르지 않았어요. 메일함을 확인해 주세요.");
@@ -82,7 +84,8 @@ export function LoginForm() {
         </p>
       )}
       <Button type="submit" className="h-11" disabled={busy}>
-        {busy ? "확인 중" : "로그인"}
+        {busy && <Spinner decorative />}
+        {busy ? "로그인하는 중" : "로그인"}
       </Button>
       {unconfirmed && <ResendButton email={unconfirmed} next={next} />}
     </form>

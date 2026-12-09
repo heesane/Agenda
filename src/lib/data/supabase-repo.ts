@@ -8,7 +8,7 @@ import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import type { ImportResult } from "../gcal/types";
 import { getSession, signOut } from "../supabase/session";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
-import { RepoError, VersionConflictError, keyError, type ChatResponse, type OwnedSharedTrip, type Repository, type Snapshot, type TripChannel, type TripPresence } from "./repository";
+import { RepoError, VersionConflictError, keyError, type ChatResponse, type OwnedSharedTrip, type Repository, type Snapshot, type TripChannel, type TripCursor, type TripPresence } from "./repository";
 
 const CHECKIN_LOOKBACK_DAYS = 120;
 
@@ -26,6 +26,15 @@ export class SupabaseRepository implements Repository {
   constructor(private readonly db: SupabaseClient) {}
 
   // 세션은 HttpOnly 쿠키라 db.auth 를 못 쓴다. /auth/session 이 서명을 확인하고 준 사용자 id 를 쓴다
+  /**
+   * Realtime 채널을 붙이기 전에 토큰부터 받아 둔다. accessToken 콜백은 비동기(/auth/session)라 그냥 subscribe 하면
+   * 토큰이 오기 전에 anon 으로 조인하고, postgres_changes 구독이 anon 권한으로 굳어서 RLS 가 공유 일정 변경을
+   * 하나도 안 보낸다 (2026-12-09: 다른 멤버가 고친 게 새로고침해야 보이던 원인)
+   */
+  private async realtimeReady(): Promise<void> {
+    await this.db.realtime.setAuth().catch(() => undefined);
+  }
+
   private async userId(): Promise<string> {
     const s = await getSession();
     if (!s) throw new RepoError("로그인이 필요해요", "unauthorized");
@@ -324,8 +333,20 @@ export class SupabaseRepository implements Repository {
     await this.db.rpc("release_item_lock", { target: itemId });
   }
 
-  openTripChannel(tripId: string, me: { userId: string; name: string }, onPresence: (people: TripPresence[]) => void): TripChannel {
+  openTripChannel(
+    tripId: string,
+    me: { userId: string; name: string },
+    onPresence: (people: TripPresence[]) => void,
+    onCursor?: (cursor: TripCursor) => void,
+  ): TripChannel {
+    // 마우스 위치는 Broadcast 로만 주고받는다 (DB 에 안 남는다). 내 것은 돌려받지 않는다(self 기본 false)
     const channel = this.db.channel(`trip:${tripId}`, { config: { presence: { key: me.userId } } });
+    channel.on("broadcast", { event: "cursor" }, ({ payload }) => {
+      const c = payload as Partial<TripCursor>;
+      if (typeof c.user_id !== "string" || c.user_id === me.userId) return;
+      const pos = c.pos && Number.isFinite(c.pos.x) && Number.isFinite(c.pos.y) ? { x: c.pos.x, y: c.pos.y } : null;
+      onCursor?.({ user_id: c.user_id, name: typeof c.name === "string" ? c.name.slice(0, 40) : "", pos });
+    });
     let editing: string | null = null;
     let joined = false;
     const track = () => {
@@ -339,18 +360,27 @@ export class SupabaseRepository implements Repository {
       }
       onPresence([...people.values()]);
     });
-    channel.subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        joined = true;
-        track();
-      }
+    let closed = false;
+    void this.realtimeReady().then(() => {
+      if (closed) return;
+      channel.subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          joined = true;
+          track();
+        }
+      });
     });
     return {
       setEditing: (itemId) => {
         editing = itemId;
         track();
       },
+      sendCursor: (pos) => {
+        if (!joined) return;
+        void channel.send({ type: "broadcast", event: "cursor", payload: { user_id: me.userId, name: me.name, pos } satisfies TripCursor });
+      },
       close: () => {
+        closed = true;
         void this.db.removeChannel(channel);
       },
     };
@@ -371,8 +401,12 @@ export class SupabaseRepository implements Repository {
     for (const table of ["items", "habit_rules", "checkins", "reminders", "event_members", "event_locks"]) {
       channel.on("postgres_changes", { event: "*", schema: "public", table }, () => onChange(table));
     }
-    channel.subscribe();
+    let closed = false;
+    void this.realtimeReady().then(() => {
+      if (!closed) channel.subscribe();
+    });
     return () => {
+      closed = true;
       void this.db.removeChannel(channel);
     };
   }

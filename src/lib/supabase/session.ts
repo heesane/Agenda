@@ -4,6 +4,7 @@
 import type { SessionResponse } from "@/app/auth/session/route";
 import type { SignupError } from "@/app/auth/signup/route";
 import type { UpdatePasswordError } from "@/app/auth/update-password/route";
+import type { GuestError } from "@/app/auth/guest/route";
 
 export type BrowserSession = NonNullable<SessionResponse["session"]>;
 
@@ -12,6 +13,19 @@ let current: BrowserSession | null = null;
 /** 한 번이라도 서버에 물어봤는지 (로그인 안 했으면 current 는 null 로 남는다) */
 let known = false;
 let inflight: Promise<BrowserSession | null> | null = null;
+
+/** 세션이 바뀌면(로그인·게스트 참가·로그아웃) 화면에 알린다 */
+const listeners = new Set<(s: BrowserSession | null) => void>();
+export function subscribeSession(cb: (s: BrowserSession | null) => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+function setCurrent(s: BrowserSession | null) {
+  const changed = s?.userId !== current?.userId || s?.guest !== current?.guest;
+  current = s;
+  known = true;
+  if (changed) for (const cb of listeners) cb(s);
+}
 
 const fresh = (s: BrowserSession) => s.expiresAt - EARLY_REFRESH_S > Date.now() / 1000;
 
@@ -22,8 +36,7 @@ export async function getSession(force = false): Promise<BrowserSession | null> 
     .then(async (res) => (res.ok ? ((await res.json()) as SessionResponse).session : null))
     .catch(() => current) // 네트워크가 잠깐 끊겨도 아직 살아 있는 토큰은 계속 쓴다
     .then((s) => {
-      current = s;
-      known = true;
+      setCurrent(s);
       return s;
     })
     .finally(() => {
@@ -40,8 +53,7 @@ export async function getAccessToken(): Promise<string | null> {
 /** 서버에서 로그아웃하고(쿠키 삭제) 메모리 토큰도 버린다 */
 export async function signOut(): Promise<void> {
   await fetch("/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => null);
-  current = null;
-  known = true;
+  setCurrent(null);
 }
 
 export type SignInResult = "ok" | "invalid" | "unconfirmed";
@@ -90,5 +102,18 @@ export async function updatePassword(password: string): Promise<{ ok: true } | {
     return { ok: true };
   }
   const body = (await res?.json().catch(() => null)) as { error?: UpdatePasswordError } | null;
+  return { ok: false, error: body?.error ?? "failed" };
+}
+
+export type GuestResult = { ok: true } | { ok: false; error: GuestError };
+
+/** 로그인 없이 닉네임으로 게스트 세션 만들기 (공유 링크 참가용) */
+export async function signInAsGuest(nickname: string): Promise<GuestResult> {
+  const res = await fetch("/auth/guest", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ nickname }) }).catch(() => null);
+  if (res?.ok) {
+    await getSession(true);
+    return { ok: true };
+  }
+  const body = (await res?.json().catch(() => null)) as { error?: GuestError } | null;
   return { ok: false, error: body?.error ?? "failed" };
 }

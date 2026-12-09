@@ -213,10 +213,15 @@ export function CoachMarks() {
   const next = useCallback(() => goTo(index + 1), [goTo, index]);
   const prev = useCallback(() => goTo(index - 1), [goTo, index]);
 
-  // 처음 들어왔을 때 한 번. 화면이 자리 잡을 시간을 조금 준다
+  // 처음 들어왔을 때 한 번. 화면이 자리 잡을 시간을 조금 준다.
+  // 공유 링크(/s/…)나 공유 일정(/shared/…)으로 들어왔으면 띄우지 않는다: 가이드가 /today 로 화면을 옮겨
+  // 친구가 보려던 공유 일정을 가려 버린다 (2026-12-09)
   useEffect(() => {
     if (isDone()) return;
-    const t = window.setTimeout(start, 700);
+    const t = window.setTimeout(() => {
+      if (/^\/(s|shared)\//.test(window.location.pathname)) return;
+      start();
+    }, 700);
     return () => window.clearTimeout(t);
   }, [start]);
 

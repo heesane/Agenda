@@ -1,4 +1,5 @@
 "use client";
+import { PageSpinner, Spinner } from "@/components/ui/spinner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarSync, CircleHelp, KeyRound, LogOut, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -33,7 +34,7 @@ export function SettingsScreen() {
     <div className="mx-auto w-full max-w-2xl">
       <PageHeader title="설정" />
       <div className="flex flex-col gap-10 px-5 pb-16 md:px-8">
-        {isLoading || !settings ? <p className="text-sm text-muted-foreground">불러오는 중…</p> : <SettingsForm settings={settings} />}
+        {isLoading || !settings ? <PageSpinner label="설정을 불러오는 중이에요" /> : <SettingsForm settings={settings} />}
       </div>
     </div>
   );
@@ -267,6 +268,7 @@ function ApiKeyRow({ last4 }: { last4: string | null }) {
       <div className="flex gap-2">
         <Input id="api-key" type="password" autoComplete="off" spellCheck={false} placeholder="sk-ant-..." value={key} onChange={(e) => setKey(e.target.value)} />
         <Button onClick={() => void saveKey()} disabled={busy || !key.trim().startsWith("sk-ant-")}>
+          {busy && <Spinner decorative />}
           {busy ? "확인 중" : "저장"}
         </Button>
       </div>
@@ -467,6 +469,7 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
     return (
       <ProviderRow logo={logo} name="Google Calendar" hint="데모 모드라 예시 일정을 넣어 봐요">
         <Button size="sm" variant="outline" onClick={() => void sync()} disabled={busy}>
+          {busy && <Spinner decorative />}
           {busy ? "가져오는 중" : "예시 가져오기"}
         </Button>
       </ProviderRow>
@@ -494,6 +497,7 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
   return (
     <ProviderRow logo={logo} name="Google Calendar" status="on" account={account} hint={hint}>
       <Button size="sm" variant="outline" onClick={() => void sync()} disabled={busy}>
+        {busy && <Spinner decorative />}
         {busy ? "가져오는 중" : "지금 가져오기"}
       </Button>
       <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => void disconnect()} disabled={busy}>

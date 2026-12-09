@@ -9,6 +9,7 @@ import { DemoNote } from "@/components/auth/demo-note";
 import { NewPasswordField } from "@/components/auth/password-field";
 import { ResendButton } from "@/components/auth/resend-button";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -57,13 +58,17 @@ export function SignupForm() {
           setBusy(true);
           const trimmed = email.trim();
           const result = await signUpWithPassword(trimmed, password, next);
-          setBusy(false);
-          if (!result.ok) return setError(result.error);
+          if (!result.ok) {
+            setBusy(false);
+            return setError(result.error);
+          }
+          // 바로 로그인되는 환경이면 다음 화면이 뜰 때까지 버튼을 기다리는 중으로 둔다
           if (result.confirmed) {
             router.replace(next);
             router.refresh();
             return;
           }
+          setBusy(false);
           setPassword("");
           setSentTo(trimmed);
         }}
@@ -87,6 +92,7 @@ export function SignupForm() {
           </p>
         )}
         <Button type="submit" className="h-11" disabled={busy}>
+          {busy && <Spinner decorative />}
           {busy ? "가입하는 중" : "가입하기"}
         </Button>
       </form>
