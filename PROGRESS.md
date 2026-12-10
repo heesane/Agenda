@@ -223,7 +223,7 @@
 - [~] 캡차 Cloudflare Turnstile (2026-12-10 Ted): `auth/captcha.tsx` 가 로그인·가입·비밀번호 찾기·확인 메일 다시 보내기·게스트 닉네임 폼에 붙는다.
   평소엔 안 보이고 Cloudflare 가 더 확인해야 할 때만 체크 상자가 뜬다. 토큰은 서버 라우트 다섯 개가 Supabase 에 `captchaToken` 으로 넘기고, 실패하면 `captcha_failed`.
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` 가 비면 아무것도 안 한다. CSP 에 `challenges.cloudflare.com`(script·frame). 로컬 Supabase 캡차를 테스트 시크릿으로 켜고 확인:
-  토큰 없으면 다섯 라우트 전부 거절, 체크 상자 눌러 로그인 성공, 막힘 키로 오류 문구. 남은 일: Vercel 에 사이트 키 넣고 배포 → Ted 가 Supabase 대시보드에 시크릿 넣고 캡차 켜기
+  토큰 없으면 다섯 라우트 전부 거절, 체크 상자 눌러 로그인 성공, 막힘 키로 오류 문구. Vercel 에 사이트 키를 넣고 운영 배포(2026-12-10), 운영 도메인에서 보이지 않게 토큰을 받는 것 확인. 남은 일: Ted 가 Supabase 대시보드에 시크릿 넣고 캡차 켜기
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
 
 ## 13. Ted 손이 필요한 것 (M0 실기기 확인 등)
