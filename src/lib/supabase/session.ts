@@ -56,13 +56,14 @@ export async function signOut(): Promise<void> {
   setCurrent(null);
 }
 
-export type SignInResult = "ok" | "invalid" | "unconfirmed";
+export type SignInResult = "ok" | "invalid" | "unconfirmed" | "captcha";
 
 /** 이메일·비밀번호 로그인. 성공하면 세션을 다시 받는다 */
-export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
-  const res = await fetch("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, password }) });
+export async function signInWithPassword(email: string, password: string, captchaToken?: string): Promise<SignInResult> {
+  const res = await fetch("/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, password, captchaToken }) });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    if (body?.error === "captcha_failed") return "captcha";
     return body?.error === "email_not_confirmed" ? "unconfirmed" : "invalid";
   }
   await getSession(true);
@@ -72,26 +73,33 @@ export async function signInWithPassword(email: string, password: string): Promi
 export type SignupResult = { ok: true; confirmed: boolean } | { ok: false; error: SignupError };
 
 /** 가입. 인증 메일을 쓰는 환경이면 confirmed 가 false 이고, 메일의 링크를 눌러야 로그인된다 */
-export async function signUpWithPassword(email: string, password: string, next: string): Promise<SignupResult> {
-  const res = await fetch("/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, password, next }) }).catch(() => null);
+export async function signUpWithPassword(email: string, password: string, next: string, captchaToken?: string): Promise<SignupResult> {
+  const res = await fetch("/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, password, next, captchaToken }) }).catch(() => null);
   const body = (await res?.json().catch(() => null)) as { confirmed?: boolean; error?: SignupError } | null;
   if (!res?.ok) return { ok: false, error: body?.error ?? "failed" };
   if (body?.confirmed) await getSession(true);
   return { ok: true, confirmed: Boolean(body?.confirmed) };
 }
 
-/** 가입 확인 메일 다시 보내기 */
-export async function resendConfirmation(email: string, next: string): Promise<"ok" | "rate_limited" | "failed"> {
-  const res = await fetch("/auth/resend", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, next }) }).catch(() => null);
+export type MailResult = "ok" | "rate_limited" | "captcha" | "failed";
+
+async function mailResult(res: Response | null): Promise<MailResult> {
   if (res?.ok) return "ok";
-  return res?.status === 429 ? "rate_limited" : "failed";
+  if (res?.status === 429) return "rate_limited";
+  const body = (await res?.json().catch(() => null)) as { error?: string } | null;
+  return body?.error === "captcha_failed" ? "captcha" : "failed";
+}
+
+/** 가입 확인 메일 다시 보내기 */
+export async function resendConfirmation(email: string, next: string, captchaToken?: string): Promise<MailResult> {
+  const res = await fetch("/auth/resend", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, next, captchaToken }) }).catch(() => null);
+  return mailResult(res);
 }
 
 /** 비밀번호 재설정 메일 보내기. 가입 안 한 이메일이어도 "ok" 다 (서버가 가입 여부를 알려 주지 않는다) */
-export async function requestPasswordReset(email: string): Promise<"ok" | "rate_limited" | "failed"> {
-  const res = await fetch("/auth/recover", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email }) }).catch(() => null);
-  if (res?.ok) return "ok";
-  return res?.status === 429 ? "rate_limited" : "failed";
+export async function requestPasswordReset(email: string, captchaToken?: string): Promise<MailResult> {
+  const res = await fetch("/auth/recover", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ email, captchaToken }) }).catch(() => null);
+  return mailResult(res);
 }
 
 /** 재설정 메일의 링크로 들어온 뒤 새 비밀번호 정하기 */
@@ -108,8 +116,8 @@ export async function updatePassword(password: string): Promise<{ ok: true } | {
 export type GuestResult = { ok: true } | { ok: false; error: GuestError };
 
 /** 로그인 없이 닉네임으로 게스트 세션 만들기 (공유 링크 참가용) */
-export async function signInAsGuest(nickname: string): Promise<GuestResult> {
-  const res = await fetch("/auth/guest", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ nickname }) }).catch(() => null);
+export async function signInAsGuest(nickname: string, captchaToken?: string): Promise<GuestResult> {
+  const res = await fetch("/auth/guest", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ nickname, captchaToken }) }).catch(() => null);
   if (res?.ok) {
     await getSession(true);
     return { ok: true };

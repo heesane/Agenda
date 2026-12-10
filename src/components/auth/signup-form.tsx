@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { SignupError } from "@/app/auth/signup/route";
+import { Captcha, CAPTCHA_ERROR_TEXT, type CaptchaHandle } from "@/components/auth/captcha";
 import { AuthSwitch } from "@/components/auth/auth-page";
 import { DemoNote } from "@/components/auth/demo-note";
 import { NewPasswordField } from "@/components/auth/password-field";
@@ -24,6 +25,7 @@ const ERROR_TEXT: Record<SignupError, string> = {
   already_registered: "이미 가입한 이메일이에요.",
   rate_limited: "가입 메일을 너무 자주 보냈어요. 잠시 뒤에 다시 해 주세요",
   signup_disabled: "지금은 가입을 받지 않아요",
+  captcha_failed: CAPTCHA_ERROR_TEXT,
   failed: "가입하지 못했어요. 잠시 뒤에 다시 해 주세요",
 };
 
@@ -36,6 +38,7 @@ export function SignupForm() {
   const [busy, setBusy] = useState(false);
   /** 확인 메일을 보낸 주소. 있으면 폼 대신 안내를 보여 준다 */
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const captcha = useRef<CaptchaHandle>(null);
 
   if (!isSupabaseConfigured) return <DemoNote />;
 
@@ -57,7 +60,8 @@ export function SignupForm() {
           if (password.length < MIN_PASSWORD) return setError("weak_password");
           setBusy(true);
           const trimmed = email.trim();
-          const result = await signUpWithPassword(trimmed, password, next);
+          const result = await signUpWithPassword(trimmed, password, next, await captcha.current?.getToken());
+          captcha.current?.reset();
           if (!result.ok) {
             setBusy(false);
             return setError(result.error);
@@ -78,6 +82,7 @@ export function SignupForm() {
           <Input id="email" type="email" autoComplete="email" required className="h-11" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <NewPasswordField label="비밀번호" value={password} onChange={setPassword} invalid={error === "weak_password"} />
+        <Captcha ref={captcha} />
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {ERROR_TEXT[error]}

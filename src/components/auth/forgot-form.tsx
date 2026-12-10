@@ -2,6 +2,7 @@
 // 비밀번호 찾기: 이메일을 받으면 재설정 링크를 보낸다. 가입 여부는 알려 주지 않으니 안내도 "있으면 보냈다"로 쓴다.
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Captcha, CAPTCHA_ERROR_TEXT, type CaptchaHandle } from "@/components/auth/captcha";
 import { AuthSwitch } from "@/components/auth/auth-page";
 import { DemoNote } from "@/components/auth/demo-note";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ export function ForgotForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(params.get("error") === "expired" ? "링크가 만료됐거나 이미 쓴 링크예요. 다시 받아 주세요." : null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const captcha = useRef<CaptchaHandle>(null);
 
   if (!isSupabaseConfigured) return <DemoNote />;
   if (sentTo) return <Sent email={sentTo} onRestart={() => setSentTo(null)} />;
@@ -33,9 +35,11 @@ export function ForgotForm() {
           setError(null);
           setBusy(true);
           const trimmed = email.trim();
-          const result = await requestPasswordReset(trimmed);
+          const result = await requestPasswordReset(trimmed, await captcha.current?.getToken());
+          captcha.current?.reset();
           setBusy(false);
           if (result === "rate_limited") return setError("메일을 너무 자주 보냈어요. 잠시 뒤에 다시 해 주세요");
+          if (result === "captcha") return setError(CAPTCHA_ERROR_TEXT);
           if (result === "failed") return setError("메일을 보내지 못했어요. 잠시 뒤에 다시 해 주세요");
           setSentTo(trimmed);
         }}
@@ -44,6 +48,7 @@ export function ForgotForm() {
           <Label htmlFor="email">이메일</Label>
           <Input id="email" type="email" autoComplete="email" required className="h-11" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
+        <Captcha ref={captcha} />
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

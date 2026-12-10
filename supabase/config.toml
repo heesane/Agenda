@@ -20,6 +20,14 @@ enable_manual_linking = true
 # 운영 대시보드(Authentication → Sign In / Providers → Allow anonymous sign-ins)도 켜야 한다.
 enable_anonymous_sign_ins = true
 
+# 로그인·가입·비밀번호 찾기·게스트 참가에 Cloudflare Turnstile 캡차를 건다. 앱은 NEXT_PUBLIC_TURNSTILE_SITE_KEY 가
+# 있으면 토큰을 보낸다. 로컬에서 시험하려면 아래 주석을 풀고 SUPABASE_AUTH_CAPTCHA_SECRET 에 Cloudflare 테스트 시크릿을 넣는다.
+# 운영은 대시보드(Authentication → Attack Protection)에서 켜고 시크릿도 거기에만 넣는다.
+# [auth.captcha]
+# enabled = true
+# provider = "turnstile"
+# secret = "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
+
 [auth.email]
 # 이메일 로그인 제공자. 예전 이름 enable_signup 을 false 로 두면 가입뿐 아니라 이메일 로그인까지 꺼진다.
 # 가입을 열고 닫는 건 위 [auth] enable_signup 이 맡는다.

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Captcha, CAPTCHA_ERROR_TEXT, type CaptchaHandle } from "@/components/auth/captcha";
 import { AuthSwitch } from "@/components/auth/auth-page";
 import { DemoNote } from "@/components/auth/demo-note";
 import { ResendButton } from "@/components/auth/resend-button";
@@ -29,6 +30,7 @@ export function LoginForm() {
   /** 확인 메일의 링크를 아직 안 누른 이메일. 있으면 다시 보내기 버튼을 보여 준다 */
   const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const captcha = useRef<CaptchaHandle>(null);
 
   if (!isSupabaseConfigured) return <DemoNote />;
 
@@ -45,13 +47,15 @@ export function LoginForm() {
         setError(null);
         setUnconfirmed(null);
         const trimmed = email.trim();
-        const result = await signInWithPassword(trimmed, password);
+        const result = await signInWithPassword(trimmed, password, await captcha.current?.getToken());
+        captcha.current?.reset();
         // 성공하면 다음 화면이 뜰 때까지 버튼을 "들어가는 중"으로 둔다 (먼저 풀리면 실패한 것처럼 보인다)
         if (result !== "ok") setBusy(false);
         if (result === "unconfirmed") {
           setUnconfirmed(trimmed);
           return setError("가입 확인 메일의 링크를 아직 누르지 않았어요. 메일함을 확인해 주세요.");
         }
+        if (result === "captcha") return setError(CAPTCHA_ERROR_TEXT);
         if (result === "invalid") return setError("이메일이나 비밀번호가 맞지 않아요");
         router.replace(next);
         router.refresh();
@@ -78,6 +82,7 @@ export function LoginForm() {
         </div>
         <Input id="password" type="password" autoComplete="current-password" required className="h-11" value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
+      <Captcha ref={captcha} />
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

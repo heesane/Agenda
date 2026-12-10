@@ -16,6 +16,7 @@ import { NICKNAME_MAX } from "@/lib/guest";
 import { useRepo } from "@/lib/data/provider";
 import { isSupabaseConfigured } from "@/lib/env";
 import { signInAsGuest, type GuestResult } from "@/lib/supabase/session";
+import { Captcha, CAPTCHA_ERROR_TEXT, type CaptchaHandle } from "@/components/auth/captcha";
 
 const LINK_CLASS = "self-start text-sm font-medium underline underline-offset-4";
 
@@ -104,6 +105,7 @@ const GUEST_ERRORS: Record<Exclude<GuestResult, { ok: true }>["error"], string> 
   already_signed_in: "이미 로그인돼 있어요. 새로고침해 주세요.",
   guest_disabled: "지금은 로그인 없이 참가할 수 없어요. 로그인해 주세요.",
   rate_limited: "요청이 많아요. 잠시 뒤 다시 시도해 주세요.",
+  captcha_failed: CAPTCHA_ERROR_TEXT,
   failed: "참가하지 못했어요. 다시 시도해 주세요.",
 };
 
@@ -111,6 +113,7 @@ function GuestForm({ code, onReady }: { code: string; onReady: () => void }) {
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const captcha = useRef<CaptchaHandle>(null);
   const trimmed = nickname.trim();
 
   return (
@@ -122,7 +125,8 @@ function GuestForm({ code, onReady }: { code: string; onReady: () => void }) {
           if (!trimmed) return;
           setBusy(true);
           setError(null);
-          const result = await signInAsGuest(trimmed);
+          const result = await signInAsGuest(trimmed, await captcha.current?.getToken());
+          captcha.current?.reset();
           if (result.ok) return onReady();
           setBusy(false);
           setError(GUEST_ERRORS[result.error]);
@@ -145,6 +149,7 @@ function GuestForm({ code, onReady }: { code: string; onReady: () => void }) {
             로그인 없이 들어오면 이 브라우저에서만 이어서 볼 수 있어요.
           </p>
         </div>
+        <Captcha ref={captcha} />
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

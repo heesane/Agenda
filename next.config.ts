@@ -4,12 +4,14 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
 const supabaseWs = supabaseOrigin.replace(/^http/, "ws");
 const isDev = process.env.NODE_ENV !== "production";
+const turnstile = "https://challenges.cloudflare.com";
 
-// CSP: 자기 도메인 + Supabase 만 연결 허용.
+// CSP: 자기 도메인 + Supabase 만 연결 허용. 로그인·가입 캡차(Cloudflare Turnstile)는 스크립트와 iframe 만 연다.
 // Claude·Google Calendar 호출은 Edge Functions(chat·planner·gcal-sync)에서만 하므로 브라우저에서는 열지 않는다.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${turnstile}${isDev ? " 'unsafe-eval'" : ""}`,
+  `frame-src ${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
