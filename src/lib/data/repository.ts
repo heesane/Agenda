@@ -27,9 +27,19 @@ export interface TripPresence {
   editing_event_id: string | null;
 }
 
+/** 공유 일정 화면에서 다른 사람의 마우스 위치 (Realtime Broadcast). x 는 본문 폭 대비 0~1, y 는 본문 위에서부터 px */
+export interface TripCursor {
+  user_id: string;
+  name: string;
+  /** null 이면 화면 밖으로 나갔다 */
+  pos: { x: number; y: number } | null;
+}
+
 export interface TripChannel {
   /** 내가 고치는 세부 일정을 알린다 (null = 안 고침) */
   setEditing(itemId: string | null): void;
+  /** 내 마우스 위치를 알린다 (null = 본문 밖). 저장하지 않고 지금 보고 있는 사람에게만 간다 */
+  sendCursor(pos: { x: number; y: number } | null): void;
   close(): void;
 }
 
@@ -101,7 +111,12 @@ export interface Repository {
   acquireLock(itemId: string): Promise<ItemLock>;
   releaseLock(itemId: string): Promise<void>;
   /** 공유 일정 화면 Presence 채널. onPresence 는 나를 뺀 사람들로 불린다 */
-  openTripChannel(tripId: string, me: { userId: string; name: string }, onPresence: (people: TripPresence[]) => void): TripChannel;
+  openTripChannel(
+    tripId: string,
+    me: { userId: string; name: string },
+    onPresence: (people: TripPresence[]) => void,
+    onCursor?: (cursor: TripCursor) => void,
+  ): TripChannel;
   /** 공유 일정 안에서 AI 에게 세부 일정을 부탁한다. 대화 기록에 남기지 않고 카드만 돌려준다 */
   sendTripChat(tripId: string, message: string): Promise<ChatTurnResult>;
 

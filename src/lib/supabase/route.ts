@@ -15,3 +15,15 @@ export function isSameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   return !origin || origin === request.nextUrl.origin;
 }
+
+/** 요청 본문의 Turnstile 토큰. Supabase 가 캡차를 켜 두면 이 토큰을 같이 넘겨야 로그인·가입이 된다 */
+export function readCaptchaToken(body: { captchaToken?: unknown } | null): string | undefined {
+  const t = body?.captchaToken;
+  return typeof t === "string" && t.length > 0 && t.length <= 4096 ? t : undefined;
+}
+
+/** Supabase 가 캡차 확인에 실패했다고 했나 */
+export function isCaptchaError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return error.code === "captcha_failed" || /captcha/i.test(error.message ?? "");
+}

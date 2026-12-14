@@ -9,11 +9,11 @@ export default function PrivacyPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-5 py-12 text-[15px] leading-relaxed">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">Agenda 개인정보처리방침</h1>
-        <p className="text-sm text-muted-foreground">시행일 2026년 12월 2일</p>
+        <p className="text-sm text-muted-foreground">시행일 2026년 12월 9일</p>
       </header>
 
       <p>
-        Agenda 는 할 일·습관·일정을 정리하는 개인용 앱이에요. 관리자가 직접 만든 계정으로만 쓸 수 있고, 새로 가입할 수는 없어요. 이 문서는 앱이 어떤
+        Agenda 는 할 일·습관·일정을 정리하는 개인용 앱이에요. 이메일과 비밀번호로 가입해서 쓰고, 가입할 때 그 이메일로 확인 메일을 한 번 보내요. 이 문서는 앱이 어떤
         정보를 왜 저장하고 어떻게 다루는지 적어 둔 거예요.
       </p>
 

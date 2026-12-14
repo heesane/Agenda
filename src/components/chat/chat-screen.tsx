@@ -1,5 +1,6 @@
 "use client";
-import { ArrowUp, Loader2, PanelLeft, SquarePen } from "lucide-react";
+import { PageSpinner, Spinner } from "@/components/ui/spinner";
+import { ArrowUp, PanelLeft, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -141,13 +142,14 @@ export function ChatScreen() {
               </p>
             </div>
           )}
+          {isLoading && <PageSpinner label="대화를 불러오는 중이에요" className="py-16" />}
           {!isLoading && messages.length === 0 && <EmptyState onPick={(v) => void submit(v)} />}
           {messages.map((m) => (
             <MessageRow key={m.id} message={m} items={snapshot.items} />
           ))}
           {send.isPending && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> 생각 중
+              <Spinner decorative /> 생각 중
             </div>
           )}
         </div>

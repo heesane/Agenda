@@ -9,6 +9,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { DELETE_ACCOUNT_WORD } from "@shared/schemas.ts";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useRepo } from "@/lib/data/provider";
@@ -110,6 +111,7 @@ export function DeleteAccountDialog({
         <DialogFooter>
           <DialogClose render={<Button variant="outline" disabled={busy} />}>취소</DialogClose>
           <Button variant="destructive" disabled={!ready} onClick={onConfirm}>
+            {(busy || trips === null) && <Spinner decorative />}
             {busy ? "지우는 중" : trips === null ? "확인 중" : "탈퇴하기"}
           </Button>
         </DialogFooter>

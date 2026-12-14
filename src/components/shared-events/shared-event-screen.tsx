@@ -4,7 +4,10 @@
 // - 고치기: 잠금(event_locks, 30초·10초마다 연장)을 얻은 사람만. 다른 사람이 잡은 항목은 버튼을 막고 이유를 보여 준다
 // - 저장: 연 버전과 같을 때만 (item-editor-dialog). 잠금이 새도 덮어쓰기는 여기서 막는다
 // - 세부 일정 바뀜은 snapshot 구독(items·event_locks·event_members)으로 바로 반영된다
-import { Check, Loader2, LogOut, Pencil, Plus, Share2, Sparkles, X } from "lucide-react";
+// - 같이 보는 사람의 마우스와 닉네임: 같은 채널의 Broadcast (trip-cursors.tsx)
+// - 게스트(닉네임으로 들어온 사람)는 AI 부탁과 나가기를 안 보인다 (Claude 키가 없고, 나가면 돌아올 곳이 없다)
+import { PageSpinner, Spinner } from "@/components/ui/spinner";
+import { Check, LogOut, Pencil, Plus, Share2, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,11 +24,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSnapshot } from "@/lib/data/hooks";
 import { useRepo } from "@/lib/data/provider";
-import type { TripChannel, TripPresence } from "@/lib/data/repository";
+import type { TripChannel, TripCursor, TripPresence } from "@/lib/data/repository";
+import { useBrowserSession } from "@/hooks/use-browser-session";
 import { eventDays } from "@/lib/data/selectors";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { ShareDialog } from "./share-dialog";
+import { TripCursors, useCursorSender } from "./trip-cursors";
 
 const LOCK_RENEW_MS = 10_000;
 
@@ -44,8 +49,9 @@ export function SharedEventScreen() {
   const router = useRouter();
   const repo = useRepo();
   const qc = useQueryClient();
-  const { snapshot, isLoading } = useSnapshot();
+  const { snapshot, isLoading, isFetching } = useSnapshot();
   const me = snapshot.userId;
+  const guest = useBrowserSession()?.guest === true;
 
   const trip = snapshot.items.find((i) => i.id === id && !i.parent_id && i.kind === "event") ?? null;
   const members = snapshot.members.filter((m) => m.event_id === id);
@@ -75,10 +81,12 @@ export function SharedEventScreen() {
   // ── Presence ──
   const hasTrip = Boolean(trip);
   const [people, setPeople] = useState<TripPresence[]>([]);
+  const [cursors, setCursors] = useState<Record<string, TripCursor>>({});
   const channelRef = useRef<TripChannel | null>(null);
   useEffect(() => {
     if (!hasTrip || !me) return;
-    const ch = repo.openTripChannel(id, { userId: me, name: myName }, setPeople);
+    const onCursor = (c: TripCursor) => setCursors((prev) => ({ ...prev, [c.user_id]: c }));
+    const ch = repo.openTripChannel(id, { userId: me, name: myName }, setPeople, onCursor);
     channelRef.current = ch;
     return () => {
       ch.close();
@@ -86,6 +94,14 @@ export function SharedEventScreen() {
     };
     // 처음 공유하면 그때 멤버 이름이 생기므로 이름이 바뀌면 다시 연다
   }, [repo, id, me, hasTrip, myName]);
+
+  // 화면을 떠난 사람의 마우스는 지운다
+  const visibleCursors = useMemo(() => {
+    const here = new Set(people.map((p) => p.user_id));
+    return Object.values(cursors).filter((c) => here.has(c.user_id));
+  }, [cursors, people]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useCursorSender(bodyRef, channelRef, hasTrip && !isLoading);
 
   // ── 세부 일정 편집 (잠금) ──
   const [editing, setEditing] = useState<{ item: Item | null; seed?: EditorSeed } | null>(null);
@@ -175,7 +191,9 @@ export function SharedEventScreen() {
     }
   };
 
-  if (isLoading) return null;
+  if (isLoading) return <PageSpinner label="공유 일정을 불러오는 중이에요" />;
+  // 막 참가했으면 목록을 다시 받는 중일 수 있다. 다 받을 때까지는 "볼 수 없어요"를 띄우지 않는다
+  if (!trip && isFetching) return <PageSpinner label="공유 일정을 불러오는 중이에요" />;
   if (!trip) {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
@@ -197,7 +215,8 @@ export function SharedEventScreen() {
   const proposals = (ai?.toolCalls ?? []).filter((c) => c.name === "create_item");
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
+    <div ref={bodyRef} className="relative mx-auto flex w-full max-w-2xl flex-1 flex-col">
+      <TripCursors cursors={visibleCursors} />
       <PageHeader
         title={
           <span className="flex items-center gap-2">
@@ -220,7 +239,7 @@ export function SharedEventScreen() {
                 <Share2 /> 공유
               </Button>
             </>
-          ) : (
+          ) : guest ? null : (
             <Button
               size="sm"
               variant="ghost"
@@ -247,7 +266,7 @@ export function SharedEventScreen() {
         )}
 
         {/* AI */}
-        {canEdit && (
+        {canEdit && !guest && (
           <section aria-label="AI에게 세부 일정 부탁하기" className="rounded-xl border border-dashed p-4">
             <form onSubmit={askAi} className="flex items-center gap-2">
               <Sparkles className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -260,7 +279,7 @@ export function SharedEventScreen() {
                 className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
               />
               <Button type="submit" size="sm" disabled={aiBusy || !prompt.trim()}>
-                {aiBusy ? <Loader2 className="animate-spin" /> : "부탁하기"}
+                {aiBusy ? <Spinner label="AI 답을 기다리는 중" /> : "부탁하기"}
               </Button>
             </form>
             <p className="mt-1 text-xs text-muted-foreground">AI는 카드로 제안만 해요. 누른 사람이 저장하고, 내 Claude 키로 불러요.</p>
