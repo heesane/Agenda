@@ -9,7 +9,6 @@
 ## 코드
 
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
-- [ ] 시스템 프롬프트·도구 설명에서 "Ted" 빼기. 가입이 열려(2026-12-09) 다른 사용자도 "Ted"로 불린다 (`supabase/functions/_shared/tools.ts`, `chat/index.ts` 의 tool_result 문구)
 - [ ] CI 구멍 메우기: `ci.yml` db job 이 `db/10` 과 `chat-session-assert.sql`·`account-deletion-assert.sql` 을 안 돌린다. `check:functions` 와 CI functions job 에 `delete-account` 가 없다(`deno.lock` 도 없음)
 - [ ] `planner`·`gcal-sync` cron 이 모든 사용자를 한 번에 차례로 돈다. 사용자가 늘기 전에 묶음 단위로 나누기
 - [ ] README 갱신: 가입이 열린 것, `db/00`~`10`, 함수 여섯 개(`delete-account` 포함), 「알려진 한계」의 확인 상태
@@ -37,3 +36,4 @@
 - [ ] 이름 바꾸기(나날) 운영 반영: Supabase 대시보드 Auth 메일 제목·본문 두 개(`supabase/templates/*.html`, 제목 "나날 가입 확인"·"나날 비밀번호 재설정")를 붙여 넣기 → `supabase functions deploy send-push`(알림 제목) → Google Cloud OAuth 동의 화면 앱 이름·로고를 나날로(홈페이지 이름과 맞춰야 검수에 걸리지 않는다) → 데스크톱 새 버전 릴리스(창 제목·트레이·아이콘). 원하면 GitHub 저장소 이름·Vercel 프로젝트 이름·도메인도 (바꾸면 `src/lib/site.ts`·`src-tauri`·메일 템플릿의 주소를 같이 고친다)
   - [ ] Allow anonymous sign-ins (게스트 참가)
   - [ ] `gcal-sync`·`delete-account` 함수 재배포 (2026-12-03 앱 화면 손보기 이후)
+  - [ ] `chat`·`planner` 함수 재배포 (2026-12-15 프롬프트에서 "Ted" 뺌)

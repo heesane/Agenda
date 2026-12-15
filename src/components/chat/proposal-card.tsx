@@ -1,5 +1,5 @@
 "use client";
-// AI 가 고른 도구 호출을 "제안 카드"로 보여 준다. 저장은 Ted 가 탭해야 된다.
+// AI 가 고른 도구 호출을 "제안 카드"로 보여 준다. 저장은 사용자가 탭해야 된다.
 // 분류가 틀렸으면 카드에서 종류를 바꾸거나, 고치기로 폼을 열어 다듬은 뒤 저장한다.
 import { Check, Pencil, X } from "lucide-react";
 import { useEffect, useState } from "react";

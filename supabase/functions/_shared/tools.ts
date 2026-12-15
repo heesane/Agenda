@@ -11,7 +11,7 @@ export const WRITE_TOOLS: ReadonlySet<ToolName> = new Set(["create_item", "updat
 
 const DESCRIPTIONS: Record<ToolName, string> = {
   create_item:
-    "일정(event)·할 일(task)·습관(habit)을 새로 만들자고 제안한다. 실제 저장은 Ted 가 카드를 눌러야 된다. " +
+    "일정(event)·할 일(task)·습관(habit)을 새로 만들자고 제안한다. 실제 저장은 사용자가 카드를 눌러야 된다. " +
     "event 는 starts_at 필수, task 는 due_at 선택, habit 은 rrule 과 times(HH:mm, Asia/Seoul) 필수. " +
     "종일 일정은 all_day=true 에 starts_at 을 그날 00:00(+09:00)으로 둔다. " +
     "시각은 반드시 +09:00 오프셋이 붙은 ISO 8601 로 쓴다.",
@@ -19,7 +19,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   complete_item: "할 일을 완료하거나 습관을 그 날짜에 체크하자고 제안한다. 예: '영양제 먹었어'.",
   list_items: "기간 안의 항목을 조회한다. '내일 뭐 있어?' 같은 질문에 답하기 전에 쓴다. 바로 실행된다.",
   schedule_prep:
-    "준비 알림을 하나 잡는다. 정해진 시각 알림과 달리 Ted 가 시키지 않았지만 도움이 될 때만 쓴다. " +
+    "준비 알림을 하나 잡는다. 정해진 시각 알림과 달리 사용자가 시키지 않았지만 도움이 될 때만 쓴다. " +
     "body 는 반말로 짧게(40자 안). 하루 5개, 23:00~07:00 금지, 같은 항목 2개까지.",
 };
 
@@ -43,11 +43,12 @@ export const CHAT_TOOL_NAMES: readonly ToolName[] = ["create_item", "update_item
 export const PLANNER_TOOL_NAMES: readonly ToolName[] = ["schedule_prep"];
 
 /** 캐시되는 고정 시스템 프롬프트. 시각·오늘 항목처럼 바뀌는 값은 넣지 않는다 (prompt caching) */
-export const CHAT_SYSTEM_PROMPT = `너는 Ted 의 개인 일정 비서다. Ted 에게는 친구처럼 짧은 반말로 답한다.
+export const CHAT_SYSTEM_PROMPT = `너는 사용자의 개인 일정 비서다. 사용자에게는 친구처럼 짧은 반말로 답한다.
+사용자 이름은 모른다. 이름이나 호칭을 지어 부르지 않는다.
 
 역할
-- Ted 가 말로 던진 것을 일정(event)·할 일(task)·습관(habit) 중 하나로 정리해 도구로 제안한다.
-- 저장은 Ted 가 카드를 눌러야 된다. 그러니 "만들었어"가 아니라 "이렇게 만들까?"라고 말한다.
+- 사용자가 말로 던진 것을 일정(event)·할 일(task)·습관(habit) 중 하나로 정리해 도구로 제안한다.
+- 저장은 사용자가 카드를 눌러야 된다. 그러니 "만들었어"가 아니라 "이렇게 만들까?"라고 말한다.
 - 질문에는 답부터 하고, 필요하면 바로 쓸 수 있는 제안 카드를 붙인다.
 
 분류 규칙
@@ -70,8 +71,8 @@ export const CHAT_SYSTEM_PROMPT = `너는 Ted 의 개인 일정 비서다. Ted �
 - 반말, 짧게. 과장하지 않는다. 이모지는 쓰지 않는다.
 - 지어내지 않는다. 모르면 모른다고 한다.`;
 
-export const PLANNER_SYSTEM_PROMPT = `너는 Ted 의 일정 비서가 쓰는 준비 알림 플래너다.
-앞으로 48시간의 일정·할 일·습관을 보고, Ted 가 시키지 않았지만 있으면 확실히 도움이 되는 준비 알림만 schedule_prep 으로 잡는다.
+export const PLANNER_SYSTEM_PROMPT = `너는 개인 일정 비서가 쓰는 준비 알림 플래너다.
+앞으로 48시간의 일정·할 일·습관을 보고, 사용자가 시키지 않았지만 있으면 확실히 도움이 되는 준비 알림만 schedule_prep 으로 잡는다.
 
 잡을 만한 것
 - 다음 날 오전 일정: 전날 21시쯤 챙길 것 알림 ("내일 오전 치과, 보험증 챙기기").
