@@ -5,10 +5,11 @@ import { Nari, type NariMood, type NariPhase } from "./nari";
 const meta = {
   title: "캐릭터/나리",
   component: Nari,
-  args: { mood: "idle", phase: "day", size: 120 },
+  args: { mood: "idle", hour: 13, size: 120 },
   argTypes: {
     mood: { control: "select", options: ["idle", "thinking", "done", "surprised", "empty", "sleep"] },
     phase: { control: "select", options: ["dawn", "day", "dusk", "night"] },
+    hour: { control: { type: "range", min: 0, max: 23.75, step: 0.25 } },
   },
 } satisfies Meta<typeof Nari>;
 export default meta;
@@ -67,4 +68,18 @@ export const 전체: Story = {
       </div>
     );
   },
+};
+
+export const 하루: Story = {
+  name: "하루 동안의 하늘",
+  render: () => (
+    <div className="grid grid-cols-6 gap-3 text-center text-xs text-muted-foreground">
+      {[5, 7, 10, 13, 16, 17.5, 19, 21, 23, 1, 3, 4.5].map((h) => (
+        <div key={h}>
+          <Nari hour={h} size={96} />
+          <p className="tabular">{`${Math.floor(h)}:${h % 1 ? "30" : "00"}`.padStart(5, "0")}</p>
+        </div>
+      ))}
+    </div>
+  ),
 };
