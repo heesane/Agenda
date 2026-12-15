@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
 import { AccountCta } from "./account-link";
 import { Faq } from "./faq";
+import { FlowSteps } from "./flow-steps";
 import { GoogleDataNote } from "./google-data-note";
 import { Platforms } from "./platforms";
 import { SharedTripSample } from "./shared-trip-sample";
@@ -13,6 +14,16 @@ const meta = {
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** 휴대폰 폭(767px 이하)에서는 넘기는 카드가 되고, 화면에 들어온 카드 견본이 한 번 움직인다. 툴바에서 뷰포트를 휴대폰으로 바꿔 본다 */
+export const 쓰는순서: Story = {
+  name: "하루를 적고 챙기는 순서",
+  render: () => (
+    <div className="landing overflow-hidden bg-[var(--ink-paper-2)] px-5 py-8 md:px-8">
+      <FlowSteps />
+    </div>
+  ),
+};
 
 export const 공유일정견본: Story = {
   name: "함께 쓰는 일정 견본",

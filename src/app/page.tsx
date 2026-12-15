@@ -3,8 +3,8 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { AccountCta, AccountLink } from "@/components/landing/account-link";
 import { Faq, FAQ } from "@/components/landing/faq";
+import { FlowSteps } from "@/components/landing/flow-steps";
 import { GoogleDataNote } from "@/components/landing/google-data-note";
-import { GoogleMark } from "@/components/common/google-mark";
 import { HeroDemo } from "@/components/landing/hero-demo";
 import { Platforms } from "@/components/landing/platforms";
 import { SharedTripSample } from "@/components/landing/shared-trip-sample";
@@ -103,27 +103,14 @@ export default function LandingPage() {
           <HeroDemo />
         </section>
 
-        {/* 쓰는 순서 */}
+        {/* 쓰는 순서. 휴대폰에선 옆으로 넘기는 카드 (components/landing/flow-steps) */}
         {/* 흐름은 선 대신 연한 배경 띠로 나눈다 */}
         <section aria-labelledby="flow" className="bg-[var(--ink-paper-2)]">
           <div className={`${C} py-16 md:py-24`}>
             <h2 id="flow" className="text-[clamp(24px,3.4vw,32px)] leading-[1.15] font-bold tracking-[-0.03em] text-[var(--ink-ink)]">
               하루를 적고 챙기는 순서
             </h2>
-            <ol className="mt-10 divide-y divide-[var(--ink-rule)] border-y border-[var(--ink-rule)]">
-              <Step n={1} title="한 줄로 적어요" body="채팅 창이나 빠른 추가에 말하듯 적어요. 컴퓨터에선 ⌘K, 휴대폰에선 오른쪽 아래 + 버튼으로 열어요. 적는 동안 날짜와 시각을 색으로 짚어 줘요.">
-                <QuickAddSample />
-              </Step>
-              <Step n={2} title="카드를 보고 저장해요" body="AI는 종류와 시간을 골라 카드로 보여 주기만 해요. 종류를 바꾸거나 고친 뒤 내가 눌러야 저장해요.">
-                <KindSample />
-              </Step>
-              <Step n={3} title="정한 시각에 알림이 와요" body="일정 전, 마감일 아침, 습관 시각에 휴대폰과 데스크톱으로 알려 줘요. AI가 잡아 주는 준비 알림은 설정에서 정한 방해 금지 시간(처음엔 밤 11시~아침 7시)을 피해요.">
-                <NotificationSample />
-              </Step>
-              <Step n={4} title="오늘 화면에서 체크해요" body="오늘 할 일과 습관을 체크하고, 하루 흐름을 시간 순서로 봐요. 습관은 연속 기록이 쌓여요.">
-                <StreakSample />
-              </Step>
-            </ol>
+            <FlowSteps />
           </div>
         </section>
 
@@ -217,108 +204,5 @@ function SharedPoint({ title, body }: { title: string; body: string }) {
       <p className="text-[16px] font-semibold text-[var(--ink-ink)]">{title}</p>
       <p className="mt-1 text-[15px] leading-[1.6]">{body}</p>
     </li>
-  );
-}
-
-function Step({ n, title, body, children }: { n: number; title: string; body: string; children: React.ReactNode }) {
-  return (
-    <li className="grid gap-6 py-10 md:grid-cols-[1fr_minmax(0,440px)] md:items-center md:gap-14">
-      <div className="min-w-0">
-        <h3 className="text-[20px] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">
-          <span className="mr-2 tabular text-[var(--ink-muted)]">{n}.</span>
-          {title}
-        </h3>
-        <p className="mt-3 max-w-[28rem] text-[16px] leading-[1.6]">{body}</p>
-      </div>
-      <div className="min-w-0">{children}</div>
-    </li>
-  );
-}
-
-/* ── 견본들 (예시 데이터). 앱 화면의 실제 모양을 따라 그린 것 ───────────────────────────── */
-
-const SURFACE = "rounded-[12px] border border-[var(--ink-rule)] bg-[var(--ink-paper)]";
-
-function KindTag({ kind }: { kind: "event" | "task" | "habit" }) {
-  const label = { event: "일정", task: "할 일", habit: "습관" }[kind];
-  const cls = { event: "bg-event-soft text-event", task: "bg-task-soft text-task", habit: "bg-habit-soft text-habit" }[kind];
-  return <span className={`inline-flex h-5 items-center rounded-md px-1.5 text-[12px] font-semibold ${cls}`}>{label}</span>;
-}
-
-function QuickAddSample() {
-  return (
-    <div data-slot="product-preview" className={`${SURFACE} p-4`} aria-label="빠른 추가 견본">
-      <div className="flex items-center gap-2 border-b border-[var(--ink-rule)] pb-3 text-[16px] text-[var(--ink-ink)]">
-        <kbd className="rounded border border-[var(--ink-rule)] px-1.5 text-[12px] text-[var(--ink-muted)]">⌘K</kbd>
-        <span>
-          <mark className="rounded bg-event-soft px-0.5 text-event">금요일</mark> <mark className="rounded bg-event-soft px-0.5 text-event">7시</mark> 저녁 약속
-        </span>
-      </div>
-      <p className="pt-3 text-[14px] text-[var(--ink-muted)]">
-        <KindTag kind="event" /> <span className="ml-1 tabular">금 19:00 ~ 20:00</span>
-      </p>
-    </div>
-  );
-}
-
-function KindSample() {
-  return (
-    <div data-slot="product-preview" className={`${SURFACE} p-4`} aria-label="제안 카드 견본: 할 일 보고서 초안, 마감 12월 5일. 저장 버튼을 눌러야 저장돼요">
-      <div className="flex items-center justify-between">
-        <KindTag kind="task" />
-        <span className="text-[13px] text-[var(--ink-muted)]">종류 바꾸기</span>
-      </div>
-      <p className="mt-3 text-[17px] font-semibold text-[var(--ink-ink)]">보고서 초안</p>
-      <p className="mt-0.5 text-[14px] tabular text-[var(--ink-muted)]">마감 12월 5일 (금)</p>
-      {/* 저장은 내가 누른다: 앱 제안 카드처럼 "저장"과 "고치기" 버튼을 보여 준다 (견본이라 눌리지 않는다) */}
-      <div className="mt-4 flex items-center gap-2" aria-hidden>
-        <span className="inline-flex h-8 items-center rounded-[8px] bg-[var(--ink-ink)] px-3.5 text-[13px] font-semibold text-[var(--ink-paper)]">저장</span>
-        <span className="inline-flex h-8 items-center rounded-[8px] border border-[var(--ink-rule)] px-3 text-[13px] text-[var(--ink-ink)]">고치기</span>
-      </div>
-    </div>
-  );
-}
-
-function NotificationSample() {
-  return (
-    <div data-slot="product-preview" className={`${SURFACE} flex items-start gap-3 p-4`} aria-label="알림 견본">
-      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--ink-ink)] text-[13px] font-bold text-[var(--ink-paper)]" aria-hidden>
-        나
-      </span>
-      <div className="min-w-0">
-        <p className="flex items-baseline justify-between gap-3 text-[13px] text-[var(--ink-muted)]">
-          <span>나날</span>
-          <span className="tabular">14:30</span>
-        </p>
-        <p className="mt-0.5 text-[15px] text-[var(--ink-ink)]">치과, 30분 뒤 (15:00)</p>
-      </div>
-    </div>
-  );
-}
-
-function StreakSample() {
-  const rows: { time: string; title: string; dot: string; google?: boolean; done?: boolean }[] = [
-    { time: "08:00", title: "영양제", dot: "bg-habit", done: true },
-    { time: "10:00", title: "팀 회의", dot: "bg-event", google: true },
-    { time: "15:00", title: "치과", dot: "bg-event" },
-    { time: "21:00", title: "스트레칭", dot: "bg-habit" },
-  ];
-  return (
-    <div data-slot="product-preview" className={`${SURFACE} p-4`} aria-label="오늘 화면 견본">
-      <div className="flex items-center justify-between border-b border-[var(--ink-rule)] pb-3">
-        <span className="text-[15px] font-semibold text-[var(--ink-ink)]">영양제</span>
-        <span className="text-[13px] tabular text-[var(--ink-muted)]">12일 연속</span>
-      </div>
-      <ol className="relative mt-3 ml-12 border-l border-[var(--ink-rule)]">
-        {rows.map((r) => (
-          <li key={r.time} className="relative flex items-center gap-2 py-2 pl-4 text-[15px]">
-            <span className="absolute -left-12 w-9 text-right text-[13px] tabular text-[var(--ink-muted)]">{r.time}</span>
-            <span className={`absolute -left-[5px] size-[9px] rounded-full ring-2 ring-[var(--ink-paper)] ${r.dot}`} />
-            {r.google && <GoogleMark className="size-3.5" />}
-            <span className={r.done ? "text-[var(--ink-muted)] line-through" : "text-[var(--ink-ink)]"}>{r.title}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }
