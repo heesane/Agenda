@@ -1,3 +1,38 @@
+# Agenda
+
+말로 던지면 일정·할 일·습관과 알림까지 정리되는 개인용 앱. 웹(Next.js, Vercel)·PWA·데스크톱(Tauri 2)이 같은 화면을 쓰고,
+로그인·DB·실시간·서버 함수는 Supabase 하나로 해결한다. AI 는 사용자가 설정에 넣은 개인 Claude 키(BYOK)로만 돈다.
+
+- 남은 일: `PROGRESS.md` (작업할 때마다 갱신, 끝난 일은 `HISTORY.md` 끝으로 옮긴다) · 지난 작업과 결정: `HISTORY.md`
+- 화면 기준: `DESIGN.md` · 배포 값과 순서: `README.md` · DB 스크립트: `db/README.md`
+- Next.js 16.5 는 학습 데이터와 API 가 다르다. Next 코드를 쓰기 전에 `node_modules/next/dist/docs/` 를 읽는다 (`AGENTS.md`)
+
+## 구조
+
+- `src/app` 라우트, `src/components` 화면별 컴포넌트, `src/lib/data` Repository 인터페이스(로컬 데모·Supabase 두 구현)
+- `src/app/auth/*` 와 `src/proxy.ts` 만 Next 서버 코드다. 세션은 HttpOnly 쿠키, 브라우저는 `/auth/session` 의 짧은 access token 만 쓴다
+- `supabase/functions/_shared` 웹·Edge 공용 도메인 코드(zod 만 의존, 웹에서는 `@shared`), `_server` Deno 전용 도우미
+- Edge Functions: `chat` `planner` `send-push` `save-key` `gcal-sync` `delete-account`. Claude·Google 호출은 여기서만 한다
+- `db/NN-*.sql` 번호 순 SQL (supabase migration 안 씀). 운영 반영은 Ted 가 SQL Editor 와 `supabase functions deploy` 로 직접 한다
+- `src-tauri/` 데스크톱 셸. 배포 주소는 `src-tauri/shell/config.js`
+
+## 규칙
+
+- 문서·주석·커밋 메시지는 한국어로 쓴다
+- AI 쓰기 도구는 저장하지 않고 제안 카드로만 돌려준다. 사용자가 카드를 눌러야 저장된다
+- 도구 입력 스키마는 `_shared/schemas.ts` 의 zod 하나에서 만든다
+- 사용자 키·토큰은 Vault 에만 두고 `service_role` 전용 RPC 로 꺼낸다. 응답·로그·`NEXT_PUBLIC_*`·커밋에 남기지 않는다
+- DB 스크립트는 두 번 돌려도 같은 결과여야 한다. 바꿀 때는 새 번호 파일을 더하고 `db/check/` 단언을 맞춘다
+- Supabase 환경 변수가 없어도 `pnpm dev`·`pnpm build` 가 돌아야 한다 (로컬 데모 모드)
+
+## 검증
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm check:functions   # Deno 타입 검사 (npx deno)
+pnpm check:db          # 로컬 Postgres 17 로 db/ 멱등성·RLS 검사
+```
+
 <!-- antislop:start -->
 ## antislop
 For UI, copy, people, mobile layout, code comments, or a pixel clone from a reference, read these installed skill files directly (use these paths even if a same-named global skill exists):
