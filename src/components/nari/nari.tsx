@@ -1,5 +1,5 @@
 "use client";
-// 나리: 나날의 캐릭터. 지평선 위의 해이고, 시간대에 따라 높이와 색이 바뀌고 밤에는 반달이 된다.
+// 나리: 나날의 캐릭터. 지평선 위의 해이고, 나리 색은 늘 같다. 시간대는 해의 높이와 뒤 하늘 색(밤엔 별)으로 보여 준다.
 // 일하는 화면(목록·캘린더)에는 넣지 않는다. 빈 상태·하루 완료·채팅·브랜드 표시에만 쓴다 (DESIGN.md "캐릭터").
 // 움직임은 상태가 바뀔 때 한 번만 재생한다. 계속 도는 건 "생각 중"(일이 진행 중인 동안)과 밤의 z 세 번뿐이다.
 import { useEffect, useId, useState } from "react";
@@ -30,69 +30,90 @@ export function useNariPhase(): NariPhase {
 
 const HORIZON = 92;
 
-// 시간대별 몸: 원의 중심·반지름, 얼굴 기준점, 색
-const BODY: Record<NariPhase, { cx: number; cy: number; r: number; fx: number; fy: number; fill: string }> = {
-  dawn: { cx: 60, cy: 92, r: 34, fx: 60, fy: 76, fill: "var(--nari-sun)" },
-  day: { cx: 60, cy: 60, r: 30, fx: 60, fy: 60, fill: "var(--nari-sun)" },
-  dusk: { cx: 60, cy: 102, r: 34, fx: 60, fy: 82, fill: "var(--nari-dusk)" },
-  night: { cx: 60, cy: 92, r: 34, fx: 60, fy: 76, fill: "var(--nari-moon)" },
+// 시간대별 몸: 원의 중심·반지름, 얼굴 기준점. 나리 색은 늘 같고, 시간대는 높이와 뒤 하늘 색으로 보여 준다 (2026-12-15 Ted)
+const BODY: Record<NariPhase, { cx: number; cy: number; r: number; fx: number; fy: number }> = {
+  dawn: { cx: 60, cy: 92, r: 34, fx: 60, fy: 76 },
+  day: { cx: 60, cy: 60, r: 30, fx: 60, fy: 60 },
+  dusk: { cx: 60, cy: 102, r: 34, fx: 60, fy: 82 },
+  night: { cx: 60, cy: 92, r: 34, fx: 60, fy: 76 },
 };
 
 const INK = "var(--nari-ink)";
 const stroke = { stroke: INK, strokeWidth: 3, strokeLinecap: "round" as const, fill: "none" };
 
+// 눈은 세로로 긴 콩 모양에 흰 빛 하나, 양 볼에 옅은 볼터치 (2026-12-15 Ted 가 고른 "반짝 콩눈")
+function Bean({ cx, cy, scale = 1 }: { cx: number; cy: number; scale?: number }) {
+  return (
+    <g>
+      <ellipse cx={cx} cy={cy} rx={3.4 * scale} ry={4.8 * scale} fill={INK} />
+      <circle cx={cx + 1.2 * scale} cy={cy - 1.8 * scale} r={1.3 * scale} fill="white" />
+    </g>
+  );
+}
+
 function Face({ mood, x, y }: { mood: NariMood; x: number; y: number }) {
-  const lx = x - 11;
-  const rx = x + 11;
-  const ey = y - 3;
+  const lx = x - 12;
+  const rx = x + 12;
+  const ey = y - 2;
+  const cheeks = (
+    <g fill="var(--nari-cheek)">
+      <ellipse cx={x - 19} cy={y + 8} rx={5.5} ry={3.2} />
+      <ellipse cx={x + 19} cy={y + 8} rx={5.5} ry={3.2} />
+    </g>
+  );
+  const smile = <path d={`M${x - 3.5} ${y + 6.5} q3.5 3 7 0`} {...stroke} strokeWidth={2.4} />;
   switch (mood) {
     case "thinking":
       return (
         <g>
-          <circle cx={lx + 2} cy={ey - 2} r={3.4} fill={INK} />
-          <circle cx={rx + 2} cy={ey - 2} r={3.4} fill={INK} />
-          <path d={`M${x - 2} ${y + 8} h5`} {...stroke} />
+          {cheeks}
+          <Bean cx={lx + 2} cy={ey - 2} />
+          <Bean cx={rx + 2} cy={ey - 2} />
+          <circle cx={x + 1} cy={y + 8} r={1.8} fill={INK} />
         </g>
       );
     case "done":
       return (
         <g>
-          <path d={`M${lx - 5} ${ey + 2} q5 -7 10 0 M${rx - 5} ${ey + 2} q5 -7 10 0`} {...stroke} />
-          <path d={`M${x - 7.5} ${y + 6} q7.5 8 15 0`} {...stroke} />
+          {cheeks}
+          <path d={`M${lx - 5} ${ey + 1} q5 -6 10 0 M${rx - 5} ${ey + 1} q5 -6 10 0`} {...stroke} />
+          <path d={`M${x - 5} ${y + 6} q5 5 10 0`} {...stroke} strokeWidth={2.6} />
         </g>
       );
     case "surprised":
       return (
         <g>
-          <circle cx={lx} cy={ey} r={5} fill={INK} />
-          <circle cx={rx} cy={ey} r={5} fill={INK} />
-          <circle cx={lx + 1.6} cy={ey - 1.6} r={1.6} fill="white" />
-          <circle cx={rx + 1.6} cy={ey - 1.6} r={1.6} fill="white" />
-          <ellipse cx={x} cy={y + 9} rx={3.2} ry={3.8} fill="none" stroke={INK} strokeWidth={2.6} />
+          {cheeks}
+          <Bean cx={lx} cy={ey - 1} scale={1.2} />
+          <Bean cx={rx} cy={ey - 1} scale={1.2} />
+          <ellipse cx={x} cy={y + 9} rx={2.8} ry={3.4} fill="none" stroke={INK} strokeWidth={2.4} />
         </g>
       );
     case "empty":
       return (
         <g>
-          <circle cx={lx - 3} cy={ey + 1} r={3} fill={INK} />
-          <circle cx={rx - 3} cy={ey + 1} r={3} fill={INK} />
+          {cheeks}
+          <Bean cx={lx - 3} cy={ey + 1} scale={0.9} />
+          <Bean cx={rx - 3} cy={ey + 1} scale={0.9} />
         </g>
       );
     case "sleep":
       return (
         <g>
+          {cheeks}
           <path d={`M${lx - 5} ${ey} q5 4 10 0 M${rx - 5} ${ey} q5 4 10 0`} {...stroke} />
-          <circle cx={x} cy={y + 8} r={2.2} fill={INK} />
+          <circle cx={x} cy={y + 8} r={2} fill={INK} />
         </g>
       );
     default:
       return (
         <g>
+          {cheeks}
           <g className="nari-blink" style={{ transformOrigin: `${x}px ${ey}px` }}>
-            <circle cx={lx} cy={ey} r={3.6} fill={INK} />
-            <circle cx={rx} cy={ey} r={3.6} fill={INK} />
+            <Bean cx={lx} cy={ey} />
+            <Bean cx={rx} cy={ey} />
           </g>
-          <path d={`M${x - 4.5} ${y + 8} h9`} {...stroke} />
+          {smile}
         </g>
       );
   }
@@ -104,14 +125,16 @@ export interface NariProps {
   phase?: NariPhase;
   /** 한 변 길이(px) */
   size?: number;
-  /** 지평선을 그릴지. 아주 작게 쓸 때(브랜드 표시)는 끈다 */
+  /** 지평선을 그릴지. 아주 작게 쓸 때는 끈다 */
   horizon?: boolean;
+  /** 시간대 하늘 배경(둥근 사각형)을 깔지. 글줄 안에 작게 넣을 때는 끈다 */
+  sky?: boolean;
   /** 읽어 줄 설명. 없으면 장식으로 숨긴다 */
   label?: string;
   className?: string;
 }
 
-export function Nari({ mood = "idle", phase, size = 96, horizon = true, label, className }: NariProps) {
+export function Nari({ mood = "idle", phase, size = 96, horizon = true, sky = true, label, className }: NariProps) {
   const current = useNariPhase();
   const p = phase ?? current;
   const body = BODY[p];
@@ -139,8 +162,10 @@ export function Nari({ mood = "idle", phase, size = 96, horizon = true, label, c
         </clipPath>
       </defs>
 
+      {sky && <rect x="2" y="2" width="116" height="116" rx="28" fill={`var(--nari-sky-${p})`} />}
+
       {p === "night" && (
-        <g fill="var(--nari-moon)">
+        <g fill="var(--nari-star)">
           <circle cx="20" cy="34" r="1.8" />
           <circle cx="98" cy="24" r="2.2" />
           <circle cx="86" cy="44" r="1.4" />
@@ -148,7 +173,7 @@ export function Nari({ mood = "idle", phase, size = 96, horizon = true, label, c
       )}
 
       {mood === "done" && (
-        <g className="nari-rays" stroke={body.fill} strokeWidth={3} strokeLinecap="round">
+        <g className="nari-rays" stroke="var(--nari-sun)" strokeWidth={3} strokeLinecap="round">
           <path d={`M60 ${top - 14} v7 M${60 - body.r} ${top - 2} l5 5 M${60 + body.r} ${top - 2} l-5 5`} />
         </g>
       )}
@@ -156,14 +181,14 @@ export function Nari({ mood = "idle", phase, size = 96, horizon = true, label, c
       <g clipPath={`url(#${clipId})`}>
         <g className={`nari-body nari-${mood}`}>
           <g transform={`translate(0 ${dy})`}>
-            <circle cx={body.cx} cy={body.cy} r={body.r} fill={body.fill} />
+            <circle cx={body.cx} cy={body.cy} r={body.r} fill="var(--nari-sun)" />
             <Face mood={mood} x={body.fx} y={body.fy} />
           </g>
         </g>
       </g>
 
       {mood === "sleep" && (
-        <g className="nari-z" fill="var(--nari-moon)" fontWeight={700} fontFamily="inherit">
+        <g className="nari-z" fill="var(--nari-star)" fontWeight={700} fontFamily="inherit">
           <text x="88" y="40" fontSize="13">
             z
           </text>
@@ -173,7 +198,7 @@ export function Nari({ mood = "idle", phase, size = 96, horizon = true, label, c
         </g>
       )}
 
-      {horizon && <path d={`M14 ${HORIZON} h92`} stroke="currentColor" strokeWidth={3} strokeLinecap="round" opacity={0.55} />}
+      {horizon && <path d={`M14 ${HORIZON} h92`} stroke={sky && p === "night" ? "var(--nari-star)" : "currentColor"} strokeWidth={3} strokeLinecap="round" opacity={0.55} />}
     </svg>
   );
 }
