@@ -8,12 +8,12 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-5 py-12 text-[15px] leading-relaxed">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Agenda 개인정보처리방침</h1>
+        <h1 className="text-2xl font-semibold">나날 개인정보처리방침</h1>
         <p className="text-sm text-muted-foreground">시행일 2026년 12월 9일</p>
       </header>
 
       <p>
-        Agenda 는 할 일·습관·일정을 정리하는 개인용 앱이에요. 이메일과 비밀번호로 가입해서 쓰고, 가입할 때 그 이메일로 확인 메일을 한 번 보내요. 이 문서는 앱이 어떤
+        나날은 할 일·습관·일정을 정리하는 개인용 앱이에요. 이메일과 비밀번호로 가입해서 쓰고, 가입할 때 그 이메일로 확인 메일을 한 번 보내요. 이 문서는 앱이 어떤
         정보를 왜 저장하고 어떻게 다루는지 적어 둔 거예요.
       </p>
 
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
           <li>공유: 다른 사람이나 회사에 팔거나 넘기지 않고, 광고에 쓰지 않으며, AI 모델 학습에 쓰지 않아요.</li>
         </ul>
         <p>
-          Agenda가 Google API에서 받은 정보를 쓰고 다른 앱으로 옮기는 방식은{" "}
+          나날이 Google API에서 받은 정보를 쓰고 다른 앱으로 옮기는 방식은{" "}
           <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
             Google API 서비스 사용자 데이터 정책
           </a>

@@ -107,8 +107,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ) : (
           <div className="flex items-center justify-between gap-1 px-2 pb-6">
-            <Link href="/today" className="text-[15px] font-semibold tracking-tight">
-              Agenda
+            <Link href="/today" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 작은 SVG 아이콘이라 최적화가 필요 없다 */}
+              <img src="/icon.svg" alt="" className="size-6" />
+              나날
             </Link>
             <div className="flex items-center">
               <ThemeToggle />
@@ -226,7 +228,7 @@ function GuestShell({ children, signedOut }: { children: ReactNode; signedOut: b
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-14 items-center justify-between gap-2 border-b px-5 md:px-8">
         <Link href="/" className="text-[15px] font-semibold tracking-tight">
-          Agenda
+          나날
         </Link>
         <div className="flex items-center gap-1">
           <ThemeToggle />

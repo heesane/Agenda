@@ -1,5 +1,5 @@
 "use client";
-import { PageSpinner, Spinner } from "@/components/ui/spinner";
+import { PageSpinner } from "@/components/ui/spinner";
 import { ArrowUp, PanelLeft, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,6 +10,7 @@ import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import type { Message } from "@shared/types.ts";
 import { CHAT_DRAFT_KEY } from "@/components/items/quick-add-dialog";
+import { Nari } from "@/components/nari/nari";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useRepo } from "@/lib/data/provider";
@@ -148,8 +149,8 @@ export function ChatScreen() {
             <MessageRow key={m.id} message={m} items={snapshot.items} />
           ))}
           {send.isPending && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner decorative /> 생각 중
+            <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+              <Nari mood="thinking" size={32} horizon={false} /> 생각 중
             </div>
           )}
         </div>
@@ -197,6 +198,7 @@ export function ChatScreen() {
 function EmptyState({ onPick }: { onPick: (v: string) => void }) {
   return (
     <div className="flex flex-col items-start gap-4 pt-10">
+      <Nari className="-mb-2 -ml-2 text-muted-foreground" size={72} />
       <div>
         <p className="text-lg font-semibold">뭐 잡아 줄까?</p>
         <p className="mt-1 text-sm text-muted-foreground">일정·할 일·습관으로 알아서 나눠서 카드로 보여 줄게. 카드를 눌러야 저장돼.</p>

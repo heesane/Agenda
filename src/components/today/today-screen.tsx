@@ -7,6 +7,7 @@ import { formatKoDate, formatTime, relativeDayLabel, toDateKey } from "@shared/t
 import type { HabitRule, Item, Reminder, TodayEntry } from "@shared/types.ts";
 import { PageHeader } from "@/components/common/page-header";
 import { ItemEditorDialog, type EditorSeed } from "@/components/items/item-editor-dialog";
+import { Nari } from "@/components/nari/nari";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDismissReminder, useNow, useTodayView, useToggleHabit, useToggleTask } from "@/lib/data/hooks";
 import { ruleMap } from "@/lib/data/selectors";
@@ -69,6 +70,13 @@ export function TodayScreen() {
           ) : (
             <>
               <NextEventCard event={view.nextEvent} now={now} onOpen={(item) => setEditing({ item })} />
+
+              {(allDone || (total === 0 && view.todayEvents.length === 0)) && (
+                <div className="-my-2 flex items-center gap-3 text-sm text-muted-foreground" role="status">
+                  <Nari mood={allDone ? "done" : "empty"} size={56} />
+                  <p>{allDone ? "오늘 할 거 다 끝냈어요" : "오늘 잡힌 일이 없어요"}</p>
+                </div>
+              )}
 
               <Section title="습관" count={view.habits.length} empty="오늘 할 습관이 없어요" onAdd={() => setEditing({ item: null, seed: { kind: "habit" } })}>
                 {view.habits.map((entry, i) => (

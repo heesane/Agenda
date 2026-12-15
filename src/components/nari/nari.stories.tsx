@@ -1,0 +1,70 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
+import { Nari, type NariMood, type NariPhase } from "./nari";
+
+const meta = {
+  title: "캐릭터/나리",
+  component: Nari,
+  args: { mood: "idle", phase: "day", size: 120 },
+  argTypes: {
+    mood: { control: "select", options: ["idle", "thinking", "done", "surprised", "empty", "sleep"] },
+    phase: { control: "select", options: ["dawn", "day", "dusk", "night"] },
+  },
+} satisfies Meta<typeof Nari>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const 기본: Story = {};
+
+const PHASES: [NariPhase, string][] = [
+  ["dawn", "아침 5~9시"],
+  ["day", "낮 10~16시"],
+  ["dusk", "저녁 17~20시"],
+  ["night", "밤 21~4시"],
+];
+const MOODS: [NariMood, string][] = [
+  ["idle", "기본"],
+  ["thinking", "생각 중"],
+  ["done", "완료"],
+  ["surprised", "새 제안"],
+  ["empty", "빈 상태"],
+  ["sleep", "잠"],
+];
+
+export const 전체: Story = {
+  name: "시간대 × 상태",
+  render: function Render() {
+    const [round, setRound] = useState(0);
+    return (
+      <div className="flex flex-col gap-4">
+        <button type="button" onClick={() => setRound((r) => r + 1)} className="self-start rounded-lg border px-3 py-1.5 text-sm">
+          움직임 다시 보기
+        </button>
+        <table className="text-center text-xs text-muted-foreground">
+          <thead>
+            <tr>
+              <th />
+              {MOODS.map(([, label]) => (
+                <th key={label} className="px-2 pb-1 font-medium">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody key={round}>
+            {PHASES.map(([phase, label]) => (
+              <tr key={phase} className={phase === "night" ? "dark bg-background" : undefined}>
+                <th className="pr-3 text-left font-medium">{label}</th>
+                {MOODS.map(([mood]) => (
+                  <td key={mood} className="p-1 text-muted-foreground">
+                    <Nari phase={phase} mood={mood} size={88} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  },
+};

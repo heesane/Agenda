@@ -1,4 +1,4 @@
-// Agenda 서비스 워커: 웹 푸시 받기, 알림 누르면 앱 열기, 오프라인 안내.
+// 나날 서비스 워커: 웹 푸시 받기, 알림 누르면 앱 열기, 오프라인 안내.
 // 같은 항목 알림은 tag 로 묶어 새 알림이 이전 것을 바꿔 끼운다.
 const OFFLINE_URL = "/offline";
 const CACHE = "agenda-shell-v1";
@@ -29,7 +29,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "Agenda";
+  const title = data.title || "나날";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

@@ -65,7 +65,7 @@ async function connectResult(res: Response | null): Promise<GoogleResult> {
 }
 
 function googleErrorResult(errorCode: string | null, error: string | null): GoogleResult {
-  // 이 Google 계정이 이미 다른 Agenda 계정에 붙어 있다 (linkIdentity)
+  // 이 Google 계정이 이미 다른 나날 계정에 붙어 있다 (linkIdentity)
   if (errorCode === "identity_already_exists") return "taken";
   if (error === "access_denied") return "denied";
   return "failed";
@@ -75,13 +75,13 @@ const DESKTOP_ERROR_TEXT: Record<GoogleResult, string> = {
   connected: "",
   pending: "",
   scope: "",
-  denied: "Google 연결을 취소했어요. Agenda 앱으로 돌아가 언제든 다시 연결할 수 있어요.",
-  taken: "이 Google 계정은 이미 다른 Agenda 계정에 연결돼 있어요. 앱에서 다른 Google 계정으로 다시 시도해 주세요.",
-  failed: "Google 연결을 마치지 못했어요. Agenda 앱으로 돌아가 다시 시도해 주세요.",
+  denied: "Google 연결을 취소했어요. 나날 앱으로 돌아가 언제든 다시 연결할 수 있어요.",
+  taken: "이 Google 계정은 이미 다른 나날 계정에 연결돼 있어요. 앱에서 다른 Google 계정으로 다시 시도해 주세요.",
+  failed: "Google 연결을 마치지 못했어요. 나날 앱으로 돌아가 다시 시도해 주세요.",
 };
 
 function desktopErrorPage(result: GoogleResult) {
-  return htmlPage({ title: "Google 연결이 끝나지 않았어요", body: DESKTOP_ERROR_TEXT[result] || DESKTOP_ERROR_TEXT.failed, href: "agenda://", button: "Agenda 열기" });
+  return htmlPage({ title: "Google 연결이 끝나지 않았어요", body: DESKTOP_ERROR_TEXT[result] || DESKTOP_ERROR_TEXT.failed, href: "agenda://", button: "나날 열기" });
 }
 
 function backToDesktop(code: string, next: string) {
@@ -89,10 +89,10 @@ function backToDesktop(code: string, next: string) {
   deepLink.searchParams.set("code", code);
   deepLink.searchParams.set("next", next);
   return htmlPage({
-    title: "Agenda 앱으로 돌아가는 중이에요",
-    body: "브라우저가 Agenda를 열어도 되는지 물으면 허용해 주세요. 앱이 열리면 이 탭은 닫아도 돼요.",
+    title: "나날 앱으로 돌아가는 중이에요",
+    body: "브라우저가 나날을 열어도 되는지 물으면 허용해 주세요. 앱이 열리면 이 탭은 닫아도 돼요.",
     href: deepLink.toString(),
-    button: "Agenda 열기",
+    button: "나날 열기",
     refresh: true,
   });
 }
