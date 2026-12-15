@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountLink } from "@/components/landing/account-link";
 import { DownloadChoices } from "@/components/landing/download-choices";
+import { openGraph } from "@/lib/site";
 import { formatReleaseDate, pickAssets, RELEASES_URL } from "@/lib/downloads";
 import { getLatestRelease } from "./release";
 
+const DESCRIPTION = "나날 데스크톱 앱을 내려받아요. 트레이에 머물고, 로그인하면 자동으로 열리고, 운영체제 알림으로 알려 줘요.";
+
 export const metadata: Metadata = {
   title: "데스크톱 앱",
-  description: "나날 데스크톱 앱을 내려받아요. 트레이에 머물고, 로그인하면 자동으로 열리고, 운영체제 알림으로 알려 줘요.",
+  description: DESCRIPTION,
+  alternates: { canonical: "/downloads" },
+  openGraph: openGraph("/downloads", "나날 데스크톱 앱", DESCRIPTION),
 };
 
 /*

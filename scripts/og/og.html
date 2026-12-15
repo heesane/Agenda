@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  공유 미리보기(OG) 이미지 원본. 1200×630. render.mjs 가 이 파일을 찍어 src/app/opengraph-image.png 로 쓴다.
+  나리(반쯤 뜬 해)가 달력 카드 위 가장자리를 지평선 삼아 떠오르는 그림. 앱 아이콘(src/app/icon.svg)과 같은 색·같은 얼굴 비율이다.
+  문구는 소개 페이지 히어로 문장을 그대로 쓴다. 따로 지은 광고 문구를 넣지 않는다.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Pretendard; src: url("../../src/fonts/PretendardVariable.woff2") format("woff2"); font-weight: 45 920; }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { font-family: Pretendard, sans-serif; background: #faf6f1; color: #2d2925; position: relative; }
+  .copy { position: absolute; left: 88px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; width: 500px; }
+  .name { font-size: 104px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  .line { margin-top: 30px; font-size: 40px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.35; color: #4a443e; }
+  svg { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+  <div class="copy">
+    <div class="name">나날</div>
+    <div class="line">일정을 말하듯 적으면<br>캘린더에 바로 들어가요</div>
+  </div>
+  <svg width="1200" height="630" viewBox="0 0 1200 630" font-family="Pretendard" id="art"></svg>
+<script>
+  // 달력 카드: x 620~1130, 위 가장자리 y=318 이 지평선. 아래는 그림 밖으로 이어진다.
+  const L = 620, R = 1130, TOP = 318, W = R - L;
+  const INK = "#2d2925", SUN = "#f0956a";
+  const COL = W / 7;
+  const svg = document.getElementById("art");
+  let s = "";
+  // 해(나리). 앱 아이콘(src/app/icon.svg)과 같은 반원·같은 얼굴을 비율만 키워 그린다.
+  // 아이콘 기준(반지름 136, 중심이 지평선): 볼 ±70·-30, 눈 ±48·-68(세로 콩), 눈빛 +5·-7
+  const cx = 875, r = 168, k = r / 136;
+  const X = (dx) => cx + dx * k, Y = (dy) => TOP + dy * k;
+  s += `<clipPath id="sky"><rect x="0" y="0" width="1200" height="${TOP}"/></clipPath>`;
+  s += `<g clip-path="url(#sky)"><circle cx="${cx}" cy="${TOP}" r="${r}" fill="${SUN}"/>`;
+  for (const side of [-1, 1]) {
+    s += `<ellipse cx="${X(70 * side)}" cy="${Y(-30)}" rx="${22 * k}" ry="${13 * k}" fill="#f4b6a0"/>`;
+    s += `<ellipse cx="${X(48 * side)}" cy="${Y(-68)}" rx="${14 * k}" ry="${19 * k}" fill="${INK}"/>`;
+    s += `<circle cx="${X(48 * side + 5)}" cy="${Y(-75)}" r="${5 * k}" fill="#fff"/>`;
+  }
+  s += `</g>`;
+  // 카드 몸
+  s += `<rect x="${L}" y="${TOP}" width="${W}" height="400" fill="#ffffff"/>`;
+  s += `<path d="M${L} ${TOP} V640 M${R} ${TOP} V640" stroke="#e7e0d7" stroke-width="2"/>`;
+  // 요일 머리
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  days.forEach((d, i) => {
+    s += `<text x="${L + COL * i + COL / 2}" y="${TOP + 46}" text-anchor="middle" font-size="20" font-weight="600" fill="${i === 0 ? "#c0603d" : "#8a8279"}">${d}</text>`;
+  });
+  s += `<path d="M${L + 20} ${TOP + 68} H${R - 20}" stroke="#eee8e0" stroke-width="2"/>`;
+  // 날짜 칸: 세 줄만 보이고 아래는 잘린다. 칸 안 막대는 일정(파랑)·할 일(호박)·습관(초록) 색
+  const EVENT = ["#e3ebfb", "#3f6fd1"], TASK = ["#fbefdc", "#b0782a"], HABIT = ["#dcf2e8", "#2f8a62"];
+  const bars = { 3: [EVENT], 4: [HABIT], 8: [TASK, EVENT], 10: [HABIT], 11: [EVENT, HABIT], 12: [TASK], 16: [EVENT], 17: [HABIT, TASK] };
+  const TODAY = 11;
+  const ROW = 92, Y0 = TOP + 80;
+  for (let n = 1; n <= 21; n++) {
+    const i = (n - 1) % 7, row = Math.floor((n - 1) / 7);
+    const x = L + COL * i, y = Y0 + row * ROW;
+    if (n === TODAY) {
+      s += `<circle cx="${x + 26}" cy="${y + 20}" r="17" fill="${INK}"/>`;
+      s += `<text x="${x + 26}" y="${y + 27}" text-anchor="middle" font-size="19" font-weight="700" fill="#faf6f1">${n}</text>`;
+    } else {
+      s += `<text x="${x + 26}" y="${y + 27}" text-anchor="middle" font-size="19" font-weight="500" fill="${i === 0 ? "#c0603d" : "#5d564f"}">${n}</text>`;
+    }
+    (bars[n] || []).forEach(([bg, fg], j) => {
+      const by = y + 44 + j * 18;
+      s += `<rect x="${x + 8}" y="${by}" width="${COL - 16}" height="14" rx="4" fill="${bg}"/>`;
+      s += `<rect x="${x + 8}" y="${by}" width="4" height="14" rx="2" fill="${fg}"/>`;
+    });
+  }
+  // 지평선: 카드 위 가장자리. 아이콘처럼 짙은 선으로 카드보다 양옆으로 조금 더 길게
+  s += `<path d="M${L - 36} ${TOP} H${R + 36}" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>`;
+  svg.innerHTML = s;
+</script>
+</body>
+</html>

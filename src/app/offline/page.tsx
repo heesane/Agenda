@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "연결 없음" };
+// 검색 결과에 나올 화면이 아니라 색인하지 않는다
+export const metadata: Metadata = { title: "연결 없음", robots: { index: false } };
 
 /** 서비스 워커가 미리 저장해 두는 화면. 인터넷이 끊기면 이게 뜬다 */
 export default function OfflinePage() {

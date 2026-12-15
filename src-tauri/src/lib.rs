@@ -11,8 +11,9 @@ use tauri::{
     Manager, WindowEvent,
 };
 
-/// 앱이 띄우는 웹 앱 주소. shell/config.js · capabilities/remote.json 과 맞춘다
-const APP_ORIGINS: [&str; 2] = ["https://agenda-one-tau-42.vercel.app", "http://localhost:3000"];
+/// 앱이 띄우는 웹 앱 주소. shell/config.js · capabilities/remote.json 과 맞춘다. 첫 번째가 기본값.
+/// 예전 주소(vercel.app)는 업데이트 직후 창이 아직 그 주소에 있을 수 있어서 남겨 둔다
+const APP_ORIGINS: [&str; 3] = ["https://nanal.me", "https://agenda-one-tau-42.vercel.app", "http://localhost:3000"];
 
 /// agenda://auth/callback?code=…&next=… 를 받아 메인 창을 웹 앱의 /auth/callback 으로 보낸다.
 /// code 는 앱 창에서 시작한 PKCE 흐름의 것이라 앱 쿠키(code_verifier)가 있어야만 바뀐다. 다른 값은 무시한다.

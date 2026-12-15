@@ -104,7 +104,7 @@ pnpm tauri build   # 배포 주소를 띄우는 앱을 만든다
 
 v0.0.4 부터 데스크톱 앱의 "연결하기"는 앱 창이 아니라 사용자 기본 브라우저에서 Google 로그인을 연다(저장된 Google 로그인을 그대로 쓰고, Google 이 웹뷰 로그인을 막는 문제도 피한다).
 흐름: 서버 `/auth/google` 이 `skipBrowserRedirect` 로 인증 주소만 만들어 주고(PKCE 쿠키는 앱 창에 HttpOnly 로), 앱이 그 주소를 브라우저로 연다 → Google → Supabase → 웹 `/auth/callback?desktop=1` 이 code 를 바꾸지 않고 `agenda://auth/callback?code=…` 로 앱을 부른다 → 앱(Rust, deep-link)이 메인 창을 `/auth/callback?code=…` 로 보내고, 앱 창의 PKCE 쿠키로 세션을 마무리한다.
-Supabase → Authentication → URL Configuration 의 Redirect URLs 에 `https://agenda-one-tau-42.vercel.app/**` 가 있어야 한다(쿼리에 `desktop=1` 이 붙는다).
+Supabase → Authentication → URL Configuration 의 Redirect URLs 에 `https://nanal.me/**` 가 있어야 한다(쿼리에 `desktop=1` 이 붙는다). 예전 데스크톱 앱이 남아 있는 동안은 `https://agenda-one-tau-42.vercel.app/**` 도 둔다.
 
 ### 앱 업데이트
 

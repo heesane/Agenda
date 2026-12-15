@@ -2,16 +2,44 @@ import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { AccountCta, AccountLink } from "@/components/landing/account-link";
-import { Faq } from "@/components/landing/faq";
+import { Faq, FAQ } from "@/components/landing/faq";
 import { GoogleDataNote } from "@/components/landing/google-data-note";
 import { GoogleMark } from "@/components/common/google-mark";
 import { HeroDemo } from "@/components/landing/hero-demo";
 import { Platforms } from "@/components/landing/platforms";
 import { SharedTripSample } from "@/components/landing/shared-trip-sample";
+import { openGraph, SITE_NAME, SITE_URL } from "@/lib/site";
+
+const TITLE = "나날 · 일정·할 일·습관 플래너";
+const DESCRIPTION = "한 줄로 적으면 AI가 일정·할 일·습관 카드로 제안하고, 저장하면 알림을 보내 주는 개인용 앱이에요. 연결한 Google 캘린더 일정도 같이 보고 고칠 수 있어요.";
 
 export const metadata: Metadata = {
-  title: { absolute: "나날" },
-  description: "한 줄로 적으면 AI가 일정·할 일·습관 카드로 제안하고, 저장하면 알림을 보내 주는 개인용 앱이에요. 연결한 Google 캘린더 일정도 같이 보고 고칠 수 있어요.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: openGraph("/", TITLE, DESCRIPTION),
+};
+
+// 검색엔진·AI 답변이 "무슨 앱이고, 어디서 쓰고, 얼마인지"를 바로 읽게 하는 구조화 데이터. 값은 화면과 FAQ 에 이미 있는 사실만 쓴다
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      description: DESCRIPTION,
+      inLanguage: "ko",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Web, Windows, macOS",
+      // 베타라 지금은 무료 (FAQ "돈이 드나요?")
+      offers: { "@type": "Offer", price: 0, priceCurrency: "KRW" },
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: FAQ.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+    },
+  ],
 };
 
 /*
@@ -32,6 +60,7 @@ const BTN = "inline-flex min-h-11 items-center justify-center rounded-[10px] px-
 export default function LandingPage() {
   return (
     <div className="landing flex min-h-dvh flex-col">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       <header className={`${C} flex h-16 items-center justify-between`}>
         <nav aria-label="사이트" className="flex items-center gap-5">
           <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">나날</span>

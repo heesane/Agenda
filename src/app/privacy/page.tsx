@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "개인정보처리방침" };
+import { openGraph } from "@/lib/site";
+
+const DESCRIPTION = "나날이 어떤 정보를 저장하고, 어디로 보내고, 언제 지우는지 적어 둔 문서예요.";
+
+export const metadata: Metadata = {
+  title: "개인정보처리방침",
+  description: DESCRIPTION,
+  alternates: { canonical: "/privacy" },
+  openGraph: openGraph("/privacy", "나날 개인정보처리방침", DESCRIPTION),
+};
 
 // 로그인 없이 열린다 (proxy 의 PUBLIC_PATHS). Google OAuth 동의 화면의 "개인정보처리방침 URL" 로 쓴다.
 // 실제 동작(src/·supabase/functions/)과 다르게 쓰지 않는다. 기능이 바뀌면 여기도 고친다.
