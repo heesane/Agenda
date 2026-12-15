@@ -103,7 +103,7 @@ export default function LandingPage() {
           <HeroDemo />
         </section>
 
-        {/* 쓰는 순서. 휴대폰에선 옆으로 넘기는 카드 (components/landing/flow-steps) */}
+        {/* 쓰는 순서. 옆으로 넘기는 카드 (components/landing/flow-steps) */}
         {/* 흐름은 선 대신 연한 배경 띠로 나눈다 */}
         <section aria-labelledby="flow" className="bg-[var(--ink-paper-2)]">
           <div className={`${C} py-16 md:py-24`}>

@@ -1,13 +1,13 @@
 "use client";
-// 소개 페이지 "하루를 적고 챙기는 순서" 네 단계.
-// - 데스크톱(md 이상): 왼쪽 설명, 오른쪽 견본으로 세로로 쌓는다. 견본은 끝난 모습 그대로 멈춰 있다
-// - 휴대폰: 옆으로 넘기는 카드. 위의 네 칸(적기·저장·알림·체크)을 누르거나 밀어서 넘긴다.
-//   다음 카드 끝이 살짝 보여서 넘길 수 있다는 걸 안다. 저절로 넘어가지 않는다 (읽는 중에 내용이 사라지면 안 돼서)
-// - 휴대폰에서 카드가 화면에 들어오면 그 견본만 한 번 움직인다: 타이핑 → 하이라이트, 저장 누르기 → 저장됨, 알림 내려오기, 체크 → 연속 기록 +1.
+// 소개 페이지 "하루를 적고 챙기는 순서" 네 단계. 화면 폭과 상관없이 옆으로 넘기는 카드다 (2026-12-15 Ted: PC 도 같은 방식).
+// - 위의 단계 칸을 누르거나, 밀거나(휴대폰·트랙패드), 넓은 화면에선 앞뒤 화살표로 넘긴다. 다음 카드 끝이 살짝 보인다
+// - 1024px 아래는 견본 위·설명 아래 한 칸, 그 위로는 설명 왼쪽·견본 오른쪽 두 칸 카드. 단계 칸 이름도 1024px 부터 제목 그대로
+// - 저절로 넘어가지 않는다 (읽는 중에 내용이 사라지면 안 돼서)
+// - 카드가 화면에 들어오면 그 견본만 한 번 움직인다: 타이핑 → 하이라이트, 저장 누르기 → 저장됨, 알림 내려오기, 체크 → 연속 기록 +1.
 //   같은 카드로 돌아오면 다시 한 번. 반복 재생은 없다
 // - prefers-reduced-motion 이면 움직이지 않고 끝난 모습만, 넘길 때도 바로 이동한다
-// - 서버 렌더와 JS 전에는 데스크톱과 같은 끝난 모습이 보인다
-import { Check } from "lucide-react";
+// - 서버 렌더와 JS 전에는 끝난 모습이 보인다
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GoogleMark } from "@/components/common/google-mark";
 import { Highlighted, isAbort, sleep, typingFrames } from "@/components/common/typing";
@@ -48,7 +48,6 @@ const STEPS: StepDef[] = [
   },
 ];
 
-const MOBILE = "(max-width: 767px)";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function FlowSteps() {
@@ -58,14 +57,14 @@ export function FlowSteps() {
   const trackRef = useRef<HTMLOListElement>(null);
   const seen = useRef({ active: 0, inView: false });
 
-  /** 지금 카드나 화면 안 여부가 바뀌면, 휴대폰에서 보이는 카드의 견본을 한 번 재생 */
+  /** 지금 카드나 화면 안 여부가 바뀌면, 보이는 카드의 견본을 한 번 재생 */
   const update = useCallback((patch: Partial<{ active: number; inView: boolean }>) => {
     const prev = seen.current;
     const next = { ...prev, ...patch };
     seen.current = next;
     if (next.active !== prev.active) setActive(next.active);
     const changed = next.active !== prev.active || (next.inView && !prev.inView);
-    if (!changed || !next.inView || !window.matchMedia(MOBILE).matches || reducedMotion()) return;
+    if (!changed || !next.inView || reducedMotion()) return;
     setPlays((p) => p.map((n, i) => (i === next.active ? n + 1 : n)));
   }, []);
 
@@ -110,53 +109,76 @@ export function FlowSteps() {
 
   return (
     <>
-      {/* 휴대폰 단계 칸: 네 단계를 한눈에 보여 주고, 누르면 그 카드로 */}
-      <div className="mt-6 grid grid-cols-4 gap-2 md:hidden">
-        {STEPS.map((s, i) => (
-          <button
-            key={s.tab}
-            type="button"
-            onClick={() => goTo(i)}
-            aria-label={`${i + 1}단계 ${s.title}`}
-            aria-current={i === active ? "step" : undefined}
-            className={`flex min-h-11 flex-col justify-end gap-1.5 rounded-md text-left text-[13px] transition-colors motion-reduce:transition-none ${
-              i === active ? "font-semibold text-[var(--ink-ink)]" : "text-[var(--ink-muted)]"
-            }`}
-          >
-            <span className={`h-[3px] w-full rounded-full transition-colors motion-reduce:transition-none ${i <= active ? "bg-[var(--ink-ink)]" : "bg-[var(--ink-rule)]"}`} aria-hidden />
-            <span>
-              <span className="tabular">{i + 1}</span> {s.tab}
-            </span>
-          </button>
-        ))}
+      {/* 단계 칸: 네 단계를 한눈에 보여 주고, 누르면 그 카드로. 좁으면 짧은 이름, 넓으면 제목 그대로. 768px 부터 앞뒤 화살표 */}
+      <div className="mt-6 flex items-end gap-4 md:mt-10">
+        <div className="grid flex-1 grid-cols-4 gap-2 md:gap-4">
+          {STEPS.map((s, i) => (
+            <button
+              key={s.tab}
+              type="button"
+              onClick={() => goTo(i)}
+              aria-label={`${i + 1}단계 ${s.title}`}
+              aria-current={i === active ? "step" : undefined}
+              className={`group flex min-h-11 flex-col justify-end gap-1.5 rounded-md text-left text-[13px] transition-colors motion-reduce:transition-none md:gap-2.5 md:text-[15px] ${
+                i === active ? "font-semibold text-[var(--ink-ink)]" : "text-[var(--ink-muted)] hover:text-[var(--ink-ink)]"
+              }`}
+            >
+              <span className={`h-[3px] w-full rounded-full transition-colors motion-reduce:transition-none ${i <= active ? "bg-[var(--ink-ink)]" : "bg-[var(--ink-rule)]"}`} aria-hidden />
+              <span>
+                <span className="tabular">{i + 1}</span> <span className="lg:hidden">{s.tab}</span>
+                <span className="hidden lg:inline">{s.title}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="hidden shrink-0 gap-2 md:flex">
+          <ArrowButton dir="prev" disabled={active === 0} onClick={() => goTo(active - 1)} />
+          <ArrowButton dir="next" disabled={active === STEPS.length - 1} onClick={() => goTo(active + 1)} />
+        </div>
       </div>
 
       <ol
         ref={trackRef}
-        className="-mx-5 mt-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto overscroll-x-contain px-5 pb-1 [scrollbar-width:none] md:mx-0 md:mt-10 md:block md:snap-none md:divide-y md:divide-[var(--ink-rule)] md:overflow-visible md:border-y md:border-[var(--ink-rule)] md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
+        className="-mx-5 mt-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto overscroll-x-contain px-5 pb-1 [scrollbar-width:none] md:mx-0 md:mt-8 md:scroll-px-0 md:gap-6 md:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {STEPS.map((s, i) => (
           <li
             key={s.tab}
-            className="flex w-[calc(100%-28px)] shrink-0 snap-start flex-col gap-5 md:grid md:w-auto md:grid-cols-[1fr_minmax(0,440px)] md:items-center md:gap-14 md:py-10"
+            aria-current={i === active ? "step" : undefined}
+            className="flex w-[calc(100%-28px)] shrink-0 snap-start flex-col gap-5 md:w-[calc(100%-72px)] md:gap-8 md:rounded-[16px] md:border md:border-[var(--ink-rule)] md:p-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-center lg:gap-16 lg:p-12"
           >
-            <div className="min-w-0 md:order-2">
-              {/* 휴대폰에선 견본 높이를 맞춰서 넘길 때 아래 글이 오르내리지 않게 */}
-              <div className="flex min-h-[236px] flex-col justify-center md:block md:min-h-0">
+            <div className="min-w-0 lg:order-2">
+              {/* 견본 높이를 맞춰서 넘길 때 글이 오르내리지 않게 */}
+              <div className="flex min-h-[236px] flex-col justify-center md:min-h-[268px]">
                 <s.Sample play={plays[i]} />
               </div>
             </div>
-            <div className="min-w-0 md:order-1">
-              <h3 className="text-[19px] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--ink-ink)] md:text-[20px]">
+            <div className="min-w-0 lg:order-1">
+              <h3 className="text-[19px] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--ink-ink)] md:text-[24px]">
                 <span className="mr-2 tabular text-[var(--ink-muted)]">{i + 1}.</span>
                 {s.title}
               </h3>
-              <p className="mt-2 max-w-[28rem] text-[15px] leading-[1.6] md:mt-3 md:text-[16px]">{s.body}</p>
+              <p className="mt-2 max-w-[28rem] text-[15px] leading-[1.6] md:mt-4 md:text-[17px]">{s.body}</p>
             </div>
           </li>
         ))}
       </ol>
     </>
+  );
+}
+
+function ArrowButton({ dir, disabled, onClick }: { dir: "prev" | "next"; disabled: boolean; onClick: () => void }) {
+  const Icon = dir === "prev" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={dir === "prev" ? "이전 단계" : "다음 단계"}
+      className="flex size-11 items-center justify-center rounded-full border border-[var(--ink-rule)] text-[var(--ink-ink)] transition-colors hover:bg-[var(--ink-paper-3)] disabled:opacity-35 disabled:hover:bg-transparent motion-reduce:transition-none"
+    >
+      <Icon className="size-5" aria-hidden />
+    </button>
   );
 }
 

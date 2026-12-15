@@ -15,7 +15,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** 휴대폰 폭(767px 이하)에서는 넘기는 카드가 되고, 화면에 들어온 카드 견본이 한 번 움직인다. 툴바에서 뷰포트를 휴대폰으로 바꿔 본다 */
+/** 옆으로 넘기는 카드. 화면에 들어온 카드 견본이 한 번 움직인다. 1024px 아래는 한 칸, 위로는 두 칸 */
 export const 쓰는순서: Story = {
   name: "하루를 적고 챙기는 순서",
   render: () => (
