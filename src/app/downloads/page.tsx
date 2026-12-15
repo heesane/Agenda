@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 /*
   로그인 없이 열린다 (proxy 의 PUBLIC_PATHS). 데스크톱 앱(Tauri, 배포된 웹 앱을 띄우는 껍데기)을 내려받는 곳.
-  파일은 GitHub 최신 릴리스(heesane/Agenda)에서 고른다. 1시간 캐시 (./release.ts).
+  파일은 GitHub 최신 릴리스(heesane/Nanal)에서 고른다. 1시간 캐시 (./release.ts).
   릴리스를 못 읽으면 GitHub 릴리스 페이지 링크로 대신한다. 디자인은 소개 페이지(/)와 같은 .landing ink 토큰.
 */
 
@@ -89,7 +89,7 @@ export default async function DownloadsPage() {
             <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
               개인정보처리방침
             </Link>
-            <a href="https://github.com/heesane/Agenda" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
+            <a href="https://github.com/heesane/Nanal" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
               GitHub
             </a>
           </nav>
