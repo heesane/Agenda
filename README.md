@@ -3,7 +3,7 @@
 말로 던지면 일정·할 일·습관과 알림까지 정리되는 개인용 앱. Windows·Mac(Tauri 2)과 PWA 가 같은 Next.js 화면을 띄우고,
 로그인·DB·실시간 동기화·서버 함수는 Supabase 하나로 해결한다. AI 는 사용자가 설정에 넣은 개인 Claude 키로만 돈다.
 
-진행 상황은 [PROGRESS.md](PROGRESS.md), 화면 기준은 [DESIGN.md](DESIGN.md), DB 스크립트는 [db/README.md](db/README.md).
+남은 일은 [PROGRESS.md](PROGRESS.md), 지난 작업과 결정은 [HISTORY.md](HISTORY.md), 화면 기준은 [DESIGN.md](DESIGN.md), DB 스크립트는 [db/README.md](db/README.md).
 
 ## 바로 실행 (설정 없이)
 
@@ -122,6 +122,6 @@ TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/agenda-updater.key)" TAURI_SIGNING_PRI
 ## 알려진 한계
 
 - Supabase 세션 쿠키는 HttpOnly 다. 브라우저는 `/auth/session` 에서 받은 짧은 access token 만 메모리에 두고 쓴다.
-  XSS 가 나면 그 토큰(1시간)은 쓸 수 있지만 refresh token 은 못 가져간다 (PROGRESS.md 「결정」 참고).
+  XSS 가 나면 그 토큰(1시간)은 쓸 수 있지만 refresh token 은 못 가져간다 (HISTORY.md 「결정」 참고).
 - 오프라인에서는 열리지 않는다 (연결 없음 화면만).
-- 로컬 Supabase 로 함수·DB·cron 왕복은 확인했지만(PROGRESS.md 11), 실제 Claude 키 호출과 기기 푸시 수신은 아직 확인하지 않았다.
+- 로컬 Supabase 로 함수·DB·cron 왕복은 확인했지만(HISTORY.md 11), 실제 Claude 키 호출과 기기 푸시 수신은 아직 확인하지 않았다.
