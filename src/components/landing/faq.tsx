@@ -8,7 +8,8 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 
-const QA: { q: string; a: React.ReactNode }[] = [
+// 소개 페이지 JSON-LD(FAQPage)에도 그대로 실려서 답은 글자로만 쓴다
+export const FAQ: { q: string; a: string }[] = [
   {
     q: "누구나 가입할 수 있나요?",
     a: "네, 이메일과 비밀번호로 가입할 수 있어요. 가입하면 확인 메일이 가고, 메일의 링크를 누르면 바로 쓸 수 있어요. 공유 일정 링크를 받았다면 그 링크에서 가입하거나 로그인하면 일정으로 바로 들어가요.",
@@ -38,7 +39,7 @@ export function Faq() {
   return (
     <div>
       <ul className="border-t border-[var(--ink-rule)]">
-        {QA.map(({ q, a }) => (
+        {FAQ.map(({ q, a }) => (
           <li key={q} className="border-b border-[var(--ink-rule)]">
             <details className="group">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] font-semibold text-[var(--ink-ink)] marker:content-none focus-visible:ring-2 focus-visible:ring-[var(--ink-focus)] focus-visible:outline-none [&::-webkit-details-marker]:hidden">

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -11,11 +12,14 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
+  // 상대 주소(canonical·og:url·og:image)를 운영 주소 기준으로 푼다
+  metadataBase: new URL(SITE_URL),
   title: { default: "나날", template: "%s · 나날" },
   description: "말로 던지면 일정·할 일·습관과 알림까지 정리되는 개인 비서",
   applicationName: "나날",
   appleWebApp: { capable: true, title: "나날", statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

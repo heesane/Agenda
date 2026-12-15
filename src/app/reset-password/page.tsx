@@ -7,7 +7,8 @@ import { ResetForm } from "@/components/auth/reset-form";
 import { recoveryUserId } from "@/lib/supabase/recovery";
 import { getServerSupabase } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "새 비밀번호" };
+// 검색 결과에 나올 화면이 아니라 색인하지 않는다
+export const metadata: Metadata = { title: "새 비밀번호", robots: { index: false } };
 
 export default function ResetPasswordPage() {
   return (

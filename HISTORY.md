@@ -259,4 +259,6 @@
 - [x] 2026-12-15 검증 다시 돌림: `pnpm test` 90개 통과(3개 파일), `pnpm typecheck` 통과, `pnpm lint` 오류 0·경고 8(전부 `.agents/skills/hallmark/scripts`)
 - [x] 2026-12-15 AI 프롬프트에서 "Ted" 빼기: 가입이 열려(2026-12-09) 모든 사용자가 "Ted"로 불리던 것. `_shared/tools.ts` 의 채팅·플래너 시스템 프롬프트와 도구 설명, `chat/index.ts` 의 tool_result 문구를 "사용자"로 바꾸고, 이름을 지어 부르지 말라는 줄을 더했다. 일반 가입은 이름을 받지 않아 이름은 넣지 않았다. 사용자를 가리키던 코드 주석도 같이 고침. **운영 반영은 Ted 손**: `supabase functions deploy chat planner`
 - [x] 2026-12-15 앱 이름 Agenda → 나날, 캐릭터 나리 추가: 화면·메타데이터·PWA·Tauri 창/트레이·메일 템플릿·알림 제목의 이름, 새 앱 아이콘(반쯤 뜬 해), `Nari` 컴포넌트(시간대 4 × 상태 6, 한 번 재생 애니메이션)를 채팅·오늘 화면에 붙임. 저장소·패키지·저장 키·`agenda://`·`app.agenda.desktop`·Tauri `productName` 은 기존 사용자와 업데이트가 깨지지 않게 그대로 둠. 이름·캐릭터 후보와 근거는 Claude Doc 「새 이름과 캐릭터 컨셉」
+- [x] 2026-12-15 SEO·AEO: `metadataBase`·openGraph·Twitter 카드, OG 이미지(나리가 달력 위 가장자리를 지평선 삼아 떠오르는 그림, 원본 `scripts/og/og.html` → `node scripts/og/render.mjs`), 공개 페이지 canonical, 소개 페이지 JSON-LD(WebApplication·FAQPage, FAQ 글자를 그대로 씀), `/llms.txt`(proxy 예외), 로그인·비밀번호·오프라인 화면 noindex, 홈 제목 "나날 · 일정·할 일·습관 플래너"
+- [x] 2026-12-15 데스크톱 v0.0.5: 앱이 nanal.me 를 띄운다(예전 vercel.app 주소도 권한 목록에 남김). 나리 새 얼굴·아이콘(PR 15)은 다음 릴리스에
 - [x] 2026-12-15 나리 눈을 "반짝 콩눈"(세로 콩 눈 + 흰 빛 + 볼터치)으로 바꿈. 앱 아이콘(SVG·PNG·Tauri)도 같은 눈으로. 후보 비교는 Ted 가 시안 네 개 중에서 골랐다 밤에 달빛 색으로 바뀌던 것은 빼고, 시간대는 하늘 배경 색으로만 보여 주게 바꿈 (Ted 요청)
