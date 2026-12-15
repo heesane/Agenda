@@ -4,7 +4,8 @@ import { AuthPage } from "@/components/auth/auth-page";
 import { LoginForm, LoginSwitch } from "@/components/auth/login-form";
 import { LoginGreeting } from "@/components/auth/login-greeting";
 
-export const metadata: Metadata = { title: "로그인" };
+// 검색 결과에 나올 화면이 아니라 색인하지 않는다
+export const metadata: Metadata = { title: "로그인", robots: { index: false } };
 
 export default function LoginPage() {
   return (

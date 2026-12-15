@@ -19,7 +19,7 @@
 
 - [ ] 데스크톱 나리(데스크톱 펫): 데스크톱 앱 설치 후 설정에서 켜면 나리가 바탕화면 위에 떠 있고, 누르면 빠른 추가가 열려 새 일정을 넣는다. 설정 켜기·끄기, 위치 기억, 투명 창(Tauri 2 always-on-top) 필요 (2026-12-15 Ted 요청)
 - [ ] 업데이트 내역 창: 앱을 열었을 때 새 버전이 있거나 막 업데이트됐으면 바뀐 내용을 모달로 보여 준다. 릴리스 노트 출처(GitHub Release 본문)와 "이 버전은 봤음" 기억 로직 (2026-12-15 Ted 요청)
-- [ ] SEO·AEO (이름 바꾸기 PR 머지 뒤 SEO 스레드가 한다): OG 태그·이미지와 `metadataBase`, 공개 `/llms.txt`(proxy 예외), JSON-LD(WebApplication·FAQPage), canonical, 홈 제목을 설명형으로, 비밀번호 화면 noindex, 없는 주소는 로그인으로 보내지 말고 진짜 404
+- [ ] 없는 주소를 로그인으로 보내지 말고 진짜 404 로 (SEO). proxy 가 앱 경로 목록을 알아야 해서 따로 한다
 
 ## 검토 중
 
@@ -29,7 +29,7 @@
 
 - [ ] Google Calendar 운영 연결: Cloud OAuth 클라이언트 → Supabase Google 제공자·Manual linking·Redirect URL → secrets `GOOGLE_CLIENT_ID/SECRET` → `db/06`·`db/07` → `gcal-sync` 배포. 그 뒤 실제 Google 읽기·수정 왕복 확인
 - [ ] Windows 에서 `pnpm tauri dev`
-- [ ] 네이버 서치어드바이저 사이트 등록, 커스텀 도메인 검토 (SEO)
+- [ ] 네이버 서치어드바이저 사이트 등록, 커스텀 도메인 검토 (SEO). **Ted 손**: 서치어드바이저에서 HTML 태그 인증을 고르면 나오는 값을 알려 주면 `layout.tsx` 의 `verification.other["naver-site-verification"]` 에 넣는다. 등록 뒤 `/sitemap.xml` 제출. Google Search Console 에도 사이트맵 다시 제출
 - [~] 운영 대시보드 반영 확인. 기록에 완료 확인이 없는 것만 적었다:
   - [ ] 회원가입: 가입 켜기·Confirm email·비밀번호 최소 8자·Site URL·Redirect URL(`https://<도메인>/**`)·Confirm signup 템플릿·커스텀 SMTP
   - [ ] 비밀번호 재설정 메일 템플릿(`supabase/templates/recovery.html`, 제목 "나날 비밀번호 재설정")
