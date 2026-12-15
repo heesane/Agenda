@@ -1,4 +1,4 @@
-// chat: Ted 의 한 마디를 받아 답과 제안 카드를 돌려준다.
+// chat: 사용자의 한 마디를 받아 답과 제안 카드를 돌려준다.
 // AI 는 DB 를 직접 고치지 않는다. 쓰기 도구는 제안(proposed)으로만 돌려주고, 저장은 클라이언트가 카드 탭으로 한다.
 // list_items 같은 읽기 도구만 여기서 바로 실행한다.
 
@@ -233,7 +233,7 @@ async function runClaude(args: RunArgs): Promise<ChatTurnResult> {
         needsAnotherRound = true;
       } else {
         toolCalls.push({ id: use.id, name: v.name as ToolName, input: v.input, status: "proposed" });
-        results.push({ type: "tool_result", tool_use_id: use.id, content: "제안 카드로 Ted 에게 보여 줬어. 아직 저장 전이야." });
+        results.push({ type: "tool_result", tool_use_id: use.id, content: "제안 카드로 사용자에게 보여 줬어. 아직 저장 전이야." });
       }
     }
     // 쓰기 도구만 있었다면 카드로 끝낸다. 읽기 결과·입력 오류가 있으면 한 번 더 돌린다.

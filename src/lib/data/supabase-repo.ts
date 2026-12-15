@@ -1,4 +1,4 @@
-// Supabase 저장소. 모든 쿼리는 RLS 로 Ted 의 행만 보인다. 문자열로 SQL 을 만들지 않고 쿼리 빌더만 쓴다.
+// Supabase 저장소. 모든 쿼리는 RLS 로 로그인한 사용자의 행만 보인다. 문자열로 SQL 을 만들지 않고 쿼리 빌더만 쓴다.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DELETE_ACCOUNT_WORD, type CreateItemInput, type SettingsInput, type UpdateItemInput } from "@shared/schemas.ts";
 import { addDaysToKey, toDateKey } from "@shared/time.ts";

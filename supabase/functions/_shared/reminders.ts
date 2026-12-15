@@ -1,5 +1,5 @@
 // 알림 큐 규칙.
-// - 정해진 시각 알림(fixed): Ted 가 만든 항목에서 바로 계산한다.
+// - 정해진 시각 알림(fixed): 사용자가 만든 항목에서 바로 계산한다.
 // - 준비 알림(prep): planner 가 제안하고, 여기 안전장치를 통과한 것만 저장한다.
 
 import { occursOn } from "./recurrence.ts";

@@ -257,3 +257,4 @@
 - [x] 2026-12-04 채팅 제안 카드가 여러 장이면 가로 캐러셀, 마우스로 끌어 넘기기 (`89c549f`, `c5585d2`)
 - [x] 2026-12-04 sitemap.xml·robots.txt (`bcf6943`)
 - [x] 2026-12-15 검증 다시 돌림: `pnpm test` 90개 통과(3개 파일), `pnpm typecheck` 통과, `pnpm lint` 오류 0·경고 8(전부 `.agents/skills/hallmark/scripts`)
+- [x] 2026-12-15 AI 프롬프트에서 "Ted" 빼기: 가입이 열려(2026-12-09) 모든 사용자가 "Ted"로 불리던 것. `_shared/tools.ts` 의 채팅·플래너 시스템 프롬프트와 도구 설명, `chat/index.ts` 의 tool_result 문구를 "사용자"로 바꾸고, 이름을 지어 부르지 말라는 줄을 더했다. 일반 가입은 이름을 받지 않아 이름은 넣지 않았다. 사용자를 가리키던 코드 주석도 같이 고침. **운영 반영은 Ted 손**: `supabase functions deploy chat planner`
