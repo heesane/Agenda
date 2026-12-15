@@ -82,7 +82,7 @@ export default function PrivacyPage() {
       <Section title="문의">
         <p>
           관리자에게 직접 연락하거나{" "}
-          <a className="underline" href="https://github.com/heesane/Agenda/issues" target="_blank" rel="noreferrer">
+          <a className="underline" href="https://github.com/heesane/Nanal/issues" target="_blank" rel="noreferrer">
             GitHub 이슈
           </a>
           로 남겨 주세요.
