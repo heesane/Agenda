@@ -150,7 +150,7 @@ export function ChatScreen() {
           ))}
           {send.isPending && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-              <Nari mood="thinking" size={32} horizon={false} /> 생각 중
+              <Nari mood="thinking" size={32} horizon={false} sky={false} /> 생각 중
             </div>
           )}
         </div>
