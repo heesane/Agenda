@@ -29,17 +29,12 @@
 
 - [ ] Google Calendar 운영 연결: Cloud OAuth 클라이언트 → Supabase Google 제공자·Manual linking·Redirect URL → secrets `GOOGLE_CLIENT_ID/SECRET` → `db/06`·`db/07` → `gcal-sync` 배포. 그 뒤 실제 Google 읽기·수정 왕복 확인
 - [ ] Windows 에서 `pnpm tauri dev`
-- [ ] 도메인 nanal.me 로 옮기기 (2026-12-15 구입, 코드는 PR 14 에서 바꿈). **Ted 손**, 이 순서로:
-  1. Vercel → 프로젝트 → Domains: `nanal.me` 추가해 Production 으로, `www.nanal.me` 는 `nanal.me` 로 308 리다이렉트. DNS 는 apex `A @ 76.76.21.21`, `www` CNAME `cname.vercel-dns.com`. `agenda-one-tau-42.vercel.app` 은 리다이렉트 걸지 말고 그대로 둔다(설치된 데스크톱 앱이 이 주소를 띄우고, 리다이렉트되면 nanal.me 에 플러그인 권한이 없는 옛 앱은 알림·업데이트가 끊긴다). 환경 변수 `NEXT_PUBLIC_SITE_URL` 을 넣어 뒀다면 `https://nanal.me` 로
-  2. Supabase secrets `ALLOWED_ORIGINS` 에 `https://nanal.me` 더하기(예전 주소는 남김) → Edge Functions 다시 배포할 필요는 없다(환경 변수만 읽음)
-  3. Supabase → Auth → URL Configuration: Site URL `https://nanal.me`, Redirect URLs 에 `https://nanal.me/**` 더하기(예전 주소는 남김). 메일 템플릿 두 개(`supabase/templates/*.html`)를 다시 붙여 넣기
-  4. Google Cloud → OAuth 동의 화면: 승인된 도메인에 `nanal.me`, 홈페이지 `https://nanal.me`, 개인정보처리방침 `https://nanal.me/privacy`. 승인된 도메인은 Search Console 소유 확인이 먼저다. 리디렉션 URI 는 Supabase 콜백이라 그대로
-  5. ~~데스크톱 새 버전 릴리스~~ v0.0.5 로 냄(2026-12-15). 대부분 업데이트한 뒤에 예전 주소를 리다이렉트할지 정한다
-  6. Search Console 에 `nanal.me` 속성 추가(도메인 속성, DNS TXT) 후 사이트맵 제출. 네이버 서치어드바이저 등록(HTML 태그 값을 알려 주면 `layout.tsx` 의 `verification.other["naver-site-verification"]` 에 넣는다) 후 사이트맵 제출
+- [ ] 도메인 nanal.me 남은 일 (**Ted 손**):
+  - Google Cloud → OAuth 동의 화면: 승인된 도메인에 `nanal.me`, 홈페이지 `https://nanal.me`, 개인정보처리방침 `https://nanal.me/privacy`, 앱 이름·로고를 나날로. 승인된 도메인은 Search Console 소유 확인이 먼저다. 리디렉션 URI 는 Supabase 콜백이라 그대로
+  - Search Console 에 `nanal.me` 속성 추가(도메인 속성, DNS TXT) 후 사이트맵 제출. 네이버 서치어드바이저 등록(HTML 태그 값을 알려 주면 `layout.tsx` 의 `verification.other["naver-site-verification"]` 에 넣는다) 후 사이트맵 제출
+  - `agenda-one-tau-42.vercel.app` 은 리다이렉트하지 않고 둔다(옛 데스크톱 앱이 이 주소를 띄운다). 대부분 v0.0.5 이상으로 업데이트한 뒤에 정한다
+- [ ] 데스크톱 v0.0.6: 나리 새 얼굴·앱 아이콘(PR 15)은 v0.0.5 태그 뒤에 머지돼서 다음 릴리스에 들어간다
 - [~] 운영 대시보드 반영 확인. 기록에 완료 확인이 없는 것만 적었다:
   - [ ] 회원가입: 가입 켜기·Confirm email·비밀번호 최소 8자·Site URL·Redirect URL(`https://<도메인>/**`)·Confirm signup 템플릿·커스텀 SMTP
-  - [ ] 비밀번호 재설정 메일 템플릿(`supabase/templates/recovery.html`, 제목 "나날 비밀번호 재설정")
-- [ ] 이름 바꾸기(나날) 운영 반영: Supabase 대시보드 Auth 메일 제목·본문 두 개(`supabase/templates/*.html`, 제목 "나날 가입 확인"·"나날 비밀번호 재설정")를 붙여 넣기 → `supabase functions deploy send-push`(알림 제목) → Google Cloud OAuth 동의 화면 앱 이름·로고를 나날로(홈페이지 이름과 맞춰야 검수에 걸리지 않는다) → 데스크톱 새 버전 릴리스(창 제목·트레이·아이콘). 원하면 GitHub 저장소 이름·Vercel 프로젝트 이름·도메인도 (바꾸면 `src/lib/site.ts`·`src-tauri`·메일 템플릿의 주소를 같이 고친다)
   - [ ] Allow anonymous sign-ins (게스트 참가)
   - [ ] `gcal-sync`·`delete-account` 함수 재배포 (2026-12-03 앱 화면 손보기 이후)
-  - [ ] `chat`·`planner` 함수 재배포 (2026-12-15 프롬프트에서 "Ted" 뺌)

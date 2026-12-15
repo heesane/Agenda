@@ -262,3 +262,5 @@
 - [x] 2026-12-15 SEO·AEO: `metadataBase`·openGraph·Twitter 카드, OG 이미지(나리가 달력 위 가장자리를 지평선 삼아 떠오르는 그림, 원본 `scripts/og/og.html` → `node scripts/og/render.mjs`), 공개 페이지 canonical, 소개 페이지 JSON-LD(WebApplication·FAQPage, FAQ 글자를 그대로 씀), `/llms.txt`(proxy 예외), 로그인·비밀번호·오프라인 화면 noindex, 홈 제목 "나날 · 일정·할 일·습관 플래너"
 - [x] 2026-12-15 데스크톱 v0.0.5: 앱이 nanal.me 를 띄운다(예전 vercel.app 주소도 권한 목록에 남김). 나리 새 얼굴·아이콘(PR 15)은 다음 릴리스에
 - [x] 2026-12-15 나리 눈을 "반짝 콩눈"(세로 콩 눈 + 흰 빛 + 볼터치)으로 바꿈. 앱 아이콘(SVG·PNG·Tauri)도 같은 눈으로. 후보 비교는 Ted 가 시안 네 개 중에서 골랐다 밤에 달빛 색으로 바뀌던 것은 빼고, 시간대는 하늘 배경 색으로만 보여 주게 바꿈 (Ted 요청)
+- [x] 2026-12-15 nanal.me 운영 반영(Ted): Vercel 도메인 연결과 www 리다이렉트, Supabase Site URL·Redirect URLs(`nanal.me/**`·예전 vercel.app·`localhost:3000`), `ALLOWED_ORIGINS`, 메일 템플릿 두 개 다시 붙여 넣기(제목 나날), `send-push`·`chat`·`planner` 재배포. `NEXT_PUBLIC_SITE_URL` 은 넣지 않음(코드 기본값 nanal.me)
+- [x] 2026-12-15 데스크톱 v0.0.5 릴리스: macOS universal·Windows exe/msi 와 `latest.json`(darwin·windows) 을 release 워크플로로 붙임
