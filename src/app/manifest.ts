@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Agenda",
-    short_name: "Agenda",
+    name: "나날",
+    short_name: "나날",
     description: "말로 던지면 일정·할 일·습관과 알림까지 정리되는 개인 비서",
     start_url: "/today",
     scope: "/",

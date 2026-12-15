@@ -10,10 +10,10 @@ export function AuthPage({ children, footer }: { children: React.ReactNode; foot
       </aside>
 
       <section className="flex flex-col px-6 py-8 md:px-12">
-        <Link href="/" aria-label="Agenda 소개 페이지로" className="-m-1 flex items-center gap-2 self-start rounded-md p-1 transition-opacity hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+        <Link href="/" aria-label="나날 소개 페이지로" className="-m-1 flex items-center gap-2 self-start rounded-md p-1 transition-opacity hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
           {/* eslint-disable-next-line @next/next/no-img-element -- 작은 SVG 아이콘이라 최적화가 필요 없다 */}
           <img src="/icon.svg" alt="" className="size-6" />
-          <span className="text-sm font-semibold tracking-tight">Agenda</span>
+          <span className="text-sm font-semibold tracking-tight">나날</span>
         </Link>
 
         <div className="login-motion mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">{children}</div>

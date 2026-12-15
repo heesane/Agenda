@@ -10,7 +10,7 @@
   --font-sans: var(--font-pretendard), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --font-heading: var(--font-pretendard), ui-sans-serif, system-ui, sans-serif;
-  /* Agenda 토큰: 항목 종류 색, 현재 시각 선 (DESIGN.md) */
+  /* 나날 토큰: 항목 종류 색, 현재 시각 선 (DESIGN.md) */
   --color-event: var(--kind-event);
   --color-event-soft: var(--kind-event-soft);
   --color-task: var(--kind-task);
@@ -96,6 +96,11 @@
   --kind-habit: oklch(0.58 0.13 158);
   --kind-habit-soft: oklch(0.95 0.035 158);
   --now-line: oklch(0.63 0.21 25);
+  /* 캐릭터 나리 전용 (src/components/nari). 화면 강조색으로 쓰지 않는다 */
+  --nari-sun: oklch(0.79 0.12 45);
+  --nari-dusk: oklch(0.72 0.14 32);
+  --nari-moon: oklch(0.9 0.05 95);
+  --nari-ink: oklch(0.27 0.01 70);
 }
 
 .dark {
@@ -137,6 +142,10 @@
   --kind-habit: oklch(0.75 0.12 158);
   --kind-habit-soft: oklch(0.3 0.05 158);
   --now-line: oklch(0.7 0.19 25);
+  --nari-sun: oklch(0.76 0.12 45);
+  --nari-dusk: oklch(0.7 0.13 32);
+  --nari-moon: oklch(0.86 0.05 95);
+  --nari-ink: oklch(0.22 0.01 70);
 }
 
 @layer base {
@@ -317,5 +326,90 @@ body {
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition: none !important;
+  }
+}
+
+/* 캐릭터 나리 (src/components/nari/nari.tsx). 상태가 바뀔 때 한 번 재생하고, 생각 중일 때만 반복한다 */
+.nari .nari-body {
+  transform-box: view-box;
+}
+.nari-done {
+  animation: nari-rise 640ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.nari-surprised {
+  animation: nari-hop 520ms ease-out;
+}
+.nari-empty {
+  animation: nari-sink 900ms ease-out;
+}
+.nari-thinking {
+  animation: nari-bob 1.2s ease-in-out infinite;
+}
+.nari-idle .nari-blink {
+  animation: nari-blink 240ms ease-in-out 1.4s;
+}
+.nari-rays {
+  animation: nari-fade 400ms ease-out 360ms both;
+}
+.nari-z {
+  animation: nari-z 2.4s ease-in-out 3;
+}
+@keyframes nari-rise {
+  from {
+    transform: translateY(26px);
+  }
+  70% {
+    transform: translateY(-4px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes nari-hop {
+  30% {
+    transform: translateY(-9px);
+  }
+  60% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes nari-sink {
+  from {
+    transform: translateY(-8px);
+  }
+}
+@keyframes nari-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes nari-blink {
+  50% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes nari-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nari-z {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nari *,
+  .nari {
+    animation: none !important;
   }
 }

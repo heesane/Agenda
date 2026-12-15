@@ -1,4 +1,4 @@
-// Agenda 데스크톱 셸.
+// 나날 데스크톱 셸.
 // - 창은 Vercel 에 올린 같은 Next 앱을 띄운다 (개발 중에는 localhost:3000).
 // - 창을 닫으면 숨기고 트레이에 남는다. 알림 큐를 보고 있어야 OS 알림을 띄울 수 있기 때문이다.
 // - 로그인할 때 자동 실행, 두 번 실행하면 기존 창을 앞으로.
@@ -116,11 +116,11 @@ pub fn run() {
                 }
             }
 
-            let open = MenuItem::with_id(app, "open", "Agenda 열기", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "나날 열기", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
             let mut tray = TrayIconBuilder::with_id("agenda-tray")
-                .tooltip("Agenda")
+                .tooltip("나날")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {

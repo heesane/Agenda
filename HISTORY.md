@@ -257,3 +257,4 @@
 - [x] 2026-12-04 채팅 제안 카드가 여러 장이면 가로 캐러셀, 마우스로 끌어 넘기기 (`89c549f`, `c5585d2`)
 - [x] 2026-12-04 sitemap.xml·robots.txt (`bcf6943`)
 - [x] 2026-12-15 검증 다시 돌림: `pnpm test` 90개 통과(3개 파일), `pnpm typecheck` 통과, `pnpm lint` 오류 0·경고 8(전부 `.agents/skills/hallmark/scripts`)
+- [x] 2026-12-15 앱 이름 Agenda → 나날, 캐릭터 나리 추가: 화면·메타데이터·PWA·Tauri 창/트레이·메일 템플릿·알림 제목의 이름, 새 앱 아이콘(반쯤 뜬 해), `Nari` 컴포넌트(시간대 4 × 상태 6, 한 번 재생 애니메이션)를 채팅·오늘 화면에 붙임. 저장소·패키지·저장 키·`agenda://`·`app.agenda.desktop`·Tauri `productName` 은 기존 사용자와 업데이트가 깨지지 않게 그대로 둠. 이름·캐릭터 후보와 근거는 Claude Doc 「새 이름과 캐릭터 컨셉」

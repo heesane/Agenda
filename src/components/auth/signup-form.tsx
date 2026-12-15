@@ -49,7 +49,7 @@ export function SignupForm() {
 
   return (
     <div>
-      <h1 className="text-[26px] font-semibold tracking-tight">Agenda 가입</h1>
+      <h1 className="text-[26px] font-semibold tracking-tight">나날 가입</h1>
       <p className="mt-1.5 text-sm text-muted-foreground">이메일로 확인 링크를 보내요. 링크를 누르면 가입이 끝나요.</p>
 
       <form

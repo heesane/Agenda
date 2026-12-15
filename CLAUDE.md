@@ -1,9 +1,10 @@
-# Agenda
+# 나날 (저장소 Agenda)
 
 말로 던지면 일정·할 일·습관과 알림까지 정리되는 개인용 앱. 웹(Next.js, Vercel)·PWA·데스크톱(Tauri 2)이 같은 화면을 쓰고,
 로그인·DB·실시간·서버 함수는 Supabase 하나로 해결한다. AI 는 사용자가 설정에 넣은 개인 Claude 키(BYOK)로만 돈다.
 
 - 남은 일: `PROGRESS.md` (작업할 때마다 갱신, 끝난 일은 `HISTORY.md` 끝으로 옮긴다) · 지난 작업과 결정: `HISTORY.md`
+- 앱 이름은 나날, 캐릭터는 나리(`src/components/nari`). 내부 이름(저장소·패키지·`agenda:` 저장 키·`agenda://`·`app.agenda.desktop`)은 일부러 그대로 둔다
 - 화면 기준: `DESIGN.md` · 배포 값과 순서: `README.md` · DB 스크립트: `db/README.md`
 - Next.js 16.5 는 학습 데이터와 API 가 다르다. Next 코드를 쓰기 전에 `node_modules/next/dist/docs/` 를 읽는다 (`AGENTS.md`)
 

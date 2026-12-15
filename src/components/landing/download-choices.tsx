@@ -16,7 +16,7 @@ type Platform = "mac" | "windows";
 /** 처음 열 때 할 일. 카드와 내려받은 뒤 안내 창이 같이 쓴다 */
 const STEPS: Record<Platform, React.ReactNode[]> = {
   mac: [
-    "받은 .dmg 파일을 열고 Agenda를 응용 프로그램 폴더로 끌어다 놓아요.",
+    "받은 .dmg 파일을 열고 Agenda 아이콘을 응용 프로그램 폴더로 끌어다 놓아요.",
     <>Apple 인증을 받지 않은 앱이라 처음 열면 &ldquo;열지 않음&rdquo; 창이 떠요. 완료를 눌러 닫아요.</>,
     <>시스템 설정 → 개인정보 보호 및 보안을 열고 아래로 내려서 Agenda 옆의 &ldquo;그래도 열기&rdquo;를 눌러요. 다음부터는 바로 열려요.</>,
   ],
@@ -147,7 +147,7 @@ function ThanksDialog({ platform, onClose }: { platform: Platform | null; onClos
       {platform && (
         <div className="p-6 md:p-7">
           <h2 id="dl-thanks-title" className="text-[22px] leading-[1.3] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">
-            Agenda를 받아 주셔서 고마워요
+            나날을 받아 주셔서 고마워요
           </h2>
           <p className="mt-3 text-[15px] leading-[1.6]">
             내려받기가 곧 시작돼요. 지금은 <span className="font-semibold text-[var(--ink-ink)]">베타 버전</span>이라 설치하고 바로 열면 운영체제가 막을 수 있어요. 아래 순서대로 한 번만 설정해 주세요.

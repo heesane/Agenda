@@ -11,10 +11,10 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Agenda", template: "%s · Agenda" },
+  title: { default: "나날", template: "%s · 나날" },
   description: "말로 던지면 일정·할 일·습관과 알림까지 정리되는 개인 비서",
-  applicationName: "Agenda",
-  appleWebApp: { capable: true, title: "Agenda", statusBarStyle: "default" },
+  applicationName: "나날",
+  appleWebApp: { capable: true, title: "나날", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 

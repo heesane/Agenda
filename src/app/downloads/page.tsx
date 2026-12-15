@@ -7,7 +7,7 @@ import { getLatestRelease } from "./release";
 
 export const metadata: Metadata = {
   title: "데스크톱 앱",
-  description: "Agenda 데스크톱 앱을 내려받아요. 트레이에 머물고, 로그인하면 자동으로 열리고, 운영체제 알림으로 알려 줘요.",
+  description: "나날 데스크톱 앱을 내려받아요. 트레이에 머물고, 로그인하면 자동으로 열리고, 운영체제 알림으로 알려 줘요.",
 };
 
 /*
@@ -29,7 +29,7 @@ export default async function DownloadsPage() {
       <header className={`${C} flex h-16 items-center justify-between`}>
         <nav aria-label="사이트" className="flex items-center gap-5">
           <Link href="/" className="inline-flex min-h-11 items-center text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">
-            Agenda
+            나날
           </Link>
           <Link href="/downloads" aria-current="page" className="hidden min-h-11 items-center text-[14px] sm:inline-flex font-medium text-[var(--ink-ink)] transition-colors hover:text-[var(--ink-ink)]">
             데스크톱 앱
@@ -79,7 +79,7 @@ export default async function DownloadsPage() {
 
       <footer className="border-t border-[var(--ink-rule)]">
         <div className={`${C} flex flex-wrap items-center justify-between gap-3 py-6 text-[14px] text-[var(--ink-muted)]`}>
-          <span>Agenda</span>
+          <span>나날</span>
           <nav aria-label="바닥글" className="flex gap-5">
             <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
               개인정보처리방침

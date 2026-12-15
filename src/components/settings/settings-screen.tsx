@@ -149,7 +149,7 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
         <PushRow />
       </Group>
 
-      <Group icon={CalendarSync} tour="settings-google" title="외부 캘린더 연동" description="다른 캘린더의 일정을 Agenda에서 함께 봐요. 여기서 고치거나 옮기거나 지우면 그 캘린더에도 반영돼요.">
+      <Group icon={CalendarSync} tour="settings-google" title="외부 캘린더 연동" description="다른 캘린더의 일정을 나날에서 함께 봐요. 여기서 고치거나 옮기거나 지우면 그 캘린더에도 반영돼요.">
         <GoogleRow settings={settings} />
       </Group>
 
@@ -324,7 +324,7 @@ function PushRow() {
         const ok = (await mod.isPermissionGranted()) || (await mod.requestPermission()) === "granted";
         if (!ok) throw new Error("OS 알림 권한을 켜 주세요");
         setDesktopNotifyOn(true);
-        mod.sendNotification({ title: "Agenda", body: "데스크톱 알림이 켜졌어요" });
+        mod.sendNotification({ title: "나날", body: "데스크톱 알림이 켜졌어요" });
       } else {
         const sub = await subscribeToPush();
         await repo.registerPushDevice(sub, "web");
@@ -390,7 +390,7 @@ function showGoogleResult(result: string) {
   else if (result === "pending") toast.success("Google Calendar를 연결했어요. 일정은 몇 분 안에 가져올게요");
   else if (result === "scope") toast.error("캘린더 권한이 빠졌어요. 다시 연결하고 Google 화면에서 캘린더 항목에 체크해 주세요", { duration: 10000 });
   else if (result === "denied") toast("Google 연결을 취소했어요. 언제든 다시 연결할 수 있어요");
-  else if (result === "taken") toast.error("이 Google 계정은 이미 다른 Agenda 계정에 연결돼 있어요");
+  else if (result === "taken") toast.error("이 Google 계정은 이미 다른 나날 계정에 연결돼 있어요");
   else toast.error("Google 연결을 저장하지 못했어요. 다시 시도해 주세요");
 }
 

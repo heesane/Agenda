@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   for (const r of reminders) {
     const devices = devicesByUser.get(r.user_id) ?? [];
     const payload = JSON.stringify({
-      title: r.kind === "prep" ? "Agenda · 미리 알림" : "Agenda",
+      title: r.kind === "prep" ? "나날 · 미리 알림" : "나날",
       body: r.body,
       tag: r.item_id ?? r.id,
       reminderId: r.id,

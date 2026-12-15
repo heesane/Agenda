@@ -65,7 +65,7 @@ export function DesktopNotifier() {
         if (f.has(r.id)) return;
         f.add(r.id);
         saveFired(f);
-        void notify(r.kind === "prep" ? "Agenda · 미리 알림" : "Agenda", r.body);
+        void notify(r.kind === "prep" ? "나날 · 미리 알림" : "나날", r.body);
       }, Math.max(0, delay));
       timers.current.set(r.id, timer);
     }

@@ -10,7 +10,7 @@ import { Platforms } from "@/components/landing/platforms";
 import { SharedTripSample } from "@/components/landing/shared-trip-sample";
 
 export const metadata: Metadata = {
-  title: { absolute: "Agenda" },
+  title: { absolute: "나날" },
   description: "한 줄로 적으면 AI가 일정·할 일·습관 카드로 제안하고, 저장하면 알림을 보내 주는 개인용 앱이에요. 연결한 Google 캘린더 일정도 같이 보고 고칠 수 있어요.",
 };
 
@@ -34,7 +34,7 @@ export default function LandingPage() {
     <div className="landing flex min-h-dvh flex-col">
       <header className={`${C} flex h-16 items-center justify-between`}>
         <nav aria-label="사이트" className="flex items-center gap-5">
-          <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">Agenda</span>
+          <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--ink-ink)]">나날</span>
           {/* 글만 있으면 링크인지 모르니, 화살표로 "다른 페이지로 간다"는 걸 보여 주고 마우스를 올리면 칩 배경과 화살표가 움직인다 */}
           <Link
             href="/downloads"
@@ -164,7 +164,7 @@ export default function LandingPage() {
 
       <footer className="border-t border-[var(--ink-rule)]">
         <div className={`${C} flex flex-wrap items-center justify-between gap-3 py-6 text-[14px] text-[var(--ink-muted)]`}>
-          <span>Agenda</span>
+          <span>나날</span>
           <nav aria-label="바닥글" className="flex gap-5">
             <Link href="/downloads" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
               데스크톱 앱
@@ -254,11 +254,11 @@ function NotificationSample() {
   return (
     <div data-slot="product-preview" className={`${SURFACE} flex items-start gap-3 p-4`} aria-label="알림 견본">
       <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--ink-ink)] text-[13px] font-bold text-[var(--ink-paper)]" aria-hidden>
-        A
+        나
       </span>
       <div className="min-w-0">
         <p className="flex items-baseline justify-between gap-3 text-[13px] text-[var(--ink-muted)]">
-          <span>Agenda</span>
+          <span>나날</span>
           <span className="tabular">14:30</span>
         </p>
         <p className="mt-0.5 text-[15px] text-[var(--ink-ink)]">치과, 30분 뒤 (15:00)</p>

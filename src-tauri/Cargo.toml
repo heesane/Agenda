@@ -1,7 +1,7 @@
 [package]
 name = "agenda"
 version = "0.0.4"
-description = "Agenda 데스크톱 앱 (Vercel 에 올린 웹 앱을 띄우는 Tauri 셸)"
+description = "나날 데스크톱 앱 (Vercel 에 올린 웹 앱을 띄우는 Tauri 셸)"
 authors = ["Ted"]
 license = ""
 repository = ""
