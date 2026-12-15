@@ -14,7 +14,6 @@
 - [ ] README 갱신: 가입이 열린 것, `db/00`~`10`, 함수 여섯 개(`delete-account` 포함), 「알려진 한계」의 확인 상태
 - [ ] sloplint --render 로 랜딩 다시 검사 (2026-12-03 스킬 설치 때 남긴 일)
 
-- [ ] 나리 날씨: 맑음·흐림·비(우산)·눈(목도리, 머리에 쌓인 눈). 위치 권한을 준 사용자만 Open-Meteo 등에서 받고, 없으면 시간만. 시안 `/mnt/project-files/branding/nari-sky-weather.png` (Ted 승인, 다음 PR)
 - [ ] 나리 더 붙이기: 습관 연속 기록 7일마다 `done`, AI 제안 카드가 올 때 `surprised`, 첫 온보딩 화면, 알림 문구를 나리 말투로 (`send-push`·`planner`)
 - [ ] 영어 이름 정하기. 정하면 Tauri `productName`(지금 "Agenda", 설치 파일·mac 앱 이름이 됨)과 릴리스 파일 이름 테스트(`tests/app.test.ts`)를 같이 바꾼다
 

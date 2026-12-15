@@ -9,6 +9,7 @@ const meta = {
   argTypes: {
     mood: { control: "select", options: ["idle", "thinking", "done", "surprised", "empty", "sleep"] },
     phase: { control: "select", options: ["dawn", "day", "dusk", "night"] },
+    weather: { control: "select", options: ["clear", "cloudy", "rain", "snow"] },
     hour: { control: { type: "range", min: 0, max: 23.75, step: 0.25 } },
   },
 } satisfies Meta<typeof Nari>;
@@ -78,6 +79,21 @@ export const 하루: Story = {
         <div key={h}>
           <Nari hour={h} size={96} />
           <p className="tabular">{`${Math.floor(h)}:${h % 1 ? "30" : "00"}`.padStart(5, "0")}</p>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+export const 날씨: Story = {
+  name: "날씨",
+  render: () => (
+    <div className="grid grid-cols-4 gap-3 text-center text-xs text-muted-foreground">
+      {(["clear", "cloudy", "rain", "snow"] as const).map((w) => (
+        <div key={w}>
+          <Nari weather={w} hour={13} size={110} />
+          <Nari weather={w} hour={23} size={110} />
+          <p>{{ clear: "맑음", cloudy: "흐림", rain: "비", snow: "눈" }[w]}</p>
         </div>
       ))}
     </div>

@@ -34,6 +34,7 @@ export default function PrivacyPage() {
           <li>Claude API 키: 직접 넣은 경우에만. 암호화된 저장소(Supabase Vault)에 두고, 화면에는 끝 4자리만 보여요</li>
           <li>Google Calendar를 연결한 경우: 아래 「Google 사용자 데이터」에 적은 정보</li>
         </ul>
+        <p>설정에서 「날씨 보여 주기」를 켜면, 브라우저가 대략의 위치(소수 첫째 자리까지, 약 10km 단위)를 날씨 서비스 Open-Meteo 에 보내 지금 날씨만 받아요. 위치는 나날 서버에 보내거나 저장하지 않고, 받은 날씨만 이 기기에 30분 동안 저장해요. 끄면 바로 멈춰요.</p>
       </Section>
 
       <Section title="Google 사용자 데이터">
