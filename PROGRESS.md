@@ -39,7 +39,7 @@
 - [~] 운영 대시보드 반영 확인. 기록에 완료 확인이 없는 것만 적었다:
   - [ ] 회원가입: 가입 켜기·Confirm email·비밀번호 최소 8자·Site URL·Redirect URL(`https://<도메인>/**`)·Confirm signup 템플릿·커스텀 SMTP
   - [ ] 비밀번호 재설정 메일 템플릿(`supabase/templates/recovery.html`, 제목 "나날 비밀번호 재설정")
-- [ ] 이름 바꾸기(나날) 운영 반영: Supabase 대시보드 Auth 메일 제목·본문 두 개(`supabase/templates/*.html`, 제목 "나날 가입 확인"·"나날 비밀번호 재설정")를 붙여 넣기 → `supabase functions deploy send-push`(알림 제목) → Google Cloud OAuth 동의 화면 앱 이름·로고를 나날로(홈페이지 이름과 맞춰야 검수에 걸리지 않는다) → 데스크톱 새 버전 릴리스(창 제목·트레이·아이콘). 원하면 GitHub 저장소 이름·Vercel 프로젝트 이름·도메인도 (바꾸면 `src/lib/site.ts`·`src-tauri`·메일 템플릿의 주소를 같이 고친다)
+- [ ] 이름 바꾸기(나날) 운영 반영: Supabase 대시보드 Auth 메일 제목·본문 두 개(`supabase/templates/*.html`, 제목 "나날 가입 확인"·"나날 비밀번호 재설정")를 붙여 넣기 → `supabase functions deploy send-push`(알림 제목) → Google Cloud OAuth 동의 화면 앱 이름·로고를 나날로(로고는 `assets/logo/png/nari-icon-512.png`, 홈페이지 이름과 맞춰야 검수에 걸리지 않는다) → 데스크톱 새 버전 릴리스(창 제목·트레이·아이콘). 원하면 GitHub 저장소 이름·Vercel 프로젝트 이름·도메인도 (바꾸면 `src/lib/site.ts`·`src-tauri`·메일 템플릿의 주소를 같이 고친다)
   - [ ] Allow anonymous sign-ins (게스트 참가)
   - [ ] `gcal-sync`·`delete-account` 함수 재배포 (2026-12-03 앱 화면 손보기 이후)
   - [ ] `chat`·`planner` 함수 재배포 (2026-12-15 프롬프트에서 "Ted" 뺌)
