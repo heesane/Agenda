@@ -31,12 +31,18 @@
   const COL = W / 7;
   const svg = document.getElementById("art");
   let s = "";
-  // 해(나리). 앱 아이콘과 같은 반원, 같은 얼굴 위치 비율 (icon.svg: 반지름 136, 눈 y -68, 눈 간격 ±42, 눈 r 14)
+  // 해(나리). 앱 아이콘(src/app/icon.svg)과 같은 반원·같은 얼굴을 비율만 키워 그린다.
+  // 아이콘 기준(반지름 136, 중심이 지평선): 볼 ±70·-30, 눈 ±48·-68(세로 콩), 눈빛 +5·-7
   const cx = 875, r = 168, k = r / 136;
+  const X = (dx) => cx + dx * k, Y = (dy) => TOP + dy * k;
   s += `<clipPath id="sky"><rect x="0" y="0" width="1200" height="${TOP}"/></clipPath>`;
   s += `<g clip-path="url(#sky)"><circle cx="${cx}" cy="${TOP}" r="${r}" fill="${SUN}"/>`;
-  s += `<circle cx="${cx - 42 * k}" cy="${TOP - 68 * k}" r="${14 * k}" fill="${INK}"/>`;
-  s += `<circle cx="${cx + 42 * k}" cy="${TOP - 68 * k}" r="${14 * k}" fill="${INK}"/></g>`;
+  for (const side of [-1, 1]) {
+    s += `<ellipse cx="${X(70 * side)}" cy="${Y(-30)}" rx="${22 * k}" ry="${13 * k}" fill="#f4b6a0"/>`;
+    s += `<ellipse cx="${X(48 * side)}" cy="${Y(-68)}" rx="${14 * k}" ry="${19 * k}" fill="${INK}"/>`;
+    s += `<circle cx="${X(48 * side + 5)}" cy="${Y(-75)}" r="${5 * k}" fill="#fff"/>`;
+  }
+  s += `</g>`;
   // 카드 몸
   s += `<rect x="${L}" y="${TOP}" width="${W}" height="400" fill="#ffffff"/>`;
   s += `<path d="M${L} ${TOP} V640 M${R} ${TOP} V640" stroke="#e7e0d7" stroke-width="2"/>`;
