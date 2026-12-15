@@ -34,7 +34,7 @@
   2. Supabase secrets `ALLOWED_ORIGINS` 에 `https://nanal.me` 더하기(예전 주소는 남김) → Edge Functions 다시 배포할 필요는 없다(환경 변수만 읽음)
   3. Supabase → Auth → URL Configuration: Site URL `https://nanal.me`, Redirect URLs 에 `https://nanal.me/**` 더하기(예전 주소는 남김). 메일 템플릿 두 개(`supabase/templates/*.html`)를 다시 붙여 넣기
   4. Google Cloud → OAuth 동의 화면: 승인된 도메인에 `nanal.me`, 홈페이지 `https://nanal.me`, 개인정보처리방침 `https://nanal.me/privacy`. 승인된 도메인은 Search Console 소유 확인이 먼저다. 리디렉션 URI 는 Supabase 콜백이라 그대로
-  5. 데스크톱 새 버전 릴리스(nanal.me 를 띄움). 대부분 업데이트한 뒤에 예전 주소를 리다이렉트할지 정한다
+  5. ~~데스크톱 새 버전 릴리스~~ v0.0.5 로 냄(2026-12-15). 대부분 업데이트한 뒤에 예전 주소를 리다이렉트할지 정한다
   6. Search Console 에 `nanal.me` 속성 추가(도메인 속성, DNS TXT) 후 사이트맵 제출. 네이버 서치어드바이저 등록(HTML 태그 값을 알려 주면 `layout.tsx` 의 `verification.other["naver-site-verification"]` 에 넣는다) 후 사이트맵 제출
 - [~] 운영 대시보드 반영 확인. 기록에 완료 확인이 없는 것만 적었다:
   - [ ] 회원가입: 가입 켜기·Confirm email·비밀번호 최소 8자·Site URL·Redirect URL(`https://<도메인>/**`)·Confirm signup 템플릿·커스텀 SMTP
