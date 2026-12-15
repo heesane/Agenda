@@ -1,7 +1,7 @@
 // 한국어 빠른 입력 파서.
 // 쓰는 곳: (1) ⌘K 빠른 추가의 날짜·시간 하이라이트 (2) AI 키가 없거나 AI_MOCK=1 일 때의 가짜 AI.
 // 완벽한 자연어 이해가 목표가 아니라 "내일 3시 치과", "영양제 아침 저녁", "금요일까지 보고서" 같은
-// 짧은 입력을 확실히 처리하는 게 목표다. 애매하면 kind 를 추측하고 카드에서 Ted 가 고친다.
+// 짧은 입력을 확실히 처리하는 게 목표다. 애매하면 kind 를 추측하고 카드에서 사용자가 고친다.
 
 import { addDaysToKey, parseDateKey, toDateKey, weekdayOfKey, zonedParts, zonedToUtc } from "./time.ts";
 import { DEFAULT_TIMEZONE, type ItemKind } from "./types.ts";

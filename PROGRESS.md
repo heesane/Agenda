@@ -9,7 +9,6 @@
 ## 코드
 
 - [ ] 회고 질문("이번 주 운동 몇 번 했어?") — M4
-- [ ] 시스템 프롬프트·도구 설명에서 "Ted" 빼기. 가입이 열려(2026-12-09) 다른 사용자도 "Ted"로 불린다 (`supabase/functions/_shared/tools.ts`, `chat/index.ts` 의 tool_result 문구)
 - [ ] CI 구멍 메우기: `ci.yml` db job 이 `db/10` 과 `chat-session-assert.sql`·`account-deletion-assert.sql` 을 안 돌린다. `check:functions` 와 CI functions job 에 `delete-account` 가 없다(`deno.lock` 도 없음)
 - [ ] `planner`·`gcal-sync` cron 이 모든 사용자를 한 번에 차례로 돈다. 사용자가 늘기 전에 묶음 단위로 나누기
 - [ ] README 갱신: 가입이 열린 것, `db/00`~`10`, 함수 여섯 개(`delete-account` 포함), 「알려진 한계」의 확인 상태
@@ -28,3 +27,4 @@
   - [ ] 비밀번호 재설정 메일 템플릿(`supabase/templates/recovery.html`, 제목 "Agenda 비밀번호 재설정")
   - [ ] Allow anonymous sign-ins (게스트 참가)
   - [ ] `gcal-sync`·`delete-account` 함수 재배포 (2026-12-03 앱 화면 손보기 이후)
+  - [ ] `chat`·`planner` 함수 재배포 (2026-12-15 프롬프트에서 "Ted" 뺌)
