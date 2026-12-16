@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: "/" },
+  verification: { other: { "naver-site-verification": "f3ded8a78298dfc765066437dbd151ab9badc7d1" } },
   openGraph: openGraph("/", TITLE, DESCRIPTION),
 };
 
