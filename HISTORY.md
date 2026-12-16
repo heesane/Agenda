@@ -270,3 +270,4 @@
 - [x] 2026-12-15 나리 날씨: 맑음·흐림·비(우산)·눈(목도리). 설정 「나리 › 날씨 보여 주기」(처음엔 꺼짐)를 켜면 브라우저가 대략의 위치(약 10km)로 Open-Meteo 에 지금 날씨를 묻고 30분 저장. CSP `connect-src` 에 api.open-meteo.com, `Permissions-Policy` 를 `geolocation=(self)` 로. 개인정보처리방침에 한 문단 추가
 - [x] 2026-12-15 로고 파일 모음 `assets/logo`: 나리만·이름 아래·이름 오른쪽, 이름은 나날·Nanal 두 가지, 밝은/어두운 바탕용 SVG 와 512·1024 투명 PNG. 다시 만드는 스크립트는 `scripts/logo` (Ted 요청)
 - [x] 2026-12-16 데스크톱 v0.0.6: 나리 반짝 콩눈 앱 아이콘, 나리 날씨·움직이는 하늘, 저장소 이름 Nanal 반영(업데이트 주소)
+- [x] 2026-12-16 Google OAuth 동의 화면을 nanal.me·나날로 고침, Search Console 주소 변경 신청(Ted)
