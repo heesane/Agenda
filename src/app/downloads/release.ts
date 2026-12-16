@@ -5,7 +5,7 @@
 import { cacheLife } from "next/cache";
 import type { Release } from "@/lib/downloads";
 
-const LATEST_URL = "https://api.github.com/repos/heesane/Agenda/releases/latest";
+const LATEST_URL = "https://api.github.com/repos/heesane/Nanal/releases/latest";
 
 export async function getLatestRelease(): Promise<Release | null> {
   "use cache";

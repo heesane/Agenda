@@ -1,7 +1,7 @@
 // /downloads 페이지의 순수 함수들. GitHub 릴리스에서 OS별 설치 파일을 고르고, 방문자 OS를 가늠한다.
 // 네트워크·브라우저 객체를 만지지 않아서 vitest 로 바로 검사한다 (tests/app.test.ts).
 
-export const RELEASES_URL = "https://github.com/heesane/Agenda/releases";
+export const RELEASES_URL = "https://github.com/heesane/Nanal/releases";
 
 /** GitHub REST `releases/latest` 응답에서 쓰는 부분만 */
 export interface ReleaseAsset {

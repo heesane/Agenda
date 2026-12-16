@@ -188,7 +188,7 @@ export default function LandingPage() {
             <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
               개인정보처리방침
             </Link>
-            <a href="https://github.com/heesane/Agenda" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
+            <a href="https://github.com/heesane/Nanal" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-[var(--ink-ink)]">
               GitHub
             </a>
           </nav>
