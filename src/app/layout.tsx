@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { Analytics } from "@/components/analytics";
 import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
 import { SITE_URL } from "@/lib/site";
@@ -36,6 +38,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" suppressHydrationWarning className={`${pretendard.variable} h-full antialiased`}>
       <body className="min-h-full bg-background text-foreground">
+        <Suspense fallback={null}>
+          <Analytics />
+        </Suspense>
         <Providers>{children}</Providers>
       </body>
     </html>
