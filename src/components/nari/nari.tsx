@@ -1,9 +1,10 @@
 "use client";
-// 나리: 나날의 캐릭터. 지평선 위의 해이고, 나리 색은 늘 같다. 시간대는 해의 높이와 뒤 하늘 색(밤엔 별)으로 보여 준다.
+// 나리: 나날의 캐릭터. 지평선 위에 반쯤 뜬 해이고, 색과 높이는 늘 같다. 시간은 뒤 하늘 색과, 하늘 길을 따라 움직이는 작은 해·달·별로 보여 준다.
 // 일하는 화면(목록·캘린더)에는 넣지 않는다. 빈 상태·하루 완료·채팅·브랜드 표시에만 쓴다 (DESIGN.md "캐릭터").
 // 움직임은 상태가 바뀔 때 한 번만 재생한다. 계속 도는 건 "생각 중"(일이 진행 중인 동안)과 밤의 z 세 번뿐이다.
 import { useEffect, useId, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useNariWeather, type NariWeather } from "@/lib/weather/weather";
 
 export type NariPhase = "dawn" | "day" | "dusk" | "night";
 export type NariMood = "idle" | "thinking" | "done" | "surprised" | "empty" | "sleep";
@@ -16,27 +17,137 @@ export function phaseOf(hour: number): NariPhase {
   return "night";
 }
 
-/** 서버 렌더와 첫 화면이 같도록 처음엔 낮으로 그리고, 마운트한 뒤 지금 시각으로 바꾼다. 10분마다 다시 본다 */
-export function useNariPhase(): NariPhase {
-  const [phase, setPhase] = useState<NariPhase>("day");
+/** 시간대마다 대표 시각. phase 만 주고 hour 를 안 주면 하늘의 해·달을 이 시각 자리에 그린다 */
+const PHASE_HOUR: Record<NariPhase, number> = { dawn: 7, day: 13, dusk: 17.5, night: 23 };
+
+/** 지금 시각(소수 시간, 예: 13.5 = 13시 30분). 서버 렌더와 첫 화면이 같도록 처음엔 낮 대표 시각으로 그리고, 마운트한 뒤 바꾼다. 5분마다 다시 본다 */
+export function useSkyHour(): number {
+  const [hour, setHour] = useState(PHASE_HOUR.day);
   useEffect(() => {
-    const update = () => setPhase(phaseOf(new Date().getHours()));
+    const update = () => {
+      const d = new Date();
+      setHour(d.getHours() + d.getMinutes() / 60);
+    };
     update();
-    const id = setInterval(update, 10 * 60_000);
+    const id = setInterval(update, 5 * 60_000);
     return () => clearInterval(id);
   }, []);
-  return phase;
+  return hour;
 }
 
 const HORIZON = 92;
 
-// 시간대별 몸: 원의 중심·반지름, 얼굴 기준점. 나리 색은 늘 같고, 시간대는 높이와 뒤 하늘 색으로 보여 준다 (2026-12-15 Ted)
-const BODY: Record<NariPhase, { cx: number; cy: number; r: number; fx: number; fy: number }> = {
-  dawn: { cx: 60, cy: 92, r: 34, fx: 60, fy: 76 },
-  day: { cx: 60, cy: 60, r: 30, fx: 60, fy: 60 },
-  dusk: { cx: 60, cy: 102, r: 34, fx: 60, fy: 82 },
-  night: { cx: 60, cy: 92, r: 34, fx: 60, fy: 76 },
-};
+// 나리 몸은 늘 지평선 위에 반쯤 뜬 모습이다. 시간은 뒤 하늘의 작은 해·달·별이 보여 준다 (2026-12-15 Ted)
+const BODY = { cx: 60, cy: 92, r: 34, fx: 60, fy: 76 };
+
+/** 하늘 길 위의 자리. t=0 왼쪽 지평선, 0.5 가장 높은 곳, 1 오른쪽 지평선 */
+function skyPos(t: number): [number, number] {
+  return [16 + 88 * t, 46 - 30 * Math.sin(Math.PI * t)];
+}
+
+function Cloud({ x, y, s = 1, fill = "var(--nari-cloud)" }: { x: number; y: number; s?: number; fill?: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} fill={fill}>
+      <ellipse cx="0" cy="0" rx="10" ry="6" />
+      <ellipse cx="8" cy="-3" rx="8" ry="7" />
+      <ellipse cx="15" cy="1" rx="7" ry="5" />
+      <rect x="-6" y="0" width="26" height="6" rx="3" />
+    </g>
+  );
+}
+
+const RAIN: [number, number][] = [[14, 30], [30, 52], [24, 72], [44, 40], [60, 24], [76, 48], [92, 34], [104, 60], [84, 70], [18, 50]];
+const SNOW: [number, number, number][] = [[14, 22, 2], [28, 44, 1.5], [20, 66, 2.2], [36, 14, 1.6], [48, 34, 2], [70, 40, 1.8], [84, 24, 2.2], [98, 48, 1.5], [104, 18, 1.8], [96, 70, 2], [108, 80, 1.4], [12, 84, 1.6]];
+
+/** 날씨가 맑지 않을 때 하늘: 해·달 대신 구름, 빗줄기, 눈송이 */
+function WeatherBack({ weather }: { weather: Exclude<NariWeather, "clear"> }) {
+  if (weather === "cloudy")
+    return (
+      <g>
+        <Cloud x={14} y={30} fill="var(--nari-cloud-soft)" />
+        <Cloud x={70} y={22} s={1.2} />
+      </g>
+    );
+  if (weather === "rain")
+    return (
+      <g>
+        <g stroke="var(--nari-rain)" strokeWidth={2} strokeLinecap="round">
+          {RAIN.map(([x, y]) => (
+            <path key={`${x}-${y}`} d={`M${x} ${y} l-3 8`} />
+          ))}
+        </g>
+        <Cloud x={10} y={18} s={1.2} fill="var(--nari-cloud-dark)" />
+        <Cloud x={74} y={14} s={1.3} fill="var(--nari-cloud-dark)" />
+      </g>
+    );
+  return (
+    <g>
+      <g fill="var(--nari-snow)">
+        {SNOW.map(([x, y, r]) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />
+        ))}
+      </g>
+      <Cloud x={66} y={18} s={1.1} fill="var(--nari-cloud-soft)" />
+    </g>
+  );
+}
+
+/** 나리 몸에 붙는 날씨 소품. 흐림은 구름 한 조각이 앞을 지나가고, 비는 우산, 눈은 목도리와 머리 위 눈 */
+function WeatherFront({ weather }: { weather: NariWeather }) {
+  if (weather === "cloudy") return <Cloud x={78} y={64} s={0.8} fill="var(--nari-cloud-soft)" />;
+  if (weather === "rain")
+    return (
+      <g>
+        <g transform="rotate(-14 86 92)">
+          <path d="M86 92 V44" stroke="var(--nari-ink)" strokeWidth={2.6} />
+          <path d="M50 48 A36 22 0 0 1 122 48 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 q-6 -5 -12 0 z" fill="var(--nari-umbrella)" />
+          <circle cx="86" cy="26" r="2" fill="var(--nari-ink)" />
+        </g>
+        <ellipse cx="88" cy="86" rx="4" ry="3.4" fill="var(--nari-sun)" />
+      </g>
+    );
+  if (weather === "snow")
+    return (
+      <g>
+        <path d="M40 64 Q60 52 80 64 Q74 60 68 63 Q62 58 56 62 Q48 58 40 64 Z" fill="var(--nari-snow)" />
+        <path d="M27 92 Q60 80 93 92 Z" fill="var(--nari-scarf)" />
+        <path d="M80 88 q3 8 1 14 l6 1 q2 -8 -1 -15 z" fill="var(--nari-scarf)" />
+      </g>
+    );
+  return null;
+}
+
+/** 낮(6~18시)에는 작은 해, 밤(18~6시)에는 초승달이 같은 길을 간다 */
+function SkyObjects({ hour, id }: { hour: number; id: string }) {
+  const day = hour >= 6 && hour < 18;
+  const t = day ? (hour - 6) / 12 : ((hour - 18 + 24) % 24) / 12;
+  const [x, y] = skyPos(t);
+  if (day) {
+    // 구름은 세 시간에 한 번 왼쪽에서 오른쪽으로 지나간다
+    const cx = 6 + ((hour % 3) / 3) * 96;
+    return (
+      <g>
+        <circle cx={x} cy={y} r={6.5} fill="var(--nari-daysun)" />
+        <Cloud x={cx} y={36} s={0.7} />
+      </g>
+    );
+  }
+  const maskId = `${id}-moon`;
+  return (
+    <g fill="var(--nari-star)">
+      <circle cx="20" cy="30" r="1.6" />
+      <circle cx="40" cy="18" r="1.2" />
+      <circle cx="98" cy="22" r="1.8" />
+      <circle cx="86" cy="44" r="1.2" />
+      <circle cx="106" cy="52" r="1.3" />
+      <mask id={maskId}>
+        <rect x="0" y="0" width="120" height="120" fill="white" />
+        <circle cx={x + 4} cy={y - 3} r={6} fill="black" />
+      </mask>
+      <circle cx={x} cy={y} r={7} mask={`url(#${maskId})`} />
+    </g>
+  );
+}
 
 const INK = "var(--nari-ink)";
 const stroke = { stroke: INK, strokeWidth: 3, strokeLinecap: "round" as const, fill: "none" };
@@ -121,8 +232,12 @@ function Face({ mood, x, y }: { mood: NariMood; x: number; y: number }) {
 
 export interface NariProps {
   mood?: NariMood;
-  /** 지정하지 않으면 지금 시각으로 정한다 */
+  /** 하늘 색을 정하는 시간대. 지정하지 않으면 시각(hour)으로 정한다 */
   phase?: NariPhase;
+  /** 하늘의 해·달 자리를 정하는 시각(소수 시간). 지정하지 않으면 phase 의 대표 시각, 둘 다 없으면 지금 시각 */
+  hour?: number;
+  /** 날씨. 지정하지 않으면 설정에서 날씨를 켠 사람만 지금 날씨를 받는다 (하늘을 그릴 때만) */
+  weather?: NariWeather | null;
   /** 한 변 길이(px) */
   size?: number;
   /** 지평선을 그릴지. 아주 작게 쓸 때는 끈다 */
@@ -134,18 +249,23 @@ export interface NariProps {
   className?: string;
 }
 
-export function Nari({ mood = "idle", phase, size = 96, horizon = true, sky = true, label, className }: NariProps) {
-  const current = useNariPhase();
-  const p = phase ?? current;
-  const body = BODY[p];
+export function Nari({ mood = "idle", phase, hour, weather, size = 96, horizon = true, sky = true, label, className }: NariProps) {
+  const now = useSkyHour();
+  const h = hour ?? (phase ? PHASE_HOUR[phase] : now);
+  const p = phase ?? phaseOf(Math.floor(h));
+  const live = useNariWeather(sky && weather === undefined);
+  const w = sky ? (weather === undefined ? live : weather) ?? "clear" : "clear";
+  const night = p === "night";
+  const skyFill = w === "clear" ? `var(--nari-sky-${p})` : `var(--nari-sky-${w}${night ? "-night" : ""})`;
+  const body = BODY;
   // 빈 상태는 몸이 조금 가라앉고, 완료는 떠오른다
-  const dy = mood === "empty" ? 8 : mood === "done" && p !== "day" ? -6 : 0;
+  const dy = mood === "empty" ? 8 : mood === "done" ? -6 : 0;
   const top = body.cy - body.r + dy;
   const clipId = `nari-clip-${useId().replace(/:/g, "")}`;
 
   return (
     <svg
-      key={`${p}-${mood}`}
+      key={mood}
       viewBox="0 0 120 120"
       width={size}
       height={size}
@@ -160,17 +280,14 @@ export function Nari({ mood = "idle", phase, size = 96, horizon = true, sky = tr
         <clipPath id={clipId}>
           <rect x="-20" y="-40" width="160" height={HORIZON + 40} />
         </clipPath>
+        <clipPath id={`${clipId}-sky`}>
+          <rect x="2" y="2" width="116" height="116" rx="28" />
+        </clipPath>
       </defs>
 
-      {sky && <rect x="2" y="2" width="116" height="116" rx="28" fill={`var(--nari-sky-${p})`} />}
+      {sky && <rect x="2" y="2" width="116" height="116" rx="28" fill={skyFill} />}
 
-      {p === "night" && (
-        <g fill="var(--nari-star)">
-          <circle cx="20" cy="34" r="1.8" />
-          <circle cx="98" cy="24" r="2.2" />
-          <circle cx="86" cy="44" r="1.4" />
-        </g>
-      )}
+      {sky && <g clipPath={`url(#${clipId}-sky)`}>{w === "clear" ? <SkyObjects hour={h} id={clipId} /> : <WeatherBack weather={w} />}</g>}
 
       {mood === "done" && (
         <g className="nari-rays" stroke="var(--nari-sun)" strokeWidth={3} strokeLinecap="round">
@@ -187,6 +304,12 @@ export function Nari({ mood = "idle", phase, size = 96, horizon = true, sky = tr
         </g>
       </g>
 
+      {w !== "clear" && (
+        <g clipPath={`url(#${clipId}-sky)`}>
+          <WeatherFront weather={w} />
+        </g>
+      )}
+
       {mood === "sleep" && (
         <g className="nari-z" fill="var(--nari-star)" fontWeight={700} fontFamily="inherit">
           <text x="88" y="40" fontSize="13">
@@ -198,7 +321,7 @@ export function Nari({ mood = "idle", phase, size = 96, horizon = true, sky = tr
         </g>
       )}
 
-      {horizon && <path d={`M14 ${HORIZON} h92`} stroke={sky && p === "night" ? "var(--nari-star)" : "currentColor"} strokeWidth={3} strokeLinecap="round" opacity={0.55} />}
+      {horizon && <path d={`M14 ${HORIZON} h92`} stroke={sky && night ? "var(--nari-star)" : "currentColor"} strokeWidth={3} strokeLinecap="round" opacity={0.55} />}
     </svg>
   );
 }

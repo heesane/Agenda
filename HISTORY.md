@@ -265,3 +265,7 @@
 - [x] 2026-12-15 nanal.me 운영 반영(Ted): Vercel 도메인 연결과 www 리다이렉트, Supabase Site URL·Redirect URLs(`nanal.me/**`·예전 vercel.app·`localhost:3000`), `ALLOWED_ORIGINS`, 메일 템플릿 두 개 다시 붙여 넣기(제목 나날), `send-push`·`chat`·`planner` 재배포. `NEXT_PUBLIC_SITE_URL` 은 넣지 않음(코드 기본값 nanal.me)
 - [x] 2026-12-15 데스크톱 v0.0.5 릴리스: macOS universal·Windows exe/msi 와 `latest.json`(darwin·windows) 을 release 워크플로로 붙임
 - [x] 2026-12-15 GitHub 저장소 이름 `heesane/Agenda` → `heesane/Nanal`. 코드 안 저장소 주소(Tauri 업데이트 주소, 다운로드·릴리스 API, 소개·개인정보 링크, 테스트)를 새 이름으로. 옛 주소는 GitHub 가 301 로 넘겨줘서 이미 설치된 앱도 업데이트를 받는다. 위의 옛 기록 속 `heesane/Agenda` 는 그때 이름이라 그대로 둠
+- [x] 2026-12-15 소개 페이지 「하루를 적고 챙기는 순서」를 넘기는 카드로 (휴대폰·PC 모두): 단계 칸 네 개, 768px 부터 앞뒤 화살표, 다음 카드 끝 보이기, 1024px 부터 두 칸 카드, 화면에 들어온 카드 견본만 한 번 재생(저절로 넘기지 않음), 움직임 줄이기면 끝난 모습만 (`components/landing/flow-steps.tsx`)
+- [x] 2026-12-15 나리 높이를 고정하고, 시간은 하늘 길을 따라 움직이는 작은 해·초승달·별과 구름으로 보여 주게 바꿈 (Ted 승인). 다음은 날씨(맑음·흐림·비·눈) 소품
+- [x] 2026-12-15 나리 날씨: 맑음·흐림·비(우산)·눈(목도리). 설정 「나리 › 날씨 보여 주기」(처음엔 꺼짐)를 켜면 브라우저가 대략의 위치(약 10km)로 Open-Meteo 에 지금 날씨를 묻고 30분 저장. CSP `connect-src` 에 api.open-meteo.com, `Permissions-Policy` 를 `geolocation=(self)` 로. 개인정보처리방침에 한 문단 추가
+- [x] 2026-12-15 로고 파일 모음 `assets/logo`: 나리만·이름 아래·이름 오른쪽, 이름은 나날·Nanal 두 가지, 밝은/어두운 바탕용 SVG 와 512·1024 투명 PNG. 다시 만드는 스크립트는 `scripts/logo` (Ted 요청)
