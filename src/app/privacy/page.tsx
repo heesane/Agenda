@@ -18,7 +18,7 @@ export default function PrivacyPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-5 py-12 text-[15px] leading-relaxed">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">나날 개인정보처리방침</h1>
-        <p className="text-sm text-muted-foreground">시행일 2026년 12월 9일</p>
+        <p className="text-sm text-muted-foreground">시행일 2026년 12월 16일</p>
       </header>
 
       <p>
@@ -58,12 +58,23 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
+      <Section title="웹사이트 방문 통계">
+        <p>
+          어떤 화면을 자주 찾는지 알아보기 위해 Google 태그 관리자로 Google 애널리틱스 4를 실행해요. Google은 쿠키로 방문을 구분하고
+          화면 경로와 이름, 유입 사이트, 방문 시각, 기기·브라우저 정보를 처리해요. 광고 개인 최적화에는 쓰지 않아요.
+        </p>
+        <p>
+          일정과 채팅 내용, 로그인 이메일, 공유 코드와 주소의 검색 매개변수는 방문 통계에 보내지 않아요.
+          브라우저에서 추적 금지(Do Not Track)를 켜면 분석 태그를 불러오지 않아요.
+        </p>
+      </Section>
+
       <Section title="정보를 보내는 곳">
         <ul className="list-disc space-y-1 pl-5">
           <li>Supabase: 로그인, 데이터 저장, 서버 함수 실행</li>
           <li>Vercel: 웹 화면 제공</li>
           <li>Anthropic: 채팅 AI를 쓸 때, 직접 넣은 Claude 키로 그 대화와 필요한 일정 정보를 보내요</li>
-          <li>Google: Calendar를 연결했을 때 일정 읽기</li>
+          <li>Google: 웹사이트 방문 통계와 Calendar 연결 시 일정 조회·수정·삭제</li>
           <li>푸시 서비스(Apple·Google 등): 알림 내용 전달</li>
         </ul>
       </Section>

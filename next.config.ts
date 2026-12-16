@@ -8,16 +8,18 @@ const turnstile = "https://challenges.cloudflare.com";
 // 나리 날씨: 설정에서 켠 사람만 브라우저가 대략의 위치로 지금 날씨를 묻는다 (src/lib/weather/weather.ts)
 const weatherApi = "https://api.open-meteo.com";
 
-// CSP: 자기 도메인 + Supabase + 날씨(Open-Meteo)만 연결 허용. 로그인·가입 캡차(Cloudflare Turnstile)는 스크립트와 iframe 만 연다.
+const analytics = "https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com";
+
+// 로그인·가입 캡차(Cloudflare Turnstile)는 스크립트와 iframe 만 연다.
 // Claude·Google Calendar 호출은 Edge Functions(chat·planner·gcal-sync)에서만 하므로 브라우저에서는 열지 않는다.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${turnstile}${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${turnstile} https://www.googletagmanager.com${isDev ? " 'unsafe-eval'" : ""}`,
   `frame-src ${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `img-src 'self' data: blob: ${analytics}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigin} ${supabaseWs} ${weatherApi}${isDev ? " ws://localhost:* http://localhost:*" : ""}`.trim(),
+  `connect-src 'self' ${supabaseOrigin} ${supabaseWs} ${weatherApi} ${analytics}${isDev ? " ws://localhost:* http://localhost:*" : ""}`.trim(),
   "worker-src 'self'",
   "manifest-src 'self'",
   "frame-ancestors 'none'",
