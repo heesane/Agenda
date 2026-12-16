@@ -1,7 +1,7 @@
 "use client";
 import { PageSpinner, Spinner } from "@/components/ui/spinner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarSync, CircleHelp, KeyRound, LogOut, RotateCcw } from "lucide-react";
+import { Bell, CalendarSync, CircleHelp, CloudSun, KeyRound, LogOut, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -27,6 +27,7 @@ import { signOut } from "@/lib/supabase/session";
 import { isTauri } from "@/lib/tauri/env";
 import { cn } from "@/lib/utils";
 import { isDesktopNotifyOn, setDesktopNotifyOn } from "@/lib/tauri/notify-pref";
+import { roughPosition, setWeatherOn, useWeatherOn } from "@/lib/weather/weather";
 
 export function SettingsScreen() {
   const { data: settings, isLoading } = useSettings();
@@ -151,6 +152,10 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
 
       <Group icon={CalendarSync} tour="settings-google" title="외부 캘린더 연동" description="다른 캘린더의 일정을 나날에서 함께 봐요. 여기서 고치거나 옮기거나 지우면 그 캘린더에도 반영돼요.">
         <GoogleRow settings={settings} />
+      </Group>
+
+      <Group icon={CloudSun} title="나리">
+        <WeatherRow />
       </Group>
 
       <Group icon={CircleHelp} title="사용 가이드">
@@ -504,5 +509,24 @@ function GoogleRow({ settings }: { settings: UserSettings }) {
         연동 해제
       </Button>
     </ProviderRow>
+  );
+}
+
+/** 나리 하늘에 지금 날씨를 보여 줄지. 켤 때 위치 권한을 묻고, 거절하면 꺼진 채로 둔다 */
+function WeatherRow() {
+  const on = useWeatherOn();
+  const [asking, setAsking] = useState(false);
+  const toggle = async (next: boolean) => {
+    if (!next) return setWeatherOn(false);
+    setAsking(true);
+    const pos = await roughPosition();
+    setAsking(false);
+    if (!pos) return toast.error("위치 권한이 없어서 날씨를 켜지 못했어요");
+    setWeatherOn(true);
+  };
+  return (
+    <Row label="날씨 보여 주기" hint="켜면 대략의 위치(약 10km 단위)로 Open-Meteo 에서 지금 날씨를 받아 나리 하늘에 보여 줘요. 위치는 저장하지 않아요">
+      <Switch checked={on} disabled={asking} onCheckedChange={(v) => void toggle(v)} aria-label="날씨 보여 주기" />
+    </Row>
   );
 }
