@@ -27,6 +27,8 @@
 
 ## Ted 손이 필요한 것
 
+- [ ] 저장소 이름 변경(2026-12-15 `heesane/Agenda` → `heesane/Nanal`) 뒤처리: Vercel Git 연결이 새 이름으로 이어졌는지 이 PR 의 프리뷰 배포로 확인, Claude Remote Control·프로젝트 설정의 폴더(`~/Agenda` → `~/Nanal`)·저장소 다시 지정. 옛 주소는 GitHub 가 넘겨주니 설치된 앱 업데이트는 그대로 된다. `Agenda` 이름으로 새 저장소를 만들면 그 넘겨주기가 끊기니 만들지 않는다
+
 - [ ] Google Calendar 운영 연결: Cloud OAuth 클라이언트 → Supabase Google 제공자·Manual linking·Redirect URL → secrets `GOOGLE_CLIENT_ID/SECRET` → `db/06`·`db/07` → `gcal-sync` 배포. 그 뒤 실제 Google 읽기·수정 왕복 확인
 - [ ] Windows 에서 `pnpm tauri dev`
 - [ ] 도메인 nanal.me 로 옮기기 (2026-12-15 구입, 코드는 PR 14 에서 바꿈). **Ted 손**, 이 순서로:

@@ -158,7 +158,7 @@ function ThanksDialog({ platform, onClose }: { platform: Platform | null; onClos
           </div>
           <p className="mt-4 text-[14px] leading-[1.6] text-[var(--ink-muted)]">
             쓰다가 불편한 점이나 안 되는 게 있으면{" "}
-            <a href="https://github.com/heesane/Agenda/issues" target="_blank" rel="noreferrer" className="font-semibold text-[var(--ink-ink)] underline underline-offset-4">
+            <a href="https://github.com/heesane/Nanal/issues" target="_blank" rel="noreferrer" className="font-semibold text-[var(--ink-ink)] underline underline-offset-4">
               GitHub 이슈
             </a>
             로 알려 주세요.
