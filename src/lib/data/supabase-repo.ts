@@ -8,7 +8,7 @@ import { DEFAULT_CHAT_MODEL, DEFAULT_PLANNER_MODEL } from "@shared/types.ts";
 import type { ImportResult } from "../gcal/types";
 import { getSession, signOut } from "../supabase/session";
 import { applyUpdate, draftFromInput, remindersFor } from "./item-ops";
-import { RepoError, VersionConflictError, keyError, type ChatResponse, type OwnedSharedTrip, type Repository, type Snapshot, type TripChannel, type TripCursor, type TripPresence } from "./repository";
+import { GoogleCopyError, RepoError, VersionConflictError, keyError, type ChatResponse, type OwnedSharedTrip, type Repository, type Snapshot, type TripChannel, type TripCursor, type TripPresence } from "./repository";
 
 const CHECKIN_LOOKBACK_DAYS = 120;
 
@@ -76,7 +76,7 @@ export class SupabaseRepository implements Repository {
     if (rows.length) must(await this.db.from("reminders").upsert(rows, { onConflict: "item_id,fire_at,kind", ignoreDuplicates: true }), "알림 만들기");
   }
 
-  async createItem(input: CreateItemInput, source: ItemSource): Promise<Item> {
+  async createItem(input: CreateItemInput, source: ItemSource, opts?: { google?: boolean }): Promise<Item> {
     const now = new Date();
     const { item: draft, rule } = draftFromInput(input, source, now);
     const item = must(await this.db.from("items").insert(draft).select("*").single(), "항목 만들기") as Item;
@@ -90,7 +90,24 @@ export class SupabaseRepository implements Repository {
       }
     }
     await this.replaceFixedReminders(item, savedRule, input.remind_before_min);
-    return item;
+    if (opts?.google === false || item.kind !== "event" || item.parent_id || !(await this.googleConnected())) return item;
+    return this.copyToGoogle(item);
+  }
+
+  private async googleConnected(): Promise<boolean> {
+    const { data } = await this.db.from("user_settings").select("google_secret_id").maybeSingle();
+    return Boolean((data as { google_secret_id?: string | null } | null)?.google_secret_id);
+  }
+
+  /** 방금 만든 일정을 Google 에도 만든다. 서버가 Google 이 돌려준 값으로 항목을 Google 일정으로 바꿔 돌려준다 */
+  private async copyToGoogle(item: Item): Promise<Item> {
+    try {
+      return await this.writeGoogle({ action: "create", item_id: item.id });
+    } catch (err) {
+      const code = err instanceof RepoError ? err.code : "google_failed";
+      const reason = err instanceof Error ? err.message : "";
+      throw new GoogleCopyError(item, `나날에는 추가했지만 Google Calendar에는 넣지 못했어요${reason ? `. ${reason}` : ""}`, code);
+    }
   }
 
   async updateItem(input: UpdateItemInput, opts?: { expectedVersion?: number }): Promise<Item> {
@@ -131,7 +148,7 @@ export class SupabaseRepository implements Repository {
     must(await this.db.from("items").delete().eq("id", id), "항목 지우기");
   }
 
-  /** gcal-sync update/delete. 그사이 Google 에서 바뀌었으면 VersionConflictError(최신 항목), 지워졌으면 VersionConflictError(null) */
+  /** gcal-sync create/update/delete. 그사이 Google 에서 바뀌었으면 VersionConflictError(최신 항목), 지워졌으면 VersionConflictError(null) */
   private async writeGoogle(body: Record<string, unknown>): Promise<Item> {
     const { data, error } = await this.db.functions.invoke<{ status: string; item?: Item }>("gcal-sync", { body });
     if (!error && data) return data.item as Item;

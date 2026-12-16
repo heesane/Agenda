@@ -1,4 +1,4 @@
-// Google Calendar 단방향 읽기 — 웹(데모 모드 가짜 데이터)과 Edge Function(gcal-sync)이 같이 쓴다. zod 만 의존한다.
+// Google Calendar 읽기·쓰기 도우미 — 웹(데모 모드 가짜 데이터)과 Edge Function(gcal-sync)이 같이 쓴다. zod 만 의존한다.
 // 응답 형식: https://developers.google.com/calendar/api/v3/reference/events/list
 import { z } from "zod";
 import { addDaysToKey, toDateKey, zonedToUtc } from "./time.ts";
@@ -198,6 +198,33 @@ export function googlePatchBody(event: GoogleEvent, edit: GoogleEdit): Record<st
     const tz = event.start.timeZone ?? "Asia/Seoul";
     body.start = { dateTime: start.toISOString(), timeZone: tz, date: null };
     body.end = { dateTime: end.toISOString(), timeZone: event.end?.timeZone ?? tz, date: null };
+  }
+  return body;
+}
+
+/**
+ * 나날에서 만든 일정을 Google 에 새로 넣을 때 쓰는 이벤트 id. 항목 id(UUID)에서 하이픈만 뺀다.
+ * Google 이벤트 id 는 base32hex(0-9a-v) 5~1024자라 UUID 의 16진수 글자가 그대로 들어간다.
+ * 같은 항목은 늘 같은 id 라, 응답을 못 받고 다시 보내도 Google 에 두 개가 생기지 않는다 (두 번째는 409)
+ */
+export const googleEventIdForItem = (itemId: string) => itemId.replace(/-/g, "").toLowerCase();
+
+/** events.insert 본문. 메모는 설명으로, 시간대는 항목의 시간대로 보낸다 */
+export function googleInsertBody(item: Pick<Item, "id" | "title" | "notes" | "starts_at" | "ends_at" | "all_day" | "timezone">): Record<string, unknown> {
+  if (!item.starts_at) throw new Error("시작 시각이 없는 일정");
+  const start = new Date(item.starts_at);
+  const body: Record<string, unknown> = { id: googleEventIdForItem(item.id), summary: item.title };
+  if (item.notes) body.description = item.notes;
+  if (item.all_day) {
+    const first = toDateKey(start);
+    const last = item.ends_at ? toDateKey(new Date(item.ends_at)) : first;
+    body.start = { date: first };
+    body.end = { date: addDaysToKey(last < first ? first : last, 1) };
+  } else {
+    const end = item.ends_at ? new Date(item.ends_at) : new Date(start.getTime() + 3600_000);
+    const tz = item.timezone || "Asia/Seoul";
+    body.start = { dateTime: start.toISOString(), timeZone: tz };
+    body.end = { dateTime: end.toISOString(), timeZone: tz };
   }
   return body;
 }

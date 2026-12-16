@@ -1,7 +1,8 @@
 // gcal-sync: Google Calendar(primary) 일정을 읽어 source='gcal' 항목으로 맞추고, 앱에서 고친 것은 Google 에 쓴다.
 // - pg_cron 이 5분마다 부른다 (x-cron-secret): Google 을 연결한 모든 사용자.
 // - 사용자가 부른다 (JWT): connect(로그인 콜백이 refresh token 저장) · sync(지금 가져오기) · disconnect
-//   · update / delete(앱에서 Google 일정 고치기·지우기, calendar.events 권한. 반복 일정은 그 회차만).
+//   · update / delete(앱에서 Google 일정 고치기·지우기, calendar.events 권한. 반복 일정은 그 회차만)
+//   · create(나날에서 만든 일정을 Google 에도 만들기. 성공하면 그 항목이 Google 일정이 된다).
 // refresh token 은 Vault 에만 있고, 응답·로그에 남기지 않는다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -12,8 +13,10 @@ import {
   GCAL_PAST_DAYS,
   GoogleAuthError,
   googleEvent,
+  googleEventIdForItem,
   type GoogleEvent,
   type GoogleEdit,
+  googleInsertBody,
   googlePatchBody,
   GoogleScopeError,
   itemFieldsFromEvent,
@@ -76,6 +79,8 @@ Deno.serve(async (req) => {
     const { action, item_id, ...edit } = parsed.data;
     return writeEvent(req, admin, user.id, item_id, action === "update" ? (edit as GoogleEdit) : null, now);
   }
+
+  if (parsed.data.action === "create") return createEvent(req, admin, user.id, parsed.data.item_id);
 
   if (parsed.data.action === "connect") {
     const { error } = await admin.rpc("set_user_google_token", { p_user_id: user.id, p_token: parsed.data.refresh_token });
@@ -225,6 +230,65 @@ async function writeEvent(req: Request, admin: SupabaseClient, userId: string, i
     }
     console.error("gcal-sync write failed", err instanceof Error ? err.message : "unknown");
     return fail(req, 502, "google_failed", "Google Calendar에 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+  }
+}
+
+/**
+ * 나날에서 만든 일정을 Google primary 캘린더에 만들고, 그 항목을 Google 일정(source='gcal')으로 바꾼다.
+ * 그 뒤 고치기·지우기는 다른 Google 일정처럼 update/delete 로 간다.
+ * 이벤트 id 를 항목 id 로 정해 보내서, 다시 보내도 Google 에 두 개가 생기지 않는다 (409 면 이미 만든 것을 읽어 쓴다).
+ * 공유 일정(세부 일정·멤버가 있는 일정)은 여러 사람 것이라 보내지 않는다.
+ */
+async function createEvent(req: Request, admin: SupabaseClient, userId: string, itemId: string): Promise<Response> {
+  const { data: row } = await admin.from("items").select("*").eq("id", itemId).eq("user_id", userId).maybeSingle();
+  const item = row as Item | null;
+  if (!item) return fail(req, 404, "not_found", "일정을 찾지 못했어요");
+  if (item.source === "gcal") return json(req, { status: "exists", item });
+  if (item.kind !== "event" || !item.starts_at) return fail(req, 400, "not_event", "일정만 Google Calendar에 넣을 수 있어요");
+  if (item.parent_id) return fail(req, 400, "shared", "공유 일정은 Google Calendar에 넣지 않아요");
+  const { count } = await admin.from("event_members").select("user_id", { count: "exact", head: true }).eq("event_id", item.id);
+  if (count) return fail(req, 400, "shared", "공유 일정은 Google Calendar에 넣지 않아요");
+
+  const { data: refreshToken } = await admin.rpc("get_user_google_token", { p_user_id: userId });
+  if (typeof refreshToken !== "string" || !refreshToken) return fail(req, 409, "not_connected", "Google을 먼저 연결해 주세요");
+
+  try {
+    const { accessToken, scope } = await refreshAccessToken(refreshToken);
+    if (!WRITE_SCOPES.some((w) => scope.split(" ").includes(w))) {
+      return fail(req, 409, "write_scope_missing", "Google Calendar에 일정을 넣으려면 권한을 다시 받아야 해요. 설정에서 Google을 다시 연결해 주세요");
+    }
+    const auth = { Authorization: `Bearer ${accessToken}` };
+    const base = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
+    let res = await fetch(base, { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify(googleInsertBody(item)) });
+    if (res.status === 409) {
+      // 지난번 요청이 Google 에는 닿았는데 응답을 못 받은 경우. 같은 id 의 일정을 읽어 쓴다
+      res = await fetch(`${base}/${googleEventIdForItem(item.id)}`, { headers: auth });
+    }
+    if (res.status === 401) throw new GoogleAuthError("401");
+    if (res.status === 403) return writeForbidden(req, res);
+    if (res.status === 400) return fail(req, 400, "bad_request", "Google이 이 값을 받지 않았어요. 시각을 다시 확인해 주세요");
+    if (!res.ok) throw new Error(`event insert failed (${res.status})`);
+    const created = mapGoogleEvent(googleEvent.parse(await res.json()));
+    // 409 로 읽은 일정이 Google 에서 이미 지워졌으면(cancelled) 같은 id 로 다시 만들 수 없다
+    if (!created) return fail(req, 409, "gone", "Google Calendar에서 이미 지운 일정이에요");
+
+    // 알림은 사용자가 고른 그대로 둔다. 항목 값만 Google 이 돌려준 값으로 맞춘다
+    const fields = itemFieldsFromEvent(created);
+    let saved = await admin.from("items").update(fields).eq("id", item.id).select("*").single();
+    if (saved.error?.code === "23505") {
+      // 그사이 5분 동기화가 이 일정을 따로 가져왔다. 가져온 쪽을 지우고 원래 항목을 Google 일정으로 바꾼다
+      await admin.from("items").delete().eq("user_id", userId).eq("source", "gcal").eq("external_id", created.id);
+      saved = await admin.from("items").update(fields).eq("id", item.id).select("*").single();
+    }
+    if (saved.error) throw new Error("items update failed");
+    return json(req, { status: "created", item: saved.data as Item });
+  } catch (err) {
+    if (err instanceof GoogleAuthError) {
+      await admin.rpc("delete_user_google_token", { p_user_id: userId, p_error: "revoked" });
+      return fail(req, 409, "revoked", "Google 연결이 끊겼어요. 다시 연결해 주세요");
+    }
+    console.error("gcal-sync create failed", err instanceof Error ? err.message : "unknown");
+    return fail(req, 502, "google_failed", "Google Calendar에 넣지 못했어요. 잠시 뒤 다시 시도해 주세요");
   }
 }
 

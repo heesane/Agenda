@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { CreateItemInput, SettingsInput, UpdateItemInput } from "@shared/schemas.ts";
 import type { Message, StoredToolCall } from "@shared/types.ts";
 import { applyToolCall } from "../chat/apply";
+import { warnGoogleCopy } from "../gcal/copy-warning";
 import { useRepo } from "./provider";
 import type { ChatResponse, Snapshot } from "./repository";
 import { selectLists, selectToday } from "./selectors";
@@ -135,7 +136,15 @@ export function useCreateItem() {
   const repo = useRepo();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ input, source = "manual" }: { input: CreateItemInput; source?: "manual" | "chat" }) => repo.createItem(input, source),
+    // Google 에만 못 넣었으면 경고만 띄우고 나날에 저장한 항목으로 성공 처리한다 (다시 누르면 나날에 두 개가 생긴다)
+    mutationFn: async ({ input, source = "manual", google }: { input: CreateItemInput; source?: "manual" | "chat"; google?: boolean }) => {
+      try {
+        return await repo.createItem(input, source, { google });
+      } catch (err) {
+        if (warnGoogleCopy(err)) return err.item;
+        throw err;
+      }
+    },
     onSettled: () => qc.invalidateQueries({ queryKey: qk.snapshot }),
   });
 }
@@ -238,7 +247,9 @@ export function useResolveProposal() {
       if (markApplied) return repo.setToolCallStatus(messageId, call.id, "applied");
       if (accept) {
         const snapshot = qc.getQueryData<Snapshot>(qk.snapshot) ?? (await repo.loadSnapshot());
-        await applyToolCall(repo, { name: call.name, input: input ?? call.input }, snapshot);
+        await applyToolCall(repo, { name: call.name, input: input ?? call.input }, snapshot).catch((err: unknown) => {
+          if (!warnGoogleCopy(err)) throw err;
+        });
       }
       await repo.setToolCallStatus(messageId, call.id, accept ? "applied" : "dismissed");
     },

@@ -7,7 +7,7 @@ import { LocalRepository } from "@/lib/data/local-repo";
 import { eventDays, isSharedItem, layoutDay, selectEvents, selectLists, selectToday } from "@/lib/data/selectors";
 import { VersionConflictError } from "@/lib/data/repository";
 import { subjectOf } from "@/components/shared-events/shared-event-screen";
-import { eventDiffers, fetchGoogleEvents, GoogleAuthError, googlePatchBody, GoogleScopeError, googleDayUrl, isRecurringInstanceId, mapGoogleEvent, planImport } from "@shared/gcal.ts";
+import { eventDiffers, fetchGoogleEvents, GoogleAuthError, googleEventIdForItem, googleInsertBody, googlePatchBody, GoogleScopeError, googleDayUrl, isRecurringInstanceId, mapGoogleEvent, planImport } from "@shared/gcal.ts";
 import { FakeCalendarSource } from "@/lib/gcal/fake";
 import { normalizeTime } from "@/components/common/time-field";
 import { convertKind } from "@/components/chat/proposal-card";
@@ -348,6 +348,33 @@ describe("Google 일정 쓰기", () => {
     expect(googlePatchBody(withLoc, { ...edit, notes: "강남역\n자료 챙기기" }).description).toBeUndefined();
     expect(googlePatchBody(withLoc, { ...edit, notes: "강남역" }).description).toBe("");
     expect(googlePatchBody(base, { ...edit, notes: "새 메모" }).description).toBe("새 메모");
+  });
+  it("나날에서 만든 일정: 이벤트 id 는 항목 id 에서 하이픈만 뺀 값(base32hex)이라 다시 보내도 하나만 생긴다", () => {
+    const id = "3F2A9C1E-0B4D-4E8A-9C7F-12AB34CD56EF";
+    expect(googleEventIdForItem(id)).toBe("3f2a9c1e0b4d4e8a9c7f12ab34cd56ef");
+    expect(googleEventIdForItem(id)).toMatch(/^[0-9a-v]{5,1024}$/);
+  });
+  it("나날에서 만든 시각 일정을 insert 본문으로 (끝이 없으면 1시간, 메모는 설명)", () => {
+    const item = { ...event("3f2a9c1e-0b4d-4e8a-9c7f-12ab34cd56ef", at("2026-12-04", "10:00"), at("2026-12-04", "11:30")), title: "치과", notes: "보험증" };
+    expect(googleInsertBody(item)).toEqual({
+      id: "3f2a9c1e0b4d4e8a9c7f12ab34cd56ef",
+      summary: "치과",
+      description: "보험증",
+      start: { dateTime: "2026-12-04T01:00:00.000Z", timeZone: "Asia/Seoul" },
+      end: { dateTime: "2026-12-04T02:30:00.000Z", timeZone: "Asia/Seoul" },
+    });
+    const noEnd = googleInsertBody({ ...item, notes: null, ends_at: null });
+    expect(noEnd.end).toEqual({ dateTime: "2026-12-04T02:00:00.000Z", timeZone: "Asia/Seoul" });
+    expect("description" in noEnd).toBe(false);
+  });
+  it("나날에서 만든 종일 일정은 date 로, end.date 는 마지막 날 다음 날(배타)", () => {
+    const item = { ...event("3f2a9c1e-0b4d-4e8a-9c7f-12ab34cd56ef", at("2026-12-04", "00:00"), at("2026-12-06", "23:59")), all_day: true };
+    const body = googleInsertBody(item);
+    expect(body.start).toEqual({ date: "2026-12-04" });
+    expect(body.end).toEqual({ date: "2026-12-07" });
+    // Google 이 돌려준 값을 다시 읽으면 원래 항목과 같은 시각이 된다 (만든 직후 충돌로 보지 않는다)
+    const back = mapGoogleEvent({ id: "g", start: body.start as { date: string }, end: body.end as { date: string }, summary: item.title })!;
+    expect(eventDiffers({ ...item, source: "gcal", external_id: "g", external_url: null }, back)).toBe(false);
   });
   it("반복 일정의 회차 id 를 알아본다", () => {
     expect(isRecurringInstanceId("abc123_20261204T013000Z")).toBe(true);

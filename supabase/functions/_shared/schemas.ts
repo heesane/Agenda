@@ -133,6 +133,8 @@ export const gcalSyncRequest = z.discriminatedUnion("action", [
     all_day: z.boolean(),
   }),
   z.object({ action: z.literal("delete"), item_id: z.uuid() }),
+  // 나날에서 만든 일정을 Google 에도 만든다. 성공하면 그 항목이 Google 일정(source='gcal')이 된다
+  z.object({ action: z.literal("create"), item_id: z.uuid() }),
 ]);
 
 export const saveKeyRequest = z.discriminatedUnion("action", [
