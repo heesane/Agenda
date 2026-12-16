@@ -23,9 +23,9 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
 import { SharedMark } from "@/components/common/shared-mark";
-import { useCreateItem, useDeleteItem, useSnapshot, useUpdateItem } from "@/lib/data/hooks";
+import { useCreateItem, useDeleteItem, useSettings, useSnapshot, useUpdateItem } from "@/lib/data/hooks";
 import { RepoError, VersionConflictError } from "@/lib/data/repository";
-import { connectGoogle } from "@/lib/gcal/connect";
+import { connectGoogle, isGoogleCalendarEnabled } from "@/lib/gcal/connect";
 import { isTauri } from "@/lib/tauri/env";
 import { openInSystemBrowser } from "@/lib/tauri/external";
 import { cn } from "@/lib/utils";
@@ -331,6 +331,10 @@ function EditorForm({
   const [confirmDelete, setConfirmDelete] = useState(false);
   // 읽기 권한으로 연결해 둔 사람: 고치려면 다시 동의해야 한다
   const [needsReconnect, setNeedsReconnect] = useState(false);
+  // Google 을 연결했으면 새 일정은 Google Calendar 에도 만든다. 공유 일정으로 쓸 일정은 꺼 두면 나날에만 남는다
+  const { data: settings } = useSettings();
+  const googleReady = isGoogleCalendarEnabled && Boolean(settings?.google_secret_id);
+  const [toGoogle, setToGoogle] = useState(true);
   const create = useCreateItem();
   const update = useUpdateItem();
   const remove = useDeleteItem();
@@ -359,8 +363,10 @@ function EditorForm({
         });
         toast.success("고쳤어요");
       } else {
-        await create.mutateAsync({ input, source: seed?.input ? "chat" : "manual" });
-        toast.success(`${input.title} 추가했어요`);
+        const saved = await create.mutateAsync({ input, source: seed?.input ? "chat" : "manual", google: googleReady && toGoogle });
+        // Google 쪽만 실패했으면 훅이 경고를 이미 띄웠다
+        if (saved.source === "gcal") toast.success(`${input.title} 추가했어요`, { description: "Google Calendar에도 넣었어요" });
+        else if (!(googleReady && toGoogle && s.kind === "event" && !inTrip)) toast.success(`${input.title} 추가했어요`);
       }
       onSaved?.();
       onDone();
@@ -562,6 +568,16 @@ function EditorForm({
             </div>
           </div>
         </div>
+      )}
+
+      {!item && s.kind === "event" && !inTrip && googleReady && (
+        <label className="flex items-center justify-between gap-3 text-sm">
+          <span className="flex items-center gap-1.5">
+            <GoogleMark className="size-3.5" title="Google" />
+            Google Calendar에도 추가
+          </span>
+          <Switch checked={toGoogle} onCheckedChange={setToGoogle} />
+        </label>
       )}
 
       <div className="flex flex-col gap-2">

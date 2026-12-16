@@ -101,8 +101,9 @@ function QuickAdd({ onDone }: { onDone: () => void }) {
     const v = createItemInput.safeParse(raw);
     if (!v.success) return toast.error(v.error.issues[0]?.message ?? "입력을 확인해 주세요");
     try {
-      await create.mutateAsync({ input: v.data });
-      toast.success(`${v.data.title} 추가했어요`, { description: summary(parsed, today) });
+      const saved = await create.mutateAsync({ input: v.data });
+      const when = summary(parsed, today);
+      toast.success(`${v.data.title} 추가했어요`, { description: saved.source === "gcal" ? `${when} · Google Calendar에도 넣었어요` : when });
       onDone();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "추가하지 못했어요");

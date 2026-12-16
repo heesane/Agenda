@@ -64,7 +64,11 @@ export interface OwnedSharedTrip {
 export interface Repository {
   readonly mode: RepoMode;
   loadSnapshot(): Promise<Snapshot>;
-  createItem(input: CreateItemInput, source: ItemSource): Promise<Item>;
+  /**
+   * Google 을 연결했으면 일정(공유 일정 제외)은 Google Calendar 에도 만들고, 돌려주는 항목은 Google 일정(source='gcal')이다.
+   * opts.google=false 면 나날에만 둔다. Google 쪽만 실패하면 나날에는 저장한 채 GoogleCopyError 를 던진다
+   */
+  createItem(input: CreateItemInput, source: ItemSource, opts?: { google?: boolean }): Promise<Item>;
   /** expectedVersion 을 주면 그 버전일 때만 저장하고, 아니면 VersionConflictError (최신 내용 포함) */
   updateItem(input: UpdateItemInput, opts?: { expectedVersion?: number }): Promise<Item>;
   deleteItem(id: string): Promise<void>;
@@ -163,4 +167,15 @@ export function keyError(status: number | undefined, code: string | undefined): 
   }
   if (status === 400) return new RepoError("키가 유효하지 않아요", "invalid_key");
   return new RepoError("키를 저장하지 못했어요", "save_failed");
+}
+
+/** 나날에는 저장했는데 Google Calendar 에 넣지 못했다. item 은 나날에 저장된 항목 */
+export class GoogleCopyError extends RepoError {
+  constructor(
+    readonly item: Item,
+    message: string,
+    code: string,
+  ) {
+    super(message, code);
+  }
 }

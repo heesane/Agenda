@@ -150,7 +150,7 @@ function SettingsForm({ settings }: { settings: UserSettings }) {
         <PushRow />
       </Group>
 
-      <Group icon={CalendarSync} tour="settings-google" title="외부 캘린더 연동" description="다른 캘린더의 일정을 나날에서 함께 봐요. 여기서 고치거나 옮기거나 지우면 그 캘린더에도 반영돼요.">
+      <Group icon={CalendarSync} tour="settings-google" title="외부 캘린더 연동" description="다른 캘린더의 일정을 나날에서 함께 봐요. 나날에서 만든 일정은 그 캘린더에도 생기고, 고치거나 옮기거나 지우면 그대로 반영돼요.">
         <GoogleRow settings={settings} />
       </Group>
 

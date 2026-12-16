@@ -41,9 +41,9 @@ export default function PrivacyPage() {
         <p>Google Calendar 연결은 선택이에요. 연결하면 앱은 Google 계정에 대해 다음만 다뤄요.</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            권한: <code className="text-sm">calendar.events</code> (캘린더 일정 읽기·고치기). 다른 캘린더 설정이나 공유 설정은 건드리지 않아요.
+            권한: <code className="text-sm">calendar.events</code> (캘린더 일정 읽기·만들기·고치기). 다른 캘린더 설정이나 공유 설정은 건드리지 않아요.
           </li>
-          <li>쓰기: 내가 앱에서 Google 일정을 직접 고치거나 옮기거나 지울 때만 그 일정 하나를 Google 캘린더에 반영해요. AI나 자동 작업이 Google 캘린더에 쓰지 않아요.</li>
+          <li>쓰기: 내가 앱에서 일정을 추가하거나(채팅 제안 카드를 눌러 저장하는 것 포함), Google 일정을 고치거나 옮기거나 지울 때만 그 일정 하나를 Google 캘린더에 반영해요. 새 일정 창의 「Google Calendar에도 추가」를 끄면 나날에만 저장해요. AI나 자동 작업이 혼자 Google 캘린더에 쓰지 않아요.</li>
           <li>읽는 범위: 기본 캘린더의 지난 1주 ~ 앞으로 60일 일정의 제목, 시작·끝 시각, 종일 여부, 장소, 설명</li>
           <li>쓰임: 앱의 캘린더·오늘 화면에 같이 보여 주고, 일정 전에 알림을 보내는 데만 써요. 5분마다 다시 읽어 Google 쪽 변경을 반영해요.</li>
           <li>보관: 읽어 온 일정은 내 계정 데이터로 저장돼요. 갱신 토큰(refresh token)은 암호화된 저장소에만 두고 브라우저로 내려보내지 않아요.</li>
@@ -74,7 +74,7 @@ export default function PrivacyPage() {
           <li>Supabase: 로그인, 데이터 저장, 서버 함수 실행</li>
           <li>Vercel: 웹 화면 제공</li>
           <li>Anthropic: 채팅 AI를 쓸 때, 직접 넣은 Claude 키로 그 대화와 필요한 일정 정보를 보내요</li>
-          <li>Google: 웹사이트 방문 통계와 Calendar 연결 시 일정 조회·수정·삭제</li>
+          <li>Google: 웹사이트 방문 통계와 Calendar 연결 시 일정 조회·추가·수정·삭제</li>
           <li>푸시 서비스(Apple·Google 등): 알림 내용 전달</li>
         </ul>
       </Section>

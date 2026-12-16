@@ -1,15 +1,15 @@
 // 소개 페이지의 Google 캘린더 데이터 안내. Google OAuth 심사는 홈페이지에서 "왜 사용자 데이터가 필요한지"를
 // 바로 볼 수 있기를 바라서, FAQ 처럼 접지 않고 펼친 채로 둔다 (2026-12-02, 심사가 끝날 때까지는 빼지 않는다).
-// calendar.events 를 쓴다 (2026-12-04 읽기 → 고치기). 권한을 바꾸면 이 안내·개인정보처리방침·src/lib/gcal/scope.ts 를 같이 고친다.
+// calendar.events 를 쓴다 (2026-12-04 읽기 → 고치기, 2026-12-16 나날에서 만든 일정도 Google 에 만들기). 권한을 바꾸면 이 안내·개인정보처리방침·src/lib/gcal/scope.ts 를 같이 고친다.
 import Link from "next/link";
 import { GoogleMark } from "@/components/common/google-mark";
 
 const POINTS = [
   {
-    title: "읽고, 내가 고친 것만 써요",
+    title: "읽고, 내가 만들고 고친 것만 써요",
     body: (
       <>
-        <code className="text-[14px]">calendar.events</code> 권한으로 기본 캘린더의 지난 1주부터 앞으로 60일까지 일정 제목, 시각, 장소, 설명을 읽어요. Google 캘린더에 쓰는 건 앱에서 내가 그 일정을 직접 고치거나 옮기거나 지울 때뿐이에요.
+        <code className="text-[14px]">calendar.events</code> 권한으로 기본 캘린더의 지난 1주부터 앞으로 60일까지 일정 제목, 시각, 장소, 설명을 읽어요. Google 캘린더에 쓰는 건 앱에서 내가 일정을 추가하거나, 그 일정을 직접 고치거나 옮기거나 지울 때뿐이에요.
       </>
     ),
   },

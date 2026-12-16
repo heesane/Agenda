@@ -30,6 +30,7 @@
 - [ ] 저장소 이름 변경(2026-12-15 `heesane/Agenda` → `heesane/Nanal`) 뒤처리: Vercel Git 연결이 새 이름으로 이어졌는지 이 PR 의 프리뷰 배포로 확인, Claude Remote Control·프로젝트 설정의 폴더(`~/Agenda` → `~/Nanal`)·저장소 다시 지정. 옛 주소는 GitHub 가 넘겨주니 설치된 앱 업데이트는 그대로 된다. `Agenda` 이름으로 새 저장소를 만들면 그 넘겨주기가 끊기니 만들지 않는다
 
 - [ ] Google Calendar 운영 연결: Cloud OAuth 클라이언트 → Supabase Google 제공자·Manual linking·Redirect URL → secrets `GOOGLE_CLIENT_ID/SECRET` → `db/06`·`db/07` → `gcal-sync` 배포. 그 뒤 실제 Google 읽기·수정 왕복 확인
+- [ ] 나날에서 만든 일정을 Google Calendar 에도 만들기(2026-12-16) 운영 반영: DB 변경은 없다. PR 을 머지해 Vercel 이 배포되면 `supabase functions deploy gcal-sync` 로 함수를 다시 올린다(순서가 바뀌어도 깨지지 않는다. 함수만 먼저 올라가면 웹이 아직 부르지 않고, 웹만 먼저 올라가면 Google 쪽만 실패하고 경고가 뜬 채 나날에는 저장된다). 그 뒤 확인: 새 일정 창·⌘K 빠른 추가·채팅 제안 카드로 일정을 만들면 Google Calendar 에 생기고 나날에서 G 표시로 바뀌는지, 나날에서 고치기·지우기가 Google 에 반영되는지. OAuth 심사 영상은 이 확인 뒤에 찍는다
 - [ ] Windows 에서 `pnpm tauri dev`
 - [ ] 도메인 nanal.me 남은 일 (**Ted 손**):
   - Search Console: 주소 변경(옛 vercel.app → nanal.me) 걸어 둠(2026-12-16). 끝나면 nanal.me 사이트맵 제출
