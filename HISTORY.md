@@ -264,3 +264,4 @@
 - [x] 2026-12-15 나리 눈을 "반짝 콩눈"(세로 콩 눈 + 흰 빛 + 볼터치)으로 바꿈. 앱 아이콘(SVG·PNG·Tauri)도 같은 눈으로. 후보 비교는 Ted 가 시안 네 개 중에서 골랐다 밤에 달빛 색으로 바뀌던 것은 빼고, 시간대는 하늘 배경 색으로만 보여 주게 바꿈 (Ted 요청)
 - [x] 2026-12-15 nanal.me 운영 반영(Ted): Vercel 도메인 연결과 www 리다이렉트, Supabase Site URL·Redirect URLs(`nanal.me/**`·예전 vercel.app·`localhost:3000`), `ALLOWED_ORIGINS`, 메일 템플릿 두 개 다시 붙여 넣기(제목 나날), `send-push`·`chat`·`planner` 재배포. `NEXT_PUBLIC_SITE_URL` 은 넣지 않음(코드 기본값 nanal.me)
 - [x] 2026-12-15 데스크톱 v0.0.5 릴리스: macOS universal·Windows exe/msi 와 `latest.json`(darwin·windows) 을 release 워크플로로 붙임
+- [x] 2026-12-15 GitHub 저장소 이름 `heesane/Agenda` → `heesane/Nanal`. 코드 안 저장소 주소(Tauri 업데이트 주소, 다운로드·릴리스 API, 소개·개인정보 링크, 테스트)를 새 이름으로. 옛 주소는 GitHub 가 301 로 넘겨줘서 이미 설치된 앱도 업데이트를 받는다. 위의 옛 기록 속 `heesane/Agenda` 는 그때 이름이라 그대로 둠

@@ -364,7 +364,7 @@ describe("Google 일정 쓰기", () => {
 });
 
 describe("데스크톱 앱 내려받기 (/downloads)", () => {
-  const asset = (name: string, size = 12_345_678) => ({ name, size, browser_download_url: `https://github.com/heesane/Agenda/releases/download/v0.0.1/${name}` });
+  const asset = (name: string, size = 12_345_678) => ({ name, size, browser_download_url: `https://github.com/heesane/Nanal/releases/download/v0.0.1/${name}` });
   const release = (...names: string[]): Release => ({ tag_name: "v0.0.1", published_at: "2026-12-02T03:00:00Z", assets: names.map((n) => asset(n)) });
 
   it("dmg 하나만 있는 릴리스: macOS 만 고르고 Windows 는 비운다", () => {
