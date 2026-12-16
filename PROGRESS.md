@@ -35,7 +35,6 @@
   - Google Cloud → OAuth 동의 화면: 승인된 도메인에 `nanal.me`, 홈페이지 `https://nanal.me`, 개인정보처리방침 `https://nanal.me/privacy`, 앱 이름·로고를 나날로. 승인된 도메인은 Search Console 소유 확인이 먼저다. 리디렉션 URI 는 Supabase 콜백이라 그대로
   - Search Console 에 `nanal.me` 속성 추가(도메인 속성, DNS TXT) 후 사이트맵 제출. 네이버 서치어드바이저 등록(HTML 태그 값을 알려 주면 `layout.tsx` 의 `verification.other["naver-site-verification"]` 에 넣는다) 후 사이트맵 제출
   - `agenda-one-tau-42.vercel.app` 은 리다이렉트하지 않고 둔다(옛 데스크톱 앱이 이 주소를 띄운다). 대부분 v0.0.5 이상으로 업데이트한 뒤에 정한다
-- [ ] 데스크톱 v0.0.6: 나리 새 얼굴·앱 아이콘(PR 15)은 v0.0.5 태그 뒤에 머지돼서 다음 릴리스에 들어간다
 - [~] 운영 대시보드 반영 확인. 기록에 완료 확인이 없는 것만 적었다:
   - [ ] 회원가입: 가입 켜기·Confirm email·비밀번호 최소 8자·Site URL·Redirect URL(`https://<도메인>/**`)·Confirm signup 템플릿·커스텀 SMTP
   - [ ] Allow anonymous sign-ins (게스트 참가)
